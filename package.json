@@ -1,0 +1,31 @@
+{
+  "name": "forge-finale",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finance agent whose loop runs on TrueForge (Forge-a-thon finale)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "start": "tsx src/cli/start.ts",
+    "doctor": "tsx src/cli/doctor.ts",
+    "agent": "tsx src/cli/run.ts",
+    "eval": "tsx src/cli/eval.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "tsx scripts/check-submission.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@truefoundry/trueforge": "0.189.0",
+    "@truefoundry/trueforge-sdk": "0.189.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.6.0"
+  }
+}
