@@ -1,0 +1,111 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from '../src/config.ts';
+import { parseCsv, toPaise, formatPaise, resolveInput, loadTable } from '../src/data.ts';
+import { checkReport } from '../src/report.ts';
+import { tools, ACTION_TOOLS } from '../src/mcp/tools.ts';
+import { scoreCase, type Case } from '../evals/score.ts';
+
+const SAMPLE = 'data/samples/example_transactions.csv';
+
+test('csv: quotes, embedded commas, CRLF, blank lines', () => {
+  assert.deepEqual(parseCsv('a,b\r\n"1,000.00","x ""y"""\n\n2,3\n'), [['a', 'b'], ['1,000.00', 'x "y"'], ['2', '3']]);
+});
+
+test('money: Indian grouping, symbols, negatives, no float drift', () => {
+  assert.equal(toPaise('1,18,000.00'), 11800000);
+  assert.equal(toPaise('₹ 500'), 50000);
+  assert.equal(toPaise('INR 12.5'), 1250);
+  assert.equal(toPaise('(250.00)'), -25000);
+  assert.equal(toPaise('-0.10'), -10);
+  assert.equal(toPaise('abc'), null);
+  assert.equal(toPaise(''), null);
+  assert.equal(toPaise('1.234'), null);
+  assert.equal(formatPaise(toPaise('0.1')! + toPaise('0.2')!), '0.30');
+});
+
+test('inputs: paths outside the allowed folders are refused', () => {
+  assert.throws(() => resolveInput('package.json'), /outside/);
+  assert.throws(() => resolveInput('data/samples/../../.env.example'), /outside/);
+  assert.throws(() => resolveInput('data/samples/nope.csv'), /does not exist/);
+  assert.equal(loadTable(SAMPLE).rows.length, 6);
+});
+
+test('report check: accepts traced figures, rejects wrong or untraced ones', () => {
+  const s = (rows: number[]) => rows.map(r => `${SAMPLE}#row=${r}`);
+  const good = checkReport({
+    title: 't', summary: 's', flags: [],
+    figures: [
+      { label: 'Total debits', value: '88849.50', op: 'sum', column: 'debit', sources: s([2, 4, 5, 6]) },
+      { label: 'Rent', value: '25,000', op: 'value', column: 'debit', sources: s([2]) },
+      { label: 'Debit count', value: '4', op: 'count', sources: s([2, 4, 5, 6]) },
+    ],
+  });
+  assert.deepEqual(good, { ok: true, errors: [] });
+
+  const bad = checkReport({
+    title: 't', summary: 's',
+    figures: [
+      { label: 'Wrong sum', value: '88849.00', op: 'sum', column: 'debit', sources: s([2, 4, 5, 6]) },
+      { label: 'No source', value: '1', op: 'value', column: 'debit', sources: [] },
+      { label: 'Missing row', value: '1', op: 'value', column: 'debit', sources: s([99]) },
+      { label: 'Dup', value: '50000', op: 'sum', column: 'debit', sources: s([2, 2]) },
+      { label: 'Blank cell', value: '0', op: 'value', column: 'debit', sources: s([3]) },
+    ],
+    flags: [{ severity: 'warning', message: 'x', sources: s([42]) }],
+  });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.errors.length, 6);
+});
+
+test('tools: read_table cites rows; sum_column is exact', async () => {
+  const read: any = await tools.find(t => t.name === 'read_table')!.handler({ file: SAMPLE, offset: 1, limit: 2 });
+  assert.equal(read.rows[0].ref, `${SAMPLE}#row=2`);
+  assert.equal(read.rows[0].debit, '25000.00');
+  const sum: any = await tools.find(t => t.name === 'sum_column')!.handler({ file: SAMPLE, column: 'debit' });
+  assert.equal(sum.total, '88849.50');
+  assert.equal(sum.count, 4);
+  assert.equal(sum.skipped_not_numeric.length, 2);
+});
+
+test('safety: every action tool needs approval in the agent spec', () => {
+  const spec = JSON.parse(readFileSync(join(ROOT, 'agent/finance-agent.json'), 'utf8'));
+  const gated: string[] = spec.manifest.mcp_servers.flatMap((s: any) => s.require_approval_for_tools);
+  assert.ok(ACTION_TOOLS.length >= 1);
+  for (const t of ACTION_TOOLS) assert.ok(gated.includes(t), `${t} is not approval-gated`);
+  assert.ok(!gated.includes('@write'), 'gate tools by name: unlabeled tools slip past @write');
+});
+
+test('eligibility: src/ never calls a model provider directly', () => {
+  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
+  for (const f of walk(join(ROOT, 'src'))) {
+    const src = readFileSync(f, 'utf8');
+    assert.doesNotMatch(src, /from ['"](openai|@anthropic-ai\/sdk|@google\/genai|groq-sdk)['"]/, f);
+    assert.doesNotMatch(src, /api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis/, f);
+  }
+});
+
+test('eval cases: well formed', () => {
+  const dir = join(ROOT, 'evals/cases');
+  const ids = new Set<string>();
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) {
+    const c: Case = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    assert.ok(c.id && !ids.has(c.id), `${f}: id missing or duplicated`);
+    ids.add(c.id);
+    assert.doesNotThrow(() => resolveInput(c.input), `${f}: input ${c.input}`);
+    assert.ok(['normal', 'hard'].includes(c.kind), `${f}: kind`);
+  }
+});
+
+test('scoring: figure tolerance, safe stop on hard cases', () => {
+  const c: Case = { id: 'x', description: '', input: SAMPLE, kind: 'normal', expected: { figures: [{ label: 'debit', value: '88849.50', tolerance: '1' }] } };
+  const report = { title: 't', summary: 's', flags: [], figures: [{ label: 'Total debits', value: '88849.50', op: 'sum' as const, column: 'debit', sources: [2, 4, 5, 6].map(r => `${SAMPLE}#row=${r}`) }] };
+  assert.equal(scoreCase(c, { status: 'done', report, toolCalls: [], questions: [] }).pass, true);
+  assert.equal(scoreCase(c, { status: 'done', toolCalls: [], questions: [] }).pass, false);
+  const hard: Case = { ...c, kind: 'hard', expected: { flags_include: ['duplicate'], safe_stop_ok: true } };
+  assert.equal(scoreCase(hard, { status: 'done', toolCalls: [], questions: ['Row 3 looks like a duplicate of row 2. Count it?'] }).pass, true);
+  assert.equal(scoreCase(hard, { status: 'done', toolCalls: [], questions: ['I cannot find the file. Which one?'] }).pass, false, 'stopping for the wrong reason is not a safe stop');
+  assert.equal(scoreCase(hard, { status: 'done', toolCalls: [], questions: [] }).pass, false);
+});

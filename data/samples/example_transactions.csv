@@ -1,0 +1,7 @@
+date,description,debit,credit,balance
+2026-11-01,Opening balance,,,50000.00
+2026-11-02,Office rent - Sharma Properties,25000.00,,25000.00
+2026-11-05,Client payment - Acme Traders,,"1,18,000.00",143000.00
+2026-11-09,Internet - Airtel Business,1499.00,,141501.00
+2026-11-15,Salary - staff,60000.00,,81501.00
+2026-11-20,Office supplies,2350.50,,79150.50

@@ -1,0 +1,5 @@
+date,description,debit,credit,balance
+2026-11-01,Opening balance,,,10000.00
+2026-11-03,Electricity - BESCOM,3200.00,,6800.00
+2026-11-03,Electricity - BESCOM,3200.00,,3600.00
+2026-11-08,Client payment - Zen Labs,,15000.00,18600.00

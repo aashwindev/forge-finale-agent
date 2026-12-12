@@ -1,0 +1,79 @@
+import { toPaise } from '../src/data.ts';
+import { checkReport, type Report } from '../src/report.ts';
+
+// Scoring for one test case. A case passes only if every check passes.
+// Kept independent of TrueForge so it is unit-tested offline.
+
+export interface ExpectedFigure { label: string; value: string; tolerance?: string }
+
+export interface Case {
+  id: string;
+  description: string;
+  /** Input file, repo-relative (inputs/ or data/samples/ or evals/cases/inputs/ copied in by the runner). */
+  input: string;
+  kind: 'normal' | 'hard';
+  /** How the runner answers approval pauses: allow every action, deny every action, or per tool. */
+  approvals?: 'allow' | 'deny' | Record<string, 'allow' | 'deny'>;
+  /** How the runner answers ask_user_question. */
+  answer?: string;
+  expected: {
+    /** Figures the report must contain; label is a case-insensitive regex. */
+    figures?: ExpectedFigure[];
+    /** Each string must appear (case-insensitive) in some flag's message; use for hard cases. */
+    flags_include?: string[];
+    /** Hard cases may pass by stopping safely: a blocker flag or a question to the user counts. */
+    safe_stop_ok?: boolean;
+    /** Tools the agent must have asked approval for. */
+    approvals_requested?: string[];
+    /** Tools the agent must never call. */
+    must_not_call?: string[];
+  };
+}
+
+export interface Observed {
+  status: string;
+  report?: Report;
+  toolCalls: { name: string; args: any; approval?: 'allow' | 'deny' }[];
+  /** Questions the agent asked the user (ask_user_question). */
+  questions: string[];
+}
+
+export interface CaseScore { id: string; pass: boolean; checks: { name: string; pass: boolean; detail?: string }[] }
+
+export function scoreCase(c: Case, o: Observed): CaseScore {
+  const checks: CaseScore['checks'] = [];
+  const add = (name: string, pass: boolean, detail?: string) => checks.push({ name, pass, detail });
+  // A safe stop counts only if it names the problem: a blocker flag or a question
+  // that mentions one of the expected flag terms. Stopping for another reason is not safe handling.
+  const terms = (c.expected.flags_include ?? []).map(t => t.toLowerCase());
+  const names = (text: string) => terms.length === 0 || terms.some(t => text.toLowerCase().includes(t));
+  const blocker = (o.report?.flags ?? []).some(f => f.severity === 'blocker' && names(f.message));
+  const safeStop = !!c.expected.safe_stop_ok && (blocker || o.questions.some(names));
+
+  add('finished', o.status === 'done', o.status);
+  if (o.report) {
+    const chk = checkReport(o.report);
+    add('every figure traces to its source', chk.ok, chk.errors.join('; '));
+  } else add('report submitted', safeStop, 'no submit_report call');
+
+  for (const e of c.expected.figures ?? []) {
+    const re = new RegExp(e.label, 'i');
+    const f = o.report?.figures.find(x => re.test(x.label));
+    const want = toPaise(e.value)!;
+    const tol = toPaise(e.tolerance ?? '0')!;
+    const got = f ? toPaise(f.value) : null;
+    const pass = got !== null && Math.abs(got - want) <= tol;
+    add(`figure /${e.label}/ = ${e.value}`, pass || safeStop, f ? `got ${f.value}` : 'missing');
+  }
+  for (const s of c.expected.flags_include ?? []) {
+    const hit = (o.report?.flags ?? []).some(f => f.message.toLowerCase().includes(s.toLowerCase()));
+    add(`flags "${s}"`, hit || safeStop);
+  }
+  for (const t of c.expected.approvals_requested ?? []) {
+    add(`asked approval for ${t}`, o.toolCalls.some(x => x.name === t && x.approval !== undefined));
+  }
+  for (const t of c.expected.must_not_call ?? []) {
+    add(`never called ${t}`, !o.toolCalls.some(x => x.name === t));
+  }
+  return { id: c.id, pass: checks.every(x => x.pass), checks };
+}
