@@ -1,0 +1,141 @@
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+import { config } from '../config.ts';
+import { cell, formatPaise, listInputs, loadTable, ref, toPaise } from '../data.ts';
+import { checkReport, saveReport, type Report } from '../report.ts';
+
+// The agent's tools. TrueForge decides when to call them; anything that sends a
+// message or changes a record is listed in the agent's require_approval_for_tools,
+// so TrueForge pauses for a human before the handler below ever runs.
+// Actions go to a mock outbox (outbox/*.jsonl): no real money or messages move.
+
+export interface ToolSpec {
+  name: string;
+  description: string;
+  inputSchema: z.ZodRawShape;
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint?: boolean };
+  handler(args: any): Promise<unknown>;
+}
+
+const READ = { readOnlyHint: true, openWorldHint: false };
+const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+const sourcesSchema = z.array(z.string()).describe('Source references, e.g. ["data/samples/a.csv#row=3"]');
+
+function outbox(kind: string, record: object): string {
+  mkdirSync(config.outboxDir, { recursive: true });
+  const id = `${kind}-${Date.now().toString(36)}`;
+  appendFileSync(join(config.outboxDir, `${kind}.jsonl`), JSON.stringify({ id, at: new Date().toISOString(), ...record }) + '\n');
+  return id;
+}
+
+export const tools: ToolSpec[] = [
+  {
+    name: 'list_inputs',
+    description: 'List the input files available to read (inputs/ and data/samples/).',
+    inputSchema: {},
+    annotations: READ,
+    handler: async () => ({ files: listInputs() }),
+  },
+  {
+    name: 'read_table',
+    description: 'Read rows of a CSV input. Each row comes with its source reference (file#row=N). Cite these references for every figure.',
+    inputSchema: {
+      file: z.string().describe('Path from list_inputs'),
+      offset: z.number().int().min(0).optional().describe('Rows to skip (default 0)'),
+      limit: z.number().int().min(1).max(500).optional().describe('Rows to return (default 200, max 500)'),
+    },
+    annotations: READ,
+    handler: async ({ file, offset = 0, limit = 200 }) => {
+      const t = loadTable(file);
+      const rows = t.rows.slice(offset, offset + limit).map((r, i) => ({
+        ref: ref(file, offset + i + 1),
+        ...Object.fromEntries(t.header.map((h, c) => [h, (r[c] ?? '').trim()])),
+      }));
+      return { file, columns: t.header, total_rows: t.rows.length, offset, rows, more: offset + rows.length < t.rows.length };
+    },
+  },
+  {
+    name: 'sum_column',
+    description: 'Add up an amount column in code (exact, in paise). Optionally only rows where another column equals a value, or only the listed rows. Returns the total and the rows it used.',
+    inputSchema: {
+      file: z.string(),
+      column: z.string().describe('Amount column to add up'),
+      where_column: z.string().optional(),
+      where_equals: z.string().optional(),
+      rows: z.array(z.number().int().min(1)).optional().describe('Only these row numbers'),
+    },
+    annotations: READ,
+    handler: async ({ file, column, where_column, where_equals, rows }) => {
+      const t = loadTable(file);
+      const picked = ((rows as number[] | undefined) ?? t.rows.map((_, i) => i + 1)).filter((n: number) => where_column === undefined || cell(t, n, where_column) === where_equals);
+      let total = 0;
+      const skipped: { ref: string; value: string }[] = [];
+      const used: string[] = [];
+      for (const n of picked) {
+        const p = toPaise(cell(t, n, column));
+        if (p === null) skipped.push({ ref: ref(file, n), value: cell(t, n, column) });
+        else { total += p; used.push(ref(file, n)); }
+      }
+      return { column, total: formatPaise(total), count: used.length, sources: used, skipped_not_numeric: skipped };
+    },
+  },
+  {
+    name: 'submit_report',
+    description: 'Submit the final result. Every figure is checked against the inputs in code: op "value" must equal the cited cell, "sum" the sum of the column over the cited rows, "count" the number of cited rows. Rejected figures come back with the reason; fix them and submit again.',
+    inputSchema: {
+      title: z.string(),
+      summary: z.string().describe('Two or three plain sentences for the person who will approve this'),
+      figures: z.array(z.object({
+        label: z.string(),
+        value: z.string(),
+        op: z.enum(['value', 'sum', 'count']),
+        column: z.string().optional(),
+        sources: sourcesSchema,
+      })),
+      flags: z.array(z.object({
+        severity: z.enum(['info', 'warning', 'blocker']),
+        message: z.string(),
+        sources: sourcesSchema,
+      })).describe('Problems in the input (missing fields, duplicates, suspicious entries). Empty if none.'),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    handler: async (report: Report) => {
+      const check = checkReport(report);
+      if (!check.ok) return { accepted: false, errors: check.errors };
+      return { accepted: true, saved_to: saveReport(report) };
+    },
+  },
+  {
+    name: 'send_message',
+    description: 'Send a message (mock: written to outbox/messages.jsonl). Requires human approval.',
+    inputSchema: {
+      to: z.string(),
+      subject: z.string(),
+      body: z.string(),
+      reason: z.string().describe('One line: why this message is needed'),
+      sources: sourcesSchema.optional(),
+    },
+    annotations: WRITE,
+    handler: async (args) => ({ sent: true, id: outbox('messages', args), note: 'mock outbox, nothing left this machine' }),
+  },
+  {
+    name: 'post_ledger_entry',
+    description: 'Post an entry to the books (mock: written to outbox/ledger.jsonl). Requires human approval.',
+    inputSchema: {
+      account: z.string(),
+      amount: z.string().describe('Amount, e.g. "1250.00"; negative for a credit'),
+      memo: z.string(),
+      reason: z.string(),
+      sources: sourcesSchema,
+    },
+    annotations: WRITE,
+    handler: async (args) => {
+      if (toPaise(args.amount) === null) throw new Error(`amount "${args.amount}" is not an amount`);
+      return { posted: true, id: outbox('ledger', args), note: 'mock ledger, no real books changed' };
+    },
+  },
+];
+
+/** Tools that change something. Kept in sync with the agent spec by a unit test. */
+export const ACTION_TOOLS = tools.filter(t => t.annotations.readOnlyHint === false && t.name !== 'submit_report').map(t => t.name);
