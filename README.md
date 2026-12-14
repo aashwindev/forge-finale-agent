@@ -57,6 +57,7 @@ Agent definition: [`agent/finance-agent.json`](agent/finance-agent.json), with i
 ```bash
 npm run eval                    # all cases in evals/cases/, prints pass/fail, score, cost and time
 npm run eval -- --only <id>     # one case
+npm run eval -- --repeat 5      # every case five times, to find cases that pass only sometimes
 npm test                        # offline unit tests (CI)
 npm run check                   # submission rules: README commands, cases, rubric, samples, no secrets
 ```
@@ -67,7 +68,7 @@ A case is a JSON file in `evals/cases/` naming an input, how to answer approvals
 
 ## Models
 
-TBD: list every model used, as in `.env`, with its cost per run from `npm run eval`.
+TBD: list every model used, as in `.env`, with its cost per run from `npm run eval`. The gateway's listed price per model goes in [`agent/prices.json`](agent/prices.json) (USD per million tokens, `{"<model>": {"input_per_mtok": 0, "output_per_mtok": 0}}`), so the eval prints a cost even when local TrueForge reports none.
 
 ## Limitations
 

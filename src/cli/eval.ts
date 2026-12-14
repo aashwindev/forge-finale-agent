@@ -4,7 +4,7 @@ import { ROOT, config } from '../config.ts';
 import { ForgeClient } from '../forge.ts';
 import { runAgent } from '../agentRun.ts';
 import { INSTRUCTION } from '../instruction.ts';
-import { scoreCase, type Case, type CaseScore } from '../../evals/score.ts';
+import { costUsd, scoreCase, summarize, type Case, type CaseScore, type Price } from '../../evals/score.ts';
 import type { Report } from '../report.ts';
 import { resolveInput } from '../data.ts';
 
@@ -16,11 +16,14 @@ function rebase(r: Report, from: string, to: string): Report {
 
 // `npm run eval` runs every case in evals/cases/ through TrueForge with the same
 // instruction a user types, answers pauses as the case says, and prints the score.
-// Options: --only <id> · --concurrency <n>
+// Options: --only <id> · --repeat <n> (run each case n times to measure flakes) · --concurrency <n>
 
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
 const concurrency = Number(args.includes('--concurrency') ? args[args.indexOf('--concurrency') + 1] : 2);
+const repeat = Math.max(1, Number(args.includes('--repeat') ? args[args.indexOf('--repeat') + 1] : 1));
+// Local TrueForge may report no cost; agent/prices.json holds the gateway's listed price per model for that case.
+const price: Price | undefined = JSON.parse(readFileSync(join(ROOT, 'agent/prices.json'), 'utf8'))[config.model];
 
 const dir = join(ROOT, 'evals/cases');
 const cases: Case[] = readdirSync(dir).filter(f => f.endsWith('.json')).sort()
@@ -31,7 +34,7 @@ if (!cases.length) { console.error('No cases found in evals/cases/.'); process.e
 const forge = new ForgeClient();
 if (!(await forge.ping())) { console.error(`TrueForge not reachable at ${config.trueforgeUrl}. Run \`npm start\` first.`); process.exit(1); }
 
-interface Row extends CaseScore { ms: number; cost: number; tokens: number; sessionId: string; error?: string }
+interface Row extends CaseScore { kind: Case['kind']; ms: number; cost: number; priced: boolean; tokens: number; sessionId: string; error?: string }
 
 async function runCase(c: Case): Promise<Row> {
   const questions: string[] = [];
@@ -50,14 +53,15 @@ async function runCase(c: Case): Promise<Row> {
     const submits = r.toolCalls.filter(t => t.name === 'submit_report');
     const report = submits.at(-1)?.args as Report | undefined;
     const s = scoreCase(c, { status: r.status, report: report && rebase(report, loaded, c.input), toolCalls: r.toolCalls, questions });
-    return { ...s, ms: r.ms, cost: r.metrics?.total_cost_in_usd ?? 0, tokens: r.metrics?.total_tokens ?? 0, sessionId: r.sessionId, error: r.error };
+    const cost = costUsd(r.metrics, price);
+    return { ...s, kind: c.kind, ms: r.ms, cost: cost ?? 0, priced: cost !== null, tokens: r.metrics?.total_tokens ?? 0, sessionId: r.sessionId, error: r.error };
   } catch (e) {
-    return { id: c.id, pass: false, checks: [{ name: 'ran', pass: false, detail: (e as Error).message }], ms: 0, cost: 0, tokens: 0, sessionId: '', error: (e as Error).message };
+    return { id: c.id, kind: c.kind, pass: false, checks: [{ name: 'ran', pass: false, detail: (e as Error).message }], ms: 0, cost: 0, priced: false, tokens: 0, sessionId: '', error: (e as Error).message };
   }
 }
 
 const rows: Row[] = [];
-const queue = [...cases];
+const queue = cases.flatMap(c => Array.from({ length: repeat }, () => c));
 await Promise.all(Array.from({ length: Math.max(1, concurrency) }, async () => {
   while (queue.length) {
     const c = queue.shift()!;
@@ -68,15 +72,14 @@ await Promise.all(Array.from({ length: Math.max(1, concurrency) }, async () => {
   }
 }));
 
-const passed = rows.filter(r => r.pass).length;
-const cost = rows.reduce((a, r) => a + r.cost, 0);
-const tokens = rows.reduce((a, r) => a + r.tokens, 0);
-const avg = rows.reduce((a, r) => a + r.ms, 0) / rows.length / 1000;
-// Local TrueForge has no price data, so cost reads 0 there; the gateway dashboard shows actual spend.
-console.log(`\nScore: ${passed}/${rows.length} (${Math.round((100 * passed) / rows.length)}%) · ${Math.round(tokens / rows.length)} tokens per case · cost $${cost.toFixed(4)} · avg ${avg.toFixed(1)} s per case · model ${config.model}`);
+const s = summarize(rows);
+const frac = (a: { passed: number; total: number }) => `${a.passed}/${a.total}`;
+const cost = rows.every(r => r.priced) ? `cost $${s.cost.toFixed(4)} ($${(s.cost / s.total).toFixed(4)} per run)` : `cost not reported by TrueForge; add ${config.model} to agent/prices.json`;
+console.log(`\nScore: ${frac(s)} (${Math.round((100 * s.passed) / s.total)}%) · normal ${frac(s.normal)} · hard ${frac(s.hard)}${repeat > 1 ? ` · ${repeat} runs per case, ${s.flaky.length} flaky${s.flaky.length ? ` (${s.flaky.join(', ')})` : ''}` : ''}`);
+console.log(`${s.tokensPerRun} tokens per run · ${cost} · avg ${s.avgSeconds.toFixed(1)} s per run · model ${config.model}`);
 
 mkdirSync(join(ROOT, 'evals/results'), { recursive: true });
 const out = join(ROOT, 'evals/results', `${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
-writeFileSync(out, JSON.stringify({ model: config.model, passed, total: rows.length, cost, rows }, null, 2));
+writeFileSync(out, JSON.stringify({ model: config.model, repeat, ...s, rows }, null, 2));
 console.log(`details: ${out.replace(ROOT + '/', '')}`);
-process.exit(passed === rows.length ? 0 : 1);
+process.exit(s.passed === s.total ? 0 : 1);

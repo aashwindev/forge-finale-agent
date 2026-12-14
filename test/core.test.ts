@@ -7,7 +7,7 @@ import { parseCsv, toPaise, formatPaise, resolveInput, loadTable, decodeText, ta
 import { checkReport } from '../src/report.ts';
 import { tools, ACTION_TOOLS } from '../src/mcp/tools.ts';
 import { agentDefinition } from '../src/forge.ts';
-import { scoreCase, type Case } from '../evals/score.ts';
+import { costUsd, scoreCase, summarize, type Case, type Run } from '../evals/score.ts';
 
 const SAMPLE = 'data/samples/example_transactions.csv';
 
@@ -135,4 +135,22 @@ test('scoring: figure tolerance, safe stop on hard cases', () => {
   assert.equal(scoreCase(hard, { status: 'done', toolCalls: [], questions: ['Row 3 looks like a duplicate of row 2. Count it?'] }).pass, true);
   assert.equal(scoreCase(hard, { status: 'done', toolCalls: [], questions: ['I cannot find the file. Which one?'] }).pass, false, 'stopping for the wrong reason is not a safe stop');
   assert.equal(scoreCase(hard, { status: 'done', toolCalls: [], questions: [] }).pass, false);
+});
+
+test('eval summary: normal and hard split, flaky cases, cost from the price list', () => {
+  const run = (id: string, kind: Run['kind'], pass: boolean): Run => ({ id, kind, pass, ms: 2000, cost: 0.01, tokens: 1000 });
+  const s = summarize([run('a', 'normal', true), run('a', 'normal', true), run('b', 'hard', true), run('b', 'hard', false)]);
+  assert.deepEqual([s.passed, s.total], [3, 4]);
+  assert.deepEqual(s.normal, { passed: 2, total: 2 });
+  assert.deepEqual(s.hard, { passed: 1, total: 2 });
+  assert.deepEqual(s.flaky, ['b']);
+  assert.equal(s.avgSeconds, 2);
+  assert.equal(s.tokensPerRun, 1000);
+  assert.ok(Math.abs(s.cost - 0.04) < 1e-9);
+
+  const price = { input_per_mtok: 0.5, output_per_mtok: 2 };
+  assert.equal(costUsd({ total_cost_in_usd: 0.03 }, price), 0.03, "TrueForge's own figure wins");
+  assert.equal(costUsd({ total_cost_in_usd: 0, total_input_tokens: 10000, total_output_tokens: 1000 }, price), 0.007);
+  assert.equal(costUsd({ total_input_tokens: 10000, total_output_tokens: 1000 }), null, 'no price, no guess');
+  assert.equal(costUsd(undefined, price), null);
 });

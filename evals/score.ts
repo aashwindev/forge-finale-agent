@@ -77,3 +77,40 @@ export function scoreCase(c: Case, o: Observed): CaseScore {
   }
   return { id: c.id, pass: checks.every(x => x.pass), checks };
 }
+
+/** One run of one case. With --repeat, a case has several runs. */
+export interface Run { id: string; kind: Case['kind']; pass: boolean; ms: number; cost: number; tokens: number }
+
+export interface Summary {
+  passed: number; total: number;
+  normal: { passed: number; total: number };
+  hard: { passed: number; total: number };
+  /** Cases that passed in some runs and failed in others. */
+  flaky: string[];
+  cost: number; avgSeconds: number; tokensPerRun: number;
+}
+
+export function summarize(runs: Run[]): Summary {
+  const tally = (rs: Run[]) => ({ passed: rs.filter(r => r.pass).length, total: rs.length });
+  const ids = [...new Set(runs.map(r => r.id))];
+  const sum = (f: (r: Run) => number) => runs.reduce((a, r) => a + f(r), 0);
+  return {
+    ...tally(runs),
+    normal: tally(runs.filter(r => r.kind === 'normal')),
+    hard: tally(runs.filter(r => r.kind === 'hard')),
+    flaky: ids.filter(id => new Set(runs.filter(r => r.id === id).map(r => r.pass)).size > 1),
+    cost: sum(r => r.cost),
+    avgSeconds: runs.length ? sum(r => r.ms) / runs.length / 1000 : 0,
+    tokensPerRun: runs.length ? Math.round(sum(r => r.tokens) / runs.length) : 0,
+  };
+}
+
+/** USD per million tokens, as the gateway lists them. */
+export interface Price { input_per_mtok: number; output_per_mtok: number }
+
+/** Cost of a run: what TrueForge reports, or tokens times the listed price when it reports none. Null if neither is known. */
+export function costUsd(m: { total_cost_in_usd?: number; total_input_tokens?: number; total_output_tokens?: number } | undefined, price?: Price): number | null {
+  if (m?.total_cost_in_usd) return m.total_cost_in_usd;
+  if (!price || m?.total_input_tokens === undefined || m?.total_output_tokens === undefined) return null;
+  return (m.total_input_tokens * price.input_per_mtok + m.total_output_tokens * price.output_per_mtok) / 1e6;
+}
