@@ -81,10 +81,36 @@ export function listInputs(): { file: string; bytes: number }[] {
 export function loadTable(file: string): Table {
   const abs = resolveInput(file);
   if (!/\.csv$/i.test(abs)) throw new Error(`${file} is not a CSV. Supported input: CSV with a header row.`);
-  const [header, ...rows] = parseCsv(readFileSync(abs, 'utf8').replace(/^﻿/, ''));
-  if (!header) throw new Error(`${file} is empty.`);
+  return tableFrom(file, decodeText(readFileSync(abs)));
+}
+
+/** Spreadsheets save CSV as UTF-8 (with or without a BOM) or, on Windows, as Windows-1252. Read both. */
+export function decodeText(bytes: Uint8Array): string {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('windows-1252').decode(bytes); }
+}
+
+/**
+ * Build a table from CSV text. Blank columns a spreadsheet leaves on the right are dropped.
+ * Anything that could make a figure silently wrong is an error instead: a column with data
+ * but no name, two columns with one name, or a row with cells beyond the header.
+ */
+export function tableFrom(file: string, text: string): Table {
+  const [first, ...rows] = parseCsv(text);
+  if (!first) throw new Error(`${file} is empty.`);
   if (rows.length > MAX_ROWS) throw new Error(`${file} has ${rows.length} rows; the limit is ${MAX_ROWS}.`);
-  return { file, header: header.map(h => h.trim()), rows };
+  const header = first.map(h => h.trim());
+  const hasData = (col: number) => rows.some(r => (r[col] ?? '').trim() !== '');
+  while (header.length && header.at(-1) === '' && !hasData(header.length - 1)) header.pop();
+  if (!header.length) throw new Error(`${file} has no header row.`);
+  header.forEach((h, col) => {
+    if (h === '') throw new Error(`${file}: column ${col + 1} has no name in the header row.`);
+    if (header.indexOf(h) !== col) throw new Error(`${file}: the header has two columns named "${h}".`);
+  });
+  rows.forEach((r, i) => {
+    if (r.slice(header.length).some(v => v.trim() !== '')) throw new Error(`${ref(file, i + 1)} has more cells than the header has columns (${header.length}). Check for an unquoted comma.`);
+  });
+  return { file, header, rows };
 }
 
 export const ref = (file: string, row: number) => `${file}#row=${row}`;

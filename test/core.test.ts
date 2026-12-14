@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../src/config.ts';
-import { parseCsv, toPaise, formatPaise, resolveInput, loadTable } from '../src/data.ts';
+import { parseCsv, toPaise, formatPaise, resolveInput, loadTable, decodeText, tableFrom } from '../src/data.ts';
 import { checkReport } from '../src/report.ts';
 import { tools, ACTION_TOOLS } from '../src/mcp/tools.ts';
 import { agentDefinition } from '../src/forge.ts';
@@ -32,6 +32,21 @@ test('inputs: paths outside the allowed folders are refused', () => {
   assert.throws(() => resolveInput('data/samples/../../.env.example'), /outside/);
   assert.throws(() => resolveInput('data/samples/nope.csv'), /does not exist/);
   assert.equal(loadTable(SAMPLE).rows.length, 6);
+});
+
+test('inputs: files saved from a spreadsheet load, and ambiguous ones are refused', () => {
+  // UTF-8 with a BOM, and Windows-1252 (0xE9 is é there and invalid as UTF-8).
+  assert.equal(decodeText(new Uint8Array([0xef, 0xbb, 0xbf, 0x61, 0x2c, 0x62])), 'a,b');
+  assert.equal(decodeText(new Uint8Array([0x43, 0x61, 0x66, 0xe9])), 'Café');
+  assert.equal(decodeText(new TextEncoder().encode('₹ 500')), '₹ 500');
+  // Blank columns on the right are dropped; rows shorter than the header read as blanks.
+  const t = tableFrom('f.csv', 'date, amount ,,\n2026-01-01,100,,\n2026-01-02\n');
+  assert.deepEqual(t.header, ['date', 'amount']);
+  assert.equal(t.rows.length, 2);
+  assert.throws(() => tableFrom('f.csv', 'a,,c\n1,2,3\n'), /column 2 has no name/);
+  assert.throws(() => tableFrom('f.csv', 'a,amount,amount\n1,2,3\n'), /two columns named "amount"/);
+  assert.throws(() => tableFrom('f.csv', 'party,amount\nMehta, Sons,1200\n'), /f\.csv#row=1 has more cells/);
+  assert.throws(() => tableFrom('f.csv', ''), /empty/);
 });
 
 test('report check: accepts traced figures, rejects wrong or untraced ones', () => {
