@@ -1,4 +1,4 @@
-# Slides outline (6 max, export as PDF)
+# Slides outline (6 max, export as `docs/slides.pdf`)
 
 1. **The user and the problem.** One person, one painful job, what a mistake costs.
 2. **What the agent does.** Input → result, in one picture. A real output with its sources.

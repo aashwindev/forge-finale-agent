@@ -1,6 +1,6 @@
 # One-page brief (template)
 
-Export to a one-page PDF before freeze. Required sections, in this order:
+Export to a one-page PDF at `docs/brief.pdf` before freeze (`npm run check` counts the pages). Required sections, in this order:
 
 ## The user and the task
 TBD: who does this work today, what it costs them, what the agent takes off their plate.

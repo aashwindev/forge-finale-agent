@@ -32,7 +32,12 @@ When chosen: write the task instructions in `agent/instructions.md`, the one-lin
 - [ ] Every model call goes through TrueForge (unit test `eligibility`). Every model listed in the brief.
 - [ ] No key in the repo: `.env` is gitignored; `npm run check` scans for keys.
 - [ ] Round 1 reuse, open source and AI tools declared (README + brief).
-- [ ] Repo public and tagged `finale` before 11:00 on 16 Dec.
+- [ ] Repo public and tagged `finale` before 11:00 on 16 Dec. Commits after the freeze are not judged.
+- [ ] Nothing scraped from behind a login; every dataset's licence respected.
+- [ ] Built in the build window. Judges check the commit history; a product built before this round is not allowed.
+- [ ] Our own work only. Copying another team's work, or helping another team during the finale, means disqualification.
+- [ ] Same members as Round 1, nobody new. At least one member presents in person; everyone who attends may present and answer.
+- [ ] Rights to the solution are assigned to TrueFoundry under the Techfest competition terms.
 
 ## 4. Scoring plan (100 + 5)
 
@@ -46,6 +51,19 @@ When chosen: write the task instructions in `agent/instructions.md`, the one-lin
 | Cost and efficiency | 10 | Cheap, fast, measured | Small model primary; cost and time per case printed by `npm run eval`; deterministic tools keep tokens low |
 | Presentation and Q&A | 10 | Clear story, live, every member can answer | 6 slides; rehearse the 6 min; everyone can walk through `src/` |
 | Bonus: contribution to TrueForge | +5 | Merged or open PR / issue upstream | File any bug we hit as an issue or small PR on truefoundry/trueforge and link it |
+
+How the scores are given: each criterion has fixed levels, and a team between two levels gets the lower one, so a half-shown feature scores as not shown. At least two judges score alone and the totals are averaged. Ties break on the live run, then measured accuracy, then trust and safety.
+
+Live run levels (criterion 1):
+
+| Points | What the judges saw |
+|---|---|
+| 0 | Does not run, crashes, or needs a code, prompt or settings change |
+| 7 | Finishes, but the team stepped in beyond approving steps, or the normal case is mostly wrong. Also the cap when our own setup fails and we show the backup recording |
+| 14 | Finishes on its own, normal case correct, hard case wrong or handled unsafely |
+| 20 | Finishes on its own, normal case correct, hard case correct or safely flagged (the agent stops, warns or asks) |
+
+The judges make two inputs from our rubric after the freeze, one normal and one hard. If the rubric is unclear they make inputs in the input card's format using their own judgement, so an unclear rubric means an untested kind of input. Measured accuracy and trust and safety are judged from the same two runs plus our test set.
 
 ## 5. Demo script (6 minutes, hard stop)
 
@@ -69,6 +87,18 @@ Runs may finish during questions; they count if done before questions end.
 4. Final fixes until 10:45. Then `npm test && npm run check`, commit, `git tag finale && git push origin main finale`.
 5. Submit the Techfest form: repo URL, brief PDF, slides PDF.
 
+**The day (times are indicative; Techfest confirms venue and reporting time):**
+
+| Time (IST) | What happens |
+|---|---|
+| 09:00 | Check-in, setup, network test. Presentation order drawn by lot |
+| 09:00 to 11:00 | Final build time. TrueFoundry engineers on hand for TrueForge questions |
+| 11:00 to 12:30 | Code freeze. Judges review repos and make test inputs from each rubric |
+| 13:30 to 16:45 | Presentations, 12 minutes a team: 6 present, 5 questions, 1 changeover |
+| 17:30 | Results |
+
+If the venue's network or power fails, the team gets a new slot. If our own setup fails, the backup recording caps the live run at 7.
+
 **After 11:00:** no code, prompt or setting changes. During the run you may only load the input, type the instruction, and approve or reject.
 
 ## 7. Submission checklist
@@ -79,6 +109,7 @@ Runs may finish during questions; they count if done before questions end.
 | README sets up in ≤10 commands + `.env.example` | README | ☐ |
 | Input card + 3 sample inputs | README, `data/samples/` | ☐ |
 | ≥10 test cases + one command for the score + rubric | `evals/cases/`, `npm run eval`, `docs/RUBRIC.md` | ☐ |
-| One-page brief PDF | `docs/BRIEF.md` → PDF | ☐ |
-| ≤6 slides PDF | `docs/SLIDES.md` outline | ☐ |
+| One-page brief PDF | `docs/BRIEF.md` → `docs/brief.pdf` | ☐ |
+| ≤6 slides PDF | `docs/SLIDES.md` outline → `docs/slides.pdf` | ☐ |
+| Submitted through the form Techfest shares with finalists | Techfest form | ☐ |
 | Social post with #TrueForge #Forgeathon + team name (optional, by 18 Dec) | LinkedIn / X / YouTube | ☐ |
