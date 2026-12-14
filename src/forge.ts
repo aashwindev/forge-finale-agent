@@ -195,7 +195,10 @@ export class ForgeClient {
 
 export function agentDefinition(model = config.model): { name: string; description: string; manifest: any } {
   if (!model) throw new Error('No model set. Fill TFY_MODELS (or AGENT_MODEL) in .env; `npm run doctor` lists the names TrueForge knows.');
-  return JSON.parse(readFileSync(config.agentFile, 'utf8').replaceAll('{{MODEL}}', model));
+  const def = JSON.parse(readFileSync(config.agentFile, 'utf8').replaceAll('{{MODEL}}', model));
+  // The instructions live in Markdown so a prompt change reads as a normal diff.
+  def.manifest.instructions = readFileSync(config.instructionsFile, 'utf8').trim();
+  return def;
 }
 
 /** The SDK returns camelCase; the HTTP API snake_case. Accept both. */

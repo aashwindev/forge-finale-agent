@@ -40,4 +40,5 @@ export const config = {
   outboxDir: resolve(ROOT, 'outbox'),
   reportsDir: resolve(ROOT, 'out'),
   agentFile: resolve(ROOT, 'agent/finance-agent.json'),
+  instructionsFile: resolve(ROOT, 'agent/instructions.md'),
 };

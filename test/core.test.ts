@@ -6,6 +6,7 @@ import { ROOT } from '../src/config.ts';
 import { parseCsv, toPaise, formatPaise, resolveInput, loadTable } from '../src/data.ts';
 import { checkReport } from '../src/report.ts';
 import { tools, ACTION_TOOLS } from '../src/mcp/tools.ts';
+import { agentDefinition } from '../src/forge.ts';
 import { scoreCase, type Case } from '../evals/score.ts';
 
 const SAMPLE = 'data/samples/example_transactions.csv';
@@ -76,6 +77,17 @@ test('safety: every action tool needs approval in the agent spec', () => {
   assert.ok(ACTION_TOOLS.length >= 1);
   for (const t of ACTION_TOOLS) assert.ok(gated.includes(t), `${t} is not approval-gated`);
   assert.ok(!gated.includes('@write'), 'gate tools by name: unlabeled tools slip past @write');
+});
+
+test('agent spec: names only tools the MCP server has, and carries the Markdown instructions', () => {
+  const def = agentDefinition('some/model');
+  const known = new Set(tools.map(t => t.name));
+  for (const s of def.manifest.mcp_servers) {
+    for (const t of [...s.require_approval_for_tools, ...s.preload_tools]) assert.ok(known.has(t), `agent spec names unknown tool ${t}`);
+  }
+  assert.equal(def.manifest.model.name, 'some/model');
+  assert.match(def.manifest.instructions, /Rules that always apply/);
+  for (const t of ACTION_TOOLS) assert.ok(def.manifest.instructions.includes(t), `instructions never mention ${t}`);
 });
 
 test('eligibility: src/ never calls a model provider directly', () => {

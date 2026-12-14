@@ -50,7 +50,7 @@ User ── TrueForge UI or `npm run agent` ──► TrueForge (local) ── r
 5. **Unclear input means stop and ask.** The agent flags missing fields, duplicates and suspicious rows, and uses TrueForge's `ask_user_question` instead of guessing.
 6. **Model failure is survivable.** The run retries once, then switches the same TrueForge session to the fallback model, so history carries over.
 
-Agent definition: [`agent/finance-agent.json`](agent/finance-agent.json). Details: [`docs/PLAYBOOK.md`](docs/PLAYBOOK.md).
+Agent definition: [`agent/finance-agent.json`](agent/finance-agent.json), with its instructions in [`agent/instructions.md`](agent/instructions.md). Details: [`docs/PLAYBOOK.md`](docs/PLAYBOOK.md).
 
 ## Test set
 

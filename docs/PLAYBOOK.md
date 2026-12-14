@@ -13,7 +13,7 @@ Test each candidate against these questions:
 - Can the arithmetic live in tools, so the model never adds numbers itself?
 - Does a real person do this by hand today, and can we name them in one sentence?
 
-When chosen: write the task instructions in `agent/finance-agent.json`, the instruction in `src/instruction.ts`, task tools in `src/mcp/tools.ts`, the input card in the README, the rubric in `docs/RUBRIC.md`, 3 samples in `data/samples/`, and at least 10 cases in `evals/cases/` (mix of normal and hard).
+When chosen: write the task instructions in `agent/instructions.md`, the one-line user instruction in `src/instruction.ts`, task tools in `src/mcp/tools.ts`, the input card in the README, the rubric in `docs/RUBRIC.md`, 3 samples in `data/samples/`, and at least 10 cases in `evals/cases/` (mix of normal and hard).
 
 ## 2. Must-haves (miss one and you're out)
 

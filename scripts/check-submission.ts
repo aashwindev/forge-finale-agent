@@ -39,7 +39,7 @@ for (const h of ['Input format', 'How to make a new case', 'How to work out the 
 }
 
 // Agent instructions filled in.
-if (read('agent/finance-agent.json').includes('TASK-SPECIFIC INSTRUCTIONS GO HERE')) problems.push('agent/finance-agent.json still has the placeholder instructions');
+if (read('agent/instructions.md').includes('TASK-SPECIFIC INSTRUCTIONS GO HERE')) problems.push('agent/instructions.md still has the placeholder task section');
 
 // No secrets in tracked files.
 try {
