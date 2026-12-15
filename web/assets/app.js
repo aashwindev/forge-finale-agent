@@ -36,6 +36,9 @@ async function loadInputs(select) {
   const { files } = await api('/api/inputs');
   const box = $('file');
   box.replaceChildren(...files.map(f => { const o = el('option', '', f.file); o.value = f.file; return o; }));
+  // A link from the scorecard names the register to open.
+  const asked = new URLSearchParams(location.search).get('file');
+  if (!select && asked && files.some(f => f.file === asked)) select = asked;
   if (select) box.value = select;
   else if (files.some(f => f.file === 'data/samples/normal.csv')) box.value = 'data/samples/normal.csv';
 }
@@ -183,6 +186,51 @@ function countUp(node, paise) {
 const WHO = { PAYEE: 'the payee', PAYER: 'the payer', NOT_NAMED: 'nobody the circular names', FLAG: 'undecided' };
 let board = null;
 
+// ---- What waiting costs: the amount due on each of the next days, from the engine. The chart stacks the
+// banks' amounts the server sent; the readout under it shows the server's total for the chosen day.
+const SVG = 'http://www.w3.org/2000/svg';
+const sv = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const SHADES = ['#0d3b4f', '#1f6f8b', '#58a5bd', '#e8a33d', '#d9793f', '#8b97a1'];
+
+function waitingCard(d, c) {
+  const card = el('div', 'bd-card'); card.append(el('h3', '', 'What waiting costs'));
+  if (!c.grows) { card.append(el('p', 'sub', 'Every late payment here is already settled, so the amount owed does not grow. It is still owed.')); return card; }
+  card.append(el('p', 'sub', `If nothing in the register changes, this is what the banks owe on each of the next ${c.days} days. Drag to pick a day.`));
+  const W = 760, H = 190, L = 8, R = 8, T = 10, B = 22;
+  const top = c.points[c.days].due;
+  const x = i => L + (W - L - R) * i / c.days, y = v => T + (H - T - B) * (1 - v / top);
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'curve', role: 'img', 'aria-label': `Amount owed rising from ${rupees(c.points[0].due)} to ${rupees(top)} over ${c.days} days` });
+  // Up to five banks get a band of their own; the rest share one.
+  const named = c.banks.slice(0, 5), rest = c.banks.slice(5);
+  const bands = [...named.map(b => ({ name: b, of: p => p.banks[b] || 0 })), ...(rest.length ? [{ name: `${rest.length} more`, of: p => rest.reduce((a, b) => a + (p.banks[b] || 0), 0) }] : [])];
+  const base = c.points.map(() => 0);
+  bands.forEach((band, n) => {
+    const lower = base.slice();
+    c.points.forEach((p, i) => { base[i] += band.of(p); });
+    const path = c.points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(base[i]).toFixed(1)}`).join(' ') + ' ' + c.points.map((p, i) => i).reverse().map(i => `L${x(i).toFixed(1)},${y(lower[i]).toFixed(1)}`).join(' ') + ' Z';
+    svg.append(sv('path', { d: path, fill: SHADES[n], opacity: '.92' }));
+  });
+  for (const i of [0, 15, 30, 45, 60].filter(i => i <= c.days)) { const t = sv('text', { x: x(i), y: H - 5, 'text-anchor': i === 0 ? 'start' : i === c.days ? 'end' : 'middle', class: 'tick' }); t.textContent = i === 0 ? 'today' : `+${i} days`; svg.append(t); }
+  const mark = sv('line', { y1: T, y2: H - B, class: 'mark' }); svg.append(mark);
+  card.append(svg);
+  const legend = el('div', 'legend'); bands.forEach((band, n) => { const k = el('span'); const sw = el('i'); sw.style.background = SHADES[n]; k.append(sw, band.name); legend.append(k); }); card.append(legend);
+  const slider = el('input'); slider.type = 'range'; slider.min = 0; slider.max = c.days; slider.value = 0; slider.className = 'days'; slider.setAttribute('aria-label', 'Days from the as-of date');
+  const out = el('p', 'readout'); const use = el('button', 'btn alt', 'Audit as of this date'); use.type = 'button';
+  const show = () => {
+    const i = Number(slider.value), p = c.points[i];
+    mark.setAttribute('x1', x(i)); mark.setAttribute('x2', x(i));
+    out.replaceChildren(el('b', '', `${niceDate(p.date)}: ${rupees(p.due)}`), el('span', '', i ? `  ·  ${rupees(p.due - c.points[0].due)} more than today  ·  ` : '  ·  ') , el('span', '', Object.entries(p.banks).map(([b, v]) => `${b} ${rupees(v)}`).join(' · ')));
+    use.disabled = i === 0;
+  };
+  slider.addEventListener('input', show);
+  use.addEventListener('click', () => { $('asof').value = c.points[Number(slider.value)].date; loadBoard(); });
+  const row = el('div', 'pick'); row.append(slider, use);
+  card.append(row, out);
+  show();
+  return card;
+}
+
+
 function evidencePanel(d, c) {
   const box = el('div', 'evi');
   box.append(el('p', 'sum', c.sum));
@@ -221,6 +269,8 @@ function renderBoard(d, animate) {
   tile(String(d.counts.flagged), 'rows flagged, not guessed');
   hero.append(tiles);
   root.append(hero);
+  const slot = el('div'); root.append(slot);
+  if (d.totals.due) api(`/api/curve?file=${encodeURIComponent(d.file)}&as_of=${d.as_of}`).then(c => { if (board === d) slot.replaceWith(waitingCard(d, c)); }).catch(() => {});
 
   if (d.banks.length) {
     const max = Math.max(...d.banks.map(b => b.due));
