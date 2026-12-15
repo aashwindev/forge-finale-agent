@@ -1,0 +1,124 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT, config } from '../config.ts';
+import { listInputs, tableFrom, decodeText, MAX_ROWS } from '../data.ts';
+import { readRegister } from '../harjana/register.ts';
+import { buildDesk } from '../../scripts/desk.ts';
+import { forgeStatus, getRun, startRun, type Mode } from './runs.ts';
+
+// `npm run web`: the landing page and the reviewer app, on loopback only.
+//
+//   /            what Harjana is
+//   /app         pick or upload a register, run the audit, answer each approval, read the report
+//   /desk/       every filing, letter, ledger entry and report so far
+//
+// No dependency beyond Node. The server never calls a model: an agent run goes through TrueForge
+// (src/forge.ts), exactly as `npm run agent` does.
+
+const WEB = join(ROOT, 'web');
+const MAX_BODY = 1_500_000;
+
+const send = (res: ServerResponse, status: number, body: string | Buffer, type = 'application/json; charset=utf-8') => {
+  res.writeHead(status, {
+    'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
+    'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
+  });
+  res.end(body);
+};
+const json = (res: ServerResponse, status: number, value: unknown) => send(res, status, JSON.stringify(value));
+const page = (res: ServerResponse, name: string) => send(res, 200, readFileSync(join(WEB, name)), name.endsWith('.js') ? 'text/javascript; charset=utf-8' : name.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8');
+
+async function body(req: IncomingMessage): Promise<any> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const c of req) { size += c.length; if (size > MAX_BODY) throw new Error('The request is too large.'); chunks.push(c as Buffer); }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+}
+
+/**
+ * A request that changes something must come from this app's own pages: JSON, and same origin when the
+ * browser says where it came from. Another site open in the same browser cannot file a claim through us.
+ */
+function ownRequest(req: IncomingMessage): boolean {
+  if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return false;
+  const origin = req.headers.origin;
+  return !origin || origin === `http://${req.headers.host}`;
+}
+
+export function createApp(): Server {
+  return createServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const path = url.pathname;
+    try {
+      if (req.method === 'GET') {
+        if (path === '/') return page(res, 'landing.html');
+        if (path === '/app') return page(res, 'app.html');
+        if (/^\/assets\/[a-z]+\.(css|js)$/.test(path)) return page(res, path.slice(1));
+        if (path === '/api/status') return json(res, 200, { ...(await forgeStatus()), max_rows: MAX_ROWS });
+        if (path === '/api/inputs') return json(res, 200, { files: listInputs().filter(f => /\.csv$/i.test(f.file)) });
+        if (path === '/api/register') {
+          const reg = readRegister();
+          return json(res, 200, { filings: Object.values(reg.filings).length, claimed: Object.values(reg.filings).reduce((a, f) => a + f.amount, 0), booked: reg.journals.reduce((a, j) => a + j.total, 0) });
+        }
+        if (path === '/desk' || path === '/desk/') { buildDesk(); return send(res, 200, readFileSync(join(config.reportsDir, 'desk', 'index.html')), 'text/html; charset=utf-8'); }
+        const deskFile = /^\/desk\/([A-Za-z0-9._-]+\.html)$/.exec(path)?.[1];
+        if (deskFile) {
+          const f = join(config.reportsDir, 'desk', deskFile);
+          return existsSync(f) ? send(res, 200, readFileSync(f), 'text/html; charset=utf-8') : send(res, 404, 'Not found', 'text/plain');
+        }
+        const events = /^\/api\/runs\/([a-z0-9-]+)\/events$/.exec(path)?.[1];
+        if (events) {
+          const run = getRun(events);
+          if (!run) return json(res, 404, { error: 'No such run.' });
+          res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+          const write = (e: unknown) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+          run.events.forEach(write); // a page that reconnects sees the run from the start, including a waiting approval
+          const stop = run.subscribe(write);
+          req.on('close', stop);
+          return;
+        }
+      }
+      if (req.method === 'POST') {
+        if (!ownRequest(req)) return json(res, 403, { error: 'This request did not come from the app.' });
+        const b = await body(req);
+        if (path === '/api/inputs') {
+          const name = String(b.name ?? '');
+          if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,80}\.csv$/i.test(name)) return json(res, 400, { error: 'Name the file with letters, digits, dot, dash or underscore, ending in .csv.' });
+          const text = String(b.text ?? '');
+          // The upload must at least be a table; whether it can be audited is the scan's call, and it will say why not.
+          try { tableFrom(name, decodeText(Buffer.from(text, 'utf8'))); } catch (e) { return json(res, 400, { error: (e as Error).message }); }
+          mkdirSync(config.inputsDir, { recursive: true });
+          writeFileSync(join(config.inputsDir, name), text);
+          return json(res, 200, { file: `inputs/${name}` });
+        }
+        if (path === '/api/runs') {
+          const mode: Mode = b.mode === 'agent' ? 'agent' : 'tools';
+          if (mode === 'agent' && !(await forgeStatus()).model) return json(res, 409, { error: 'The agent is not available: TrueForge is not running or no model is configured. Run `npm start`, or use tools-only mode.' });
+          const run = startRun({ file: String(b.file ?? ''), as_of: b.as_of || null, mode });
+          return json(res, 200, { id: run.id });
+        }
+        const decide = /^\/api\/runs\/([a-z0-9-]+)\/approvals\/([a-z0-9]+)$/.exec(path);
+        if (decide) {
+          const run = getRun(decide[1]);
+          if (!run) return json(res, 404, { error: 'No such run.' });
+          if (typeof b.allow !== 'boolean') return json(res, 400, { error: 'Say allow: true or allow: false.' });
+          return run.decide(decide[2], b.allow, b.reason) ? json(res, 200, { ok: true }) : json(res, 409, { error: 'That approval is not waiting: it was already answered.' });
+        }
+      }
+      return json(res, 404, { error: 'Not found.' });
+    } catch (e) {
+      return json(res, 400, { error: (e as Error).message });
+    }
+  });
+}
+
+if (import.meta.filename === process.argv[1]) {
+  const port = Number(process.env.WEB_PORT || 8800);
+  // Loopback only: this app can file claims in the mock register, so it is not offered to the network.
+  createApp().listen(port, '127.0.0.1', async () => {
+    const s = await forgeStatus();
+    console.log(`Harjana  http://localhost:${port}        landing page\n         http://localhost:${port}/app    run an audit and answer approvals\n         http://localhost:${port}/desk/  filings, letters, ledger, reports\n`);
+    console.log(s.model ? `Agent mode is available: TrueForge at ${s.url}, model ${s.model}.` : `TrueForge is not reachable at ${s.url} (or no model is configured), so only tools-only mode is available: no model in the loop.\nFor the agent: fill in .env, run \`npm start\`, then reload the page.`);
+  });
+}
