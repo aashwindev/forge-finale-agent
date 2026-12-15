@@ -15,10 +15,10 @@ export interface LedgerArgs { file: string; file_sha256: string; entries: { bank
 
 export function postLedgerEntry(a: LedgerArgs): { status: 'POSTED' | 'ALREADY_POSTED'; journal?: Journal; text: string } {
   const sha = sha256(a.file);
-  if (sha !== a.file_sha256) throw new Refused('INPUT_CHANGED', `The file's sha256 is now ${sha}, not ${a.file_sha256}.`);
+  if (sha !== a.file_sha256) throw new Refused('INPUT_CHANGED', `The file's sha256 is now ${sha}, not ${a.file_sha256}.`, 'posted');
   const reg = readRegister();
   const filings = filingsFor(reg, a.file, sha);
-  if (!filings.length) throw new Refused('NOTHING_FILED', 'The filing register has no filed claim for this file. Only filed claims can be booked.');
+  if (!filings.length) throw new Refused('NOTHING_FILED', 'The filing register has no filed claim for this file. Only filed claims can be booked.', 'posted');
   // One entry per bank: everything filed for it, a supplementary filing included.
   const banks = [...filedByBank(reg, a.file, sha)].map(([bank, x]) => ({ bank, amount: x.amount }));
   const want = banks.map(b => ({ bank: b.bank, amount: formatPaise(b.amount) }));
@@ -26,8 +26,8 @@ export function postLedgerEntry(a: LedgerArgs): { status: 'POSTED' | 'ALREADY_PO
   const expected = JSON.stringify({ entries: want, total: formatPaise(wantTotal) });
   const key = (bank: string, paise: number | null) => `${bank.trim().replace(/\s+/g, ' ').toUpperCase()}=${paise}`;
   const given = (a.entries ?? []).map(e => key(e.bank, toPaise(e.amount))).sort().join('|');
-  if (given !== banks.map(b => key(b.bank, b.amount)).sort().join('|')) throw new Refused('LEDGER_MISMATCH', `Entries must be exactly the filed claims in the register: ${expected}.`);
-  if (toPaise(a.total) !== wantTotal) throw new Refused('LEDGER_MISMATCH', `Total ${a.total} differs from the register: ${expected}.`);
+  if (given !== banks.map(b => key(b.bank, b.amount)).sort().join('|')) throw new Refused('LEDGER_MISMATCH', `Entries must be exactly the filed claims in the register: ${expected}.`, 'posted');
+  if (toPaise(a.total) !== wantTotal) throw new Refused('LEDGER_MISMATCH', `Total ${a.total} differs from the register: ${expected}.`, 'posted');
 
   const lines: Journal['lines'] = [];
   const earlier: string[] = [];

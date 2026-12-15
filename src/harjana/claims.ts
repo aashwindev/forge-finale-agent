@@ -13,7 +13,7 @@ import { rs, table } from './render.ts';
 // the amount differ from what the engine now says, nothing is filed.
 
 export class Refused extends Error {
-  constructor(public code: string, message: string) { super(`REFUSED: ${code}. ${message} Nothing was filed.`); }
+  constructor(public code: string, message: string, nothing = 'filed') { super(`REFUSED: ${code}. ${message} Nothing was ${nothing}.`); }
 }
 
 export interface ClaimArgs { file: string; file_sha256: string; as_of: string; bank: string; claim_count: number; claim_ids?: string[]; amount: string; already_filed?: string }
