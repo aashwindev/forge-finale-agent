@@ -8,7 +8,8 @@ import { config } from '../config.ts';
 
 export interface Filing {
   id: string; file: string; file_sha256: string; as_of: string; bank: string; amount: number;
-  claims: { ref: string; row: number; due: number }[]; recorded_at: string;
+  /** `received` is what the bank had already paid on that payment when this was filed; filings from before it was recorded lack it. */
+  claims: { ref: string; row: number; due: number; received?: number }[]; recorded_at: string;
   /** Earlier filings for the same bank and file that this one adds to: only what has accrued since is claimed. */
   supplements?: string[];
 }

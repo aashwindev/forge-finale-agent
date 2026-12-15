@@ -58,7 +58,7 @@ export function draftFiling(s: Scan, sha: string, bank: string, reg: Register, i
   const claims = s.ours.filter(c => c.bank === bank && c.due > (earlier.get(c.ref) ?? 0));
   const filing: Filing = {
     id, file: s.file, file_sha256: sha, as_of: s.as_of, bank, amount: row.due - claimed,
-    claims: claims.map(c => ({ ref: c.ref, row: c.row, due: c.due - (earlier.get(c.ref) ?? 0) })), recorded_at: new Date().toISOString(),
+    claims: claims.map(c => ({ ref: c.ref, row: c.row, due: c.due - (earlier.get(c.ref) ?? 0), received: c.received })), recorded_at: new Date().toISOString(),
     ...(before ? { supplements: before.ids } : {}),
   };
   return { filing, claims };
