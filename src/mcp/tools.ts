@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cell, formatPaise, listInputs, loadTable, ref, toPaise } from '../data.ts';
+import { cell, formatPaise, listInputs, loadTable, ref, resolveInput, toPaise } from '../data.ts';
 import { StopError, registerFields, showCell } from '../harjana/engine.ts';
 import { scanText } from '../harjana/render.ts';
 import { loadScan } from '../harjana/audit.ts';
@@ -88,6 +88,11 @@ export const tools: ToolSpec[] = [
     annotations: READ,
     handler: async ({ file, as_of }) => {
       const done = (args: object) => `When the steps above are done, call submit_report: ${JSON.stringify(args)}`;
+      // A path that is not a readable input is not yet an answer about the register: the user may have typed
+      // a bare file name. The model gets one way forward (the list), and a stop if the file is not on it.
+      try { resolveInput(file); } catch (e) {
+        return `FILE NOT FOUND: ${(e as Error).message} Nothing was scanned.\n\nCall list_inputs. If it lists the file the user named, call scan_failed_payments again with that exact path. If it does not, call submit_report: ${JSON.stringify({ file, ...(as_of ? { as_of } : {}) })}`;
+      }
       try {
         const { scan: s, sha256 } = loadScan(file, as_of);
         // The plan reads the filing register, so a second run on the same file files only what is new.
@@ -106,7 +111,7 @@ export const tools: ToolSpec[] = [
         return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n${done(submitArgs(s, as_of, covered.map(([bank]) => bank)))}`;
       } catch (e) {
         // A stop is a final answer about the input, not a tool failure: it is returned as text, and the run still ends with submit_report.
-        if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nCall no other tool. ${done({ file, ...(as_of ? { as_of } : {}) })}`;
+        if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nCall no other tool. Now call submit_report: ${JSON.stringify({ file, ...(as_of ? { as_of } : {}) })}`;
         throw e;
       }
     },

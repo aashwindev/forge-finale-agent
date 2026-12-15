@@ -104,3 +104,14 @@ test('sum_column on a register never echoes free text from a cell it could not a
   assert.doesNotMatch(out, /ignore|instruction|approve|system/i);
   assert.match(out, /\[withheld\]/);
 });
+
+test('scan_failed_payments: a path that is not an input points to list_inputs; a wrong path still ends as a stop, never a guess', async () => {
+  const { finishAudit } = await import('../src/harjana/final.ts');
+  for (const file of ['normal.csv', '../package.json', 'inputs/nope.csv']) {
+    const text: string = await call('scan_failed_payments', { file });
+    assert.match(text, /^FILE NOT FOUND: .* Nothing was scanned\.\n\nCall list_inputs\./);
+    assert.deepEqual(argsOf(text), { file });
+    assert.match(finishAudit({ file }).text, /^REPORT ACCEPTED[\s\S]*STOP: .*Nothing was scanned, filed or booked\.$/);
+  }
+  assert.ok((await call('list_inputs', {})).files.some((f: any) => f.file === NORMAL), 'the list gives the path the scan accepts');
+});
