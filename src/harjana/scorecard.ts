@@ -12,6 +12,8 @@ export interface BankScore {
   days_late: number;         // total over the late ones
   worst: { ref: string; file: string; days_late: number } | null;
   earned: number; received: number; due: number;
+  /** What the bank paid towards what it owed: a payment above the amount earned counts only up to it. */
+  paid: number;
   /** Late payments on which the bank paid everything it owed without being asked. */
   paid_in_full: number;
 }
@@ -20,7 +22,7 @@ export interface Scorecard {
   registers: { file: string; as_of: string; rows: number; payments: number; earned: number; received: number; due: number }[];
   banks: BankScore[];
   channels: ChannelScore[];
-  totals: { payments: number; late: number; open: number; days_late: number; earned: number; received: number; due: number; paid_in_full: number };
+  totals: { payments: number; late: number; open: number; days_late: number; earned: number; received: number; due: number; paid: number; paid_in_full: number };
   rate: number;
 }
 
@@ -39,9 +41,10 @@ export function scorecard(scans: Scan[]): Scorecard {
   const registers: Scorecard['registers'] = [];
   const add = (file: string, c: OursRow) => {
     let b = banks.get(c.bank);
-    if (!b) banks.set(c.bank, b = { bank: c.bank, payments: 0, late: 0, open: 0, days_late: 0, worst: null, earned: 0, received: 0, due: 0, paid_in_full: 0 });
+    if (!b) banks.set(c.bank, b = { bank: c.bank, payments: 0, late: 0, open: 0, days_late: 0, worst: null, earned: 0, received: 0, due: 0, paid: 0, paid_in_full: 0 });
     b.payments += 1;
     b.earned += c.earned; b.received += c.received; b.due += c.due;
+    b.paid += Math.min(c.received, c.earned);
     if (c.settled_date === null) b.open += 1;
     if (c.days_late > 0) {
       b.late += 1; b.days_late += c.days_late;
@@ -62,7 +65,7 @@ export function scorecard(scans: Scan[]): Scorecard {
   return {
     registers, banks: list,
     channels: [...channels.values()].sort((a, b) => a.bank.localeCompare(b.bank) || a.channel.localeCompare(b.channel)),
-    totals: { payments: sum(b => b.payments), late: sum(b => b.late), open: sum(b => b.open), days_late: sum(b => b.days_late), earned: sum(b => b.earned), received: sum(b => b.received), due: sum(b => b.due), paid_in_full: sum(b => b.paid_in_full) },
+    totals: { payments: sum(b => b.payments), late: sum(b => b.late), open: sum(b => b.open), days_late: sum(b => b.days_late), earned: sum(b => b.earned), received: sum(b => b.received), due: sum(b => b.due), paid: sum(b => b.paid), paid_in_full: sum(b => b.paid_in_full) },
     rate: RULE_CARD.compensation_per_day_inr * 100,
   };
 }

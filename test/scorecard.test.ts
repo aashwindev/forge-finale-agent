@@ -8,7 +8,7 @@ const normal = () => loadScan('data/samples/normal.csv', '2026-11-30').scan;
 test('scorecard: one register, worked by hand from the sample', () => {
   const s = scorecard([normal()]);
   // N01 on time, N02 4 days (Rs 100 of Rs 400 paid), N03 2 days, N04 3 days, N06 17 days and still open.
-  assert.deepEqual(s.totals, { payments: 5, late: 4, open: 1, days_late: 26, earned: 260000, received: 10000, due: 250000, paid_in_full: 0 });
+  assert.deepEqual(s.totals, { payments: 5, late: 4, open: 1, days_late: 26, earned: 260000, received: 10000, due: 250000, paid: 10000, paid_in_full: 0 });
   assert.deepEqual(s.banks.map(b => [b.bank, b.payments, b.late, b.days_late, b.due]), [['SBI', 1, 1, 17, 170000], ['ICICI', 2, 2, 5, 50000], ['HDFC', 2, 1, 4, 30000]]);
   assert.deepEqual(s.banks[0].worst, { ref: 'N06', file: 'data/samples/normal.csv', days_late: 17 });
   assert.deepEqual(s.channels.map(c => [c.bank, c.channel, c.late, c.days_late]), [['HDFC', 'IMPS', 1, 4], ['ICICI', 'ATM', 1, 3], ['ICICI', 'UPI_P2P', 1, 2], ['SBI', 'NACH_DEBIT_REVOKED', 1, 17]]);
@@ -22,6 +22,9 @@ test('scorecard: totals are the sum of the scans, and of the banks', () => {
     assert.equal(s.totals[k], s.banks.reduce((a, b) => a + b[k], 0), k);
     assert.equal(s.totals[k], s.registers.reduce((a, r) => a + r[k], 0), k);
   }
+  // What a bank paid towards a payment never counts above what it owed on it, so paid and due make up earned.
+  assert.equal(s.totals.paid + s.totals.due, s.totals.earned);
+  assert.ok(s.totals.received >= s.totals.paid);
   assert.equal(s.totals.payments, scans.reduce((a, x) => a + x.ours.length, 0));
   assert.equal(s.totals.days_late, s.channels.reduce((a, c) => a + c.days_late, 0));
   // Compensation is a flat rate per late day, so what was earned is the late days at that rate.
