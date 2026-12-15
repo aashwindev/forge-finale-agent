@@ -99,3 +99,17 @@ test('columns: aliases are accepted, a missing column stops with the names tried
     (e: Error) => e instanceof StopError && e.message === 'missing column: direction (looked for: direction, dr/cr, in/out)');
   assert.throws(() => scan(tableFrom('f.csv', `${H}\n`)), /no data rows/);
 });
+
+test('report check: a rule figure is recomputed from its cited rows; a changed amount or a row not owed to us is rejected', async () => {
+  const { checkReport } = await import('../src/report.ts');
+  const file = 'data/samples/normal.csv';
+  const fig = (label: string, value: string, metric: any, rows: number[]) => ({ label, value, op: 'rule' as const, metric, sources: rows.map(r => `${file}#row=${r}`) });
+  const base = { title: 't', summary: 's', flags: [], as_of: '2026-11-30' };
+  assert.deepEqual(checkReport({ ...base, figures: [fig('Total due', '2500.00', 'due', [2, 3, 4, 6]), fig('Due from ICICI', '500', 'due', [3, 4]), fig('Principal stuck', '50000.00', 'principal_stuck', [6])] }), { ok: true, errors: [] });
+  const bad = checkReport({ ...base, figures: [fig('Total due', '2600.00', 'due', [2, 3, 4, 6]), fig('Payee row', '300.00', 'due', [5]), fig('No metric', '1', undefined, [2])] });
+  assert.equal(bad.errors.length, 3);
+  assert.match(bad.errors[0], /says 2600.00 but the rule engine gives 2500.00/);
+  assert.match(bad.errors[1], /row=5, which the rule card does not give to us/);
+  // The same rows a week later are worth more: the as-of date is part of what is checked.
+  assert.match(checkReport({ ...base, as_of: '2026-12-07', figures: [fig('Total due', '2500.00', 'due', [2, 3, 4, 6])] }).errors[0], /gives 3200.00/);
+});
