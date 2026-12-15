@@ -99,9 +99,13 @@ test('agent spec: names only tools the MCP server has, and carries the Markdown 
   const def = agentDefinition('some/model');
   const known = new Set(tools.map(t => t.name));
   for (const s of def.manifest.mcp_servers) {
-    for (const t of [...s.require_approval_for_tools, ...s.preload_tools, ...s.enable_tools]) assert.ok(known.has(t), `agent spec names unknown tool ${t}`);
+    for (const t of [...s.require_approval_for_tools, ...s.enable_tools]) assert.ok(known.has(t), `agent spec names unknown tool ${t}`);
     // Tools are enabled by name, so a tool added to the server later is not reachable until someone decides it should be.
-    assert.deepEqual([...s.enable_tools].sort(), [...known].sort());
+    // The agent gets only what an audit needs; read_table and sum_column stay on the server for people, not for the agent.
+    assert.deepEqual([...s.enable_tools].sort(), ['file_claim', 'list_inputs', 'post_ledger_entry', 'scan_failed_payments', 'submit_report']);
+    for (const t of ACTION_TOOLS) assert.ok(s.enable_tools.includes(t) && s.require_approval_for_tools.includes(t), `${t} must be enabled and gated`);
+    // Every enabled tool is loaded up front: no discovery step between the model and a tool it needs.
+    assert.equal(s.preload, true);
   }
   assert.equal(def.manifest.model.name, 'some/model');
   assert.match(def.manifest.instructions, /Rules that always apply/);

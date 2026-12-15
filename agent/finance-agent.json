@@ -7,9 +7,9 @@
     "mcp_servers": [
       {
         "name": "finance-tools",
-        "enable_tools": ["list_inputs", "read_table", "sum_column", "scan_failed_payments", "submit_report", "file_claim", "post_ledger_entry"],
+        "enable_tools": ["list_inputs", "scan_failed_payments", "submit_report", "file_claim", "post_ledger_entry"],
         "require_approval_for_tools": ["file_claim", "post_ledger_entry"],
-        "preload_tools": ["list_inputs", "read_table", "sum_column", "scan_failed_payments", "submit_report", "file_claim", "post_ledger_entry"]
+        "preload": true
       }
     ],
     "config": {
