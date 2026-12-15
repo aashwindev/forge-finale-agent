@@ -54,3 +54,19 @@ test('desk: an empty desk says so; after a run it lists every filing, ledger ent
   assert.match(readFileSync(join(dir, 'HRJ-F-0002-letter.html'), 'utf8'), /<b>Amount claimed:<\/b> Rs 500/);
   assert.equal(readdirSync(config.outboxDir, { recursive: true }).length, before, 'building the desk only reads the outbox');
 });
+
+test('npm run demo: runs the whole flow on tool code alone and leaves the real outbox alone', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { existsSync } = await import('node:fs');
+  const { ROOT } = await import('../src/config.ts');
+  const outbox = join(ROOT, 'outbox');
+  const before = existsSync(outbox) ? readdirSync(outbox, { recursive: true }).length : -1;
+  const out = execFileSync(process.execPath, ['--import', 'tsx', 'scripts/demo.ts'], { cwd: ROOT, encoding: 'utf8' }).replace(/\x1b\[[0-9;]*m/g, '');
+  assert.match(out, /No model and no TrueForge are in this loop/);
+  assert.match(out, /reviewer: DENY "principal dispute is open"[\s\S]*\*\*Filed:\*\* Rs 800 · \*\*Held:\*\* Rs 1,700 · \*\*Ledger:\*\* POSTED HRJ-J-0001 for Rs 800/);
+  assert.match(out, /REFUSED: AMOUNT_MISMATCH[\s\S]*REFUSED: NOT_OWED_TO_US[\s\S]*REFUSED: LEDGER_MISMATCH.*Nothing was posted\./);
+  assert.match(out, /\*\*Filed:\*\* Rs 3,000 · \*\*Held:\*\* Rs 0 · \*\*Ledger:\*\* POSTED HRJ-J-0001, HRJ-J-0002 for Rs 3,000/);
+  assert.match(out, /STOP: missing column: direction/);
+  assert.ok(existsSync(join(ROOT, 'out/demo/desk/index.html')));
+  assert.equal(existsSync(outbox) ? readdirSync(outbox, { recursive: true }).length : -1, before, 'the demo writes only under out/demo/');
+});
