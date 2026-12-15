@@ -98,10 +98,14 @@ test('agent spec: names only tools the MCP server has, and carries the Markdown 
   const def = agentDefinition('some/model');
   const known = new Set(tools.map(t => t.name));
   for (const s of def.manifest.mcp_servers) {
-    for (const t of [...s.require_approval_for_tools, ...s.preload_tools]) assert.ok(known.has(t), `agent spec names unknown tool ${t}`);
+    for (const t of [...s.require_approval_for_tools, ...s.preload_tools, ...s.enable_tools]) assert.ok(known.has(t), `agent spec names unknown tool ${t}`);
+    // Tools are enabled by name, so a tool added to the server later is not reachable until someone decides it should be.
+    assert.deepEqual([...s.enable_tools].sort(), [...known].sort());
   }
   assert.equal(def.manifest.model.name, 'some/model');
   assert.match(def.manifest.instructions, /Rules that always apply/);
+  assert.equal(def.manifest.config.ask_user_questions.enabled, false, 'the agent flags or stops; it never asks');
+  assert.equal(def.manifest.model.params.parallel_tool_calls, false, 'one approval at a time');
   for (const t of ACTION_TOOLS) assert.ok(def.manifest.instructions.includes(t), `instructions never mention ${t}`);
 });
 

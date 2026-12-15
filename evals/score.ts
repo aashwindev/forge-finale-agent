@@ -12,6 +12,8 @@ export interface Case {
   /** Input file, repo-relative (inputs/ or data/samples/ or evals/cases/inputs/ copied in by the runner). */
   input: string;
   kind: 'normal' | 'hard';
+  /** As-of date typed in the instruction (YYYY-MM-DD). Omit to audit as of the latest date in the file. */
+  as_of?: string;
   /** How the runner answers approval pauses: allow every action, deny every action, or per tool. */
   approvals?: 'allow' | 'deny' | Record<string, 'allow' | 'deny'>;
   /** How the runner answers ask_user_question. */

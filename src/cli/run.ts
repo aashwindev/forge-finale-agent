@@ -6,12 +6,13 @@ import { runAgent } from '../agentRun.ts';
 import { INSTRUCTION } from '../instruction.ts';
 import { resolveInput } from '../data.ts';
 
-// Terminal front end: `npm run agent -- inputs/case.csv`. Streams the TrueForge
+// Terminal front end: `npm run agent -- inputs/case.csv [YYYY-MM-DD]`. Streams the TrueForge
 // session, asks you to approve each gated action, and prints cost and time.
 // The same session is visible in the TrueForge UI.
 
 const file = process.argv[2];
-if (!file) { console.error('Usage: npm run agent -- <input file under inputs/ or data/samples/>'); process.exit(2); }
+const asOf = process.argv[3];
+if (!file || (asOf && !/^\d{4}-\d{2}-\d{2}$/.test(asOf))) { console.error('Usage: npm run agent -- <input file under inputs/ or data/samples/> [as-of date YYYY-MM-DD]'); process.exit(2); }
 const rel = relative(ROOT, resolveInput(file));
 
 const forge = new ForgeClient();
@@ -20,7 +21,7 @@ if (!(await forge.ping())) { console.error(`TrueForge not reachable at ${config.
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 
-const result = await runAgent(forge, INSTRUCTION(rel), {
+const result = await runAgent(forge, INSTRUCTION(rel, asOf), {
   onSession: id => console.log(dim(`TrueForge session ${id}  (${config.trueforgeUrl} → Agents → finance-agent → Sessions)\n`)),
   onText: (d, thread) => { if (thread === 'main') process.stdout.write(d); },
   onEvent: e => {

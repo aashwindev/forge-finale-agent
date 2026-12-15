@@ -28,3 +28,9 @@ test('scan_failed_payments: a file that cannot be audited is a STOP with the cau
   assert.match(text, /^STOP: as_of 2026-11-01 is before 2026-11-30 \(row 8, date\)\. Nothing was scanned, filed or booked\./);
   assert.deepEqual(draftOf(text).flags.map((f: any) => f.severity), ['blocker']);
 });
+
+test('the instruction is one line, the same for every input, with an optional as-of date', async () => {
+  const { INSTRUCTION } = await import('../src/instruction.ts');
+  assert.equal(INSTRUCTION('inputs/a.csv'), 'Audit inputs/a.csv for compensation banks owe us on failed payments. File the claims and book them.');
+  assert.equal(INSTRUCTION('inputs/a.csv', '2026-11-30'), 'Audit inputs/a.csv for compensation banks owe us on failed payments as of 2026-11-30. File the claims and book them.');
+});

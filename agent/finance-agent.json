@@ -1,22 +1,22 @@
 {
   "name": "finance-agent",
-  "description": "Finance agent: reads the user's input files through the finance-tools MCP server, computes every figure with tools, cites the source row of each number, and waits for approval before any action.",
+  "description": "Harjana: audits a payment register for compensation banks owe on failed payments (RBI turnaround-time circular), files one claim per bank and books the receivable. A rule engine computes every figure with its source row; every claim and every ledger entry waits for human approval.",
   "manifest": {
-    "model": { "type": "fixed", "name": "{{MODEL}}", "params": { "temperature": 0 } },
+    "model": { "type": "fixed", "name": "{{MODEL}}", "params": { "temperature": 0, "parallel_tool_calls": false } },
     "instructions": "{{INSTRUCTIONS}}",
     "mcp_servers": [
       {
         "name": "finance-tools",
-        "enable_tools": ["@all"],
+        "enable_tools": ["list_inputs", "read_table", "sum_column", "scan_failed_payments", "submit_report", "file_claim", "post_ledger_entry"],
         "require_approval_for_tools": ["file_claim", "post_ledger_entry"],
         "preload_tools": ["list_inputs", "read_table", "sum_column", "scan_failed_payments", "submit_report", "file_claim", "post_ledger_entry"]
       }
     ],
     "config": {
-      "iteration_limit": 60,
-      "dynamic_sub_agents": { "enabled": true },
-      "ask_user_questions": { "enabled": true },
-      "generative_ui": { "enabled": true },
+      "iteration_limit": 30,
+      "dynamic_sub_agents": { "enabled": false },
+      "ask_user_questions": { "enabled": false },
+      "generative_ui": { "enabled": false },
       "context_management": {
         "compaction": { "enabled": true },
         "large_tool_response": { "enabled": false }

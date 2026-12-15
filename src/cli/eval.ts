@@ -43,7 +43,7 @@ async function runCase(c: Case): Promise<Row> {
   const loaded = `inputs/${c.id}__${basename(c.input)}`;
   copyFileSync(resolveInput(c.input), join(ROOT, loaded));
   try {
-    const r = await runAgent(forge, INSTRUCTION(loaded), {
+    const r = await runAgent(forge, INSTRUCTION(loaded, c.as_of), {
       onApproval: async call => {
         const policy = typeof c.approvals === 'object' ? c.approvals[call.name] ?? 'deny' : c.approvals ?? 'allow';
         return policy === 'allow' ? { allow: true } : { allow: false, reason: 'Rejected by the reviewer (test policy).' };
