@@ -75,9 +75,12 @@ npm run eval -- --only <id>     # one case
 npm run eval -- --repeat 5      # every case five times, to find cases that pass only sometimes
 npm test                        # offline: unit tests, and every case through the tool code with no model (CI)
 npm run check                   # submission rules: README commands, cases, rubric, samples, no secrets
+npm run demo                    # the whole flow on tool code alone, no model and no key needed; writes only under out/demo/
 npm run desk                    # build out/desk/index.html: every filing, letter, ledger entry and report, to open in a browser
 npm run reset                   # empty the mock filing register, ledger and saved reports before a fresh run
 ```
+
+A five-minute run of show for the live demo is in [docs/DEMO.md](docs/DEMO.md).
 
 28 cases (6 normal, 22 hard). A case is a JSON file in `evals/cases/` naming an input, an optional as-of date, how to answer approvals (for all, per tool, or per bank), and the expected figures, flags, approvals and final-message text. A run also fails if its final message does not carry the checked report. Expected answers were worked by hand from the rubric. The judges' rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md).
 
