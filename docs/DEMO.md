@@ -28,6 +28,7 @@ If the gateway is down, `npm run demo` shows the same flow on the tool code alon
 | Open "Read the letter before you decide" | The grievance letter | Built by the same code that files it. Allow, Allow, Deny SBI with a reason, Allow the ledger. |
 | Scroll to "Try to break it", press all four | Four refusals, register unchanged | These are real calls to the filing tool, not a simulation. |
 | Open `/banks` | The league table and the heatmap | Who pays without being asked, and where the delays are. |
+| Open `/followup` | Each filed claim, its stage and the Ombudsman dates | Filing is half the job. Pick a later copy of the register to see what a bank has paid since. |
 
 `/rules` lets a judge change one payment's channel, direction or dates and see who is owed. The terminal version below shows the same agent without the browser.
 
@@ -81,7 +82,7 @@ HDFC and ICICI are not sent to the reviewer again. Only SBI is, for what is due 
 ## 5. The evidence (30 seconds)
 
 ```bash
-npm test                        # 94 tests: 28 hand-worked cases through the tool code, and a second implementation of the rule against the engine
+npm test                        # 100 tests: 28 hand-worked cases through the tool code, and a second implementation of the rule against the engine
 npm run eval                    # the same 28 cases with the model in the loop, through TrueForge
 ```
 
