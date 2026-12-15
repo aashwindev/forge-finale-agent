@@ -75,6 +75,7 @@ npm run eval -- --only <id>     # one case
 npm run eval -- --repeat 5      # every case five times, to find cases that pass only sometimes
 npm test                        # offline: unit tests, and every case through the tool code with no model (CI)
 npm run check                   # submission rules: README commands, cases, rubric, samples, no secrets
+npm run desk                    # build out/desk/index.html: every filing, letter, ledger entry and report, to open in a browser
 npm run reset                   # empty the mock filing register, ledger and saved reports before a fresh run
 ```
 

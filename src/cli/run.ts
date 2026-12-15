@@ -60,5 +60,5 @@ rl.close();
 const m = result.metrics;
 console.log(`\n\n${result.status === 'done' ? '✓' : '✗'} ${result.status}${result.error ? `: ${result.error}` : ''}`);
 console.log(`time ${(result.ms / 1000).toFixed(1)} s · tokens ${m?.total_tokens ?? '?'} · cost $${(m?.total_cost_in_usd ?? 0).toFixed(4)}${result.usedFallback ? ` · fallback ${config.fallbackModel}` : ''}`);
-console.log(`full report: out/audits/ · letters, escalation packs and ledger entries: outbox/`);
+console.log(`full report: out/audits/ · letters, escalation packs and ledger entries: outbox/ · to browse them: npm run desk`);
 process.exit(result.status === 'done' ? 0 : 1);
