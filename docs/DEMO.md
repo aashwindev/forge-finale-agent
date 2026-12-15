@@ -14,6 +14,8 @@ npm run doctor                  # terminal 2: every line should be a tick
 
 If the gateway is down, `npm run demo` shows the same flow on the tool code alone, with a scripted reviewer and no model. Say so when you use it: it proves the tools, not the agent.
 
+Prefer a browser to a terminal? Run `npm run web` in a third terminal and open `http://localhost:8800/app`. Section 2 is then: pick `data/samples/normal.csv`, set the date to 30 Nov 2026, choose "The agent", press Run, and answer the four cards (Allow, Allow, Deny with a reason, Allow). The landing page at `http://localhost:8800` covers section 1.
+
 ## 1. The problem (30 seconds)
 
 Open `data/samples/normal.csv`. Eight payments from one month. Some failed and were reversed late. RBI's circular says the bank owes Rs 100 a day for that, without being asked. Nobody asks.

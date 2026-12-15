@@ -75,12 +75,15 @@ npm run eval -- --only <id>     # one case
 npm run eval -- --repeat 5      # every case five times, to find cases that pass only sometimes
 npm test                        # offline: unit tests, and every case through the tool code with no model (CI)
 npm run check                   # submission rules: README commands, cases, rubric, samples, no secrets
+npm run web                     # landing page and reviewer app at http://localhost:8800 (agent mode when npm start is running; tools-only mode without a key)
 npm run demo                    # the whole flow on tool code alone, no model and no key needed; writes only under out/demo/
 npm run desk                    # build out/desk/index.html: every filing, letter, ledger entry and report, to open in a browser
 npm run reset                   # empty the mock filing register, ledger and saved reports before a fresh run
 ```
 
 A five-minute run of show for the live demo is in [docs/DEMO.md](docs/DEMO.md).
+
+**The web app.** `npm run web` serves three things on loopback, with no dependency beyond Node: a landing page (`/`), the reviewer app (`/app`) and the claims desk (`/desk/`). In the app you pick or upload a register and run the audit; each claim and the ledger entry stops as a card showing the bank, the amount and the transactions, and waits for Allow or Deny with a reason. With `npm start` running, the app drives the saved TrueForge agent, and the cards are TrueForge's own approval pauses. Without it, the app offers tools-only mode: the same tool code in the instructions' order with no model in the loop, labelled as such on screen. The report shown at the end is always the one `submit_report` checked and saved, and in agent mode the app says whether the agent's final message carried it unchanged.
 
 28 cases (6 normal, 22 hard). A case is a JSON file in `evals/cases/` naming an input, an optional as-of date, how to answer approvals (for all, per tool, or per bank), and the expected figures, flags, approvals and final-message text. A run also fails if its final message does not carry the checked report. Expected answers were worked by hand from the rubric. The judges' rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md).
 
