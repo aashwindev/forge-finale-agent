@@ -10,12 +10,13 @@
 <body>
 <nav class="nav"><b>Harjana</b><a href="/">About</a><a class="on" href="/app">Run an audit</a><a href="/rules">Rule card</a><a href="/desk/">Claims desk</a><span class="sp"></span><span class="pill" id="status"><i></i><span>checking…</span></span></nav>
 <div class="app">
-  <aside class="panel">
+  <aside class="panel" id="panel">
     <h2>New audit</h2>
     <label for="file">Payment register</label>
     <select id="file"></select>
     <label for="upload">or add a CSV of your own</label>
     <input type="file" id="upload" accept=".csv,text/csv">
+    <p class="hint" id="drop">You can also drop a CSV anywhere on this panel.</p>
     <label for="asof">As of (optional)</label>
     <input type="date" id="asof">
     <p class="hint">Leave empty to use the latest date in the file.</p>
@@ -29,9 +30,11 @@
     <p class="hint" id="reg"></p>
   </aside>
   <main>
+    <div id="board"></div>
     <div id="banner"></div>
     <div id="timeline"><div class="empty">Pick a register and run the audit.<br>Each claim and the ledger entry will stop here and wait for your answer.</div></div>
     <div id="result"></div>
+    <div id="probe"></div>
   </main>
 </div>
 <script src="/assets/app.js"></script>

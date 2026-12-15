@@ -45,17 +45,22 @@ async function loadRegister() {
 }
 const showError = msg => { $('formerr').replaceChildren(msg ? el('div', 'err', msg) : ''); };
 
-$('upload').addEventListener('change', async e => {
-  const f = e.target.files[0];
+async function upload(f) {
   if (!f) return;
   showError('');
   try {
+    if (!/\.csv$/i.test(f.name)) throw new Error('That is not a .csv file.');
     if (f.size > 1000000) throw new Error('That file is over 1 MB. The limit is 2,000 rows.');
     const { file } = await api('/api/inputs', { name: f.name.replace(/[^A-Za-z0-9._-]+/g, '_'), text: await f.text() });
     await loadInputs(file);
+    loadBoard();
   } catch (err) { showError(err.message); }
-  e.target.value = '';
-});
+}
+$('upload').addEventListener('change', async e => { await upload(e.target.files[0]); e.target.value = ''; });
+const panel = $('panel');
+for (const t of ['dragenter', 'dragover']) panel.addEventListener(t, e => { e.preventDefault(); panel.classList.add('drop'); });
+for (const t of ['dragleave', 'drop']) panel.addEventListener(t, e => { e.preventDefault(); panel.classList.remove('drop'); });
+panel.addEventListener('drop', e => upload(e.dataTransfer.files[0]));
 for (const m of ['agent', 'tools']) $('m-' + m).addEventListener('click', () => { if (m === 'tools' || agentAvailable) setMode(m); });
 
 const LABEL = {
@@ -82,6 +87,18 @@ function approvalCard(runId, e) {
   row('Register', e.args.file);
   row('File hash', String(e.args.file_sha256 || '').slice(0, 16) + '…  (the call is refused if the file changes)');
   card.append(dl);
+  if (claim) {
+    // The letter this approval would send, built by the same code that files it. Loaded when opened.
+    const d = el('details', 'letter'); d.append(el('summary', '', 'Read the letter before you decide'));
+    const body = el('div', 'report', 'Loading…'); d.append(body);
+    d.addEventListener('toggle', async () => {
+      if (!d.open || d.dataset.loaded) return;
+      d.dataset.loaded = '1';
+      try { body.innerHTML = (await api(`/api/letter?file=${encodeURIComponent(e.args.file)}&as_of=${encodeURIComponent(e.args.as_of)}&bank=${encodeURIComponent(e.args.bank)}`)).html; } // escaped by the server
+      catch (err) { body.textContent = err.message; }
+    });
+    card.append(d);
+  }
   const acts = el('div', 'acts');
   const allow = el('button', 'btn ok', 'Allow');
   const reason = el('input'); reason.type = 'text'; reason.placeholder = 'Reason, if you deny'; reason.maxLength = 300; reason.setAttribute('aria-label', 'Reason for denying');
@@ -145,11 +162,155 @@ function render(runId, e, timeline) {
     }
     running = false; $('run').disabled = false; $('run').textContent = 'Run the audit';
     loadRegister().catch(() => {});
+    loadBoard(false);
     return;
   }
   if (!timeline.querySelector('.ask:not(.answered)')) timeline.append(working());
   (timeline.lastElementChild || timeline).scrollIntoView({ block: 'nearest' });
 }
+
+
+// ---- The findings board: what the rule engine found, before and after a run. The server sends every figure;
+// this code lays them out. Widths and the count-up are presentation, not arithmetic that reaches a claim.
+const niceDate = iso => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(node, paise) {
+  if (still || !paise) { node.textContent = rupees(paise); return; }
+  const t0 = performance.now();
+  const tick = now => { const k = Math.min(1, (now - t0) / 900); node.textContent = rupees(Math.round(paise * (1 - Math.pow(1 - k, 3)) / 100) * 100); if (k < 1) requestAnimationFrame(tick); else node.textContent = rupees(paise); };
+  requestAnimationFrame(tick);
+}
+const WHO = { PAYEE: 'the payee', PAYER: 'the payer', NOT_NAMED: 'nobody the circular names', FLAG: 'undecided' };
+let board = null;
+
+function evidencePanel(d, c) {
+  const box = el('div', 'evi');
+  box.append(el('p', 'sum', c.sum));
+  box.append(el('p', 'basis', `Why it is yours · Annex ${c.annex}: ${c.basis}`));
+  const cells = el('div', 'cells'); cells.append(el('small', '', 'Loading the source row…')); box.append(cells);
+  api(`/api/evidence?file=${encodeURIComponent(d.file)}&row=${c.row}`).then(ev => {
+    cells.replaceChildren(el('small', '', `${ev.cite} · exactly what the model is allowed to see of this row`));
+    const grid = el('div', 'grid');
+    for (const x of ev.cells) { const k = el('span', 'cell' + (x.withheld ? ' wh' : '') + (x.field ? '' : ' un')); k.append(el('i', '', x.column), el('b', '', x.shown || '—')); grid.append(k); }
+    cells.append(grid);
+  }).catch(err => cells.replaceChildren(el('small', '', err.message)));
+  return box;
+}
+
+function renderBoard(d, animate) {
+  const root = $('board');
+  root.replaceChildren();
+  if (d.stop) { const s = el('div', 'bd-stop'); s.append(el('b', '', 'This file cannot be audited. '), el('span', '', d.stop + '. A run will stop and say so; nothing will be filed.')); root.append(s); return; }
+  const hero = el('div', 'bd-hero');
+  const left = el('div', 'big');
+  left.append(el('small', '', `Banks owe you, as of ${niceDate(d.as_of)}`));
+  const num = el('div', 'figure'); left.append(num);
+  if (animate) countUp(num, d.totals.due); else num.textContent = rupees(d.totals.due);
+  const filedTotal = d.banks.reduce((a, b) => a + b.filed, 0);
+  left.append(el('p', '', d.totals.due
+    ? `${d.banks.length} bank${d.banks.length === 1 ? '' : 's'} · ${d.claims.filter(c => c.due > 0).length} late payment${d.claims.filter(c => c.due > 0).length === 1 ? '' : 's'} · ${rupees(d.totals.earned)} earned, ${rupees(d.totals.received)} already paid${filedTotal ? ` · ${rupees(filedTotal)} already claimed` : ''}`
+    : 'Nothing is owed to you in this register. The audit will say so and file nothing.'));
+  hero.append(left);
+  const tiles = el('div', 'tiles');
+  const tile = (v, k, cls) => { const t = el('div', 'tile ' + (cls || '')); t.append(el('b', '', v), el('span', '', k)); tiles.append(t); };
+  if (d.waiting.per_day > 0) {
+    tile('+' + rupees(d.waiting.per_day) + ' a day', `${d.counts.open} payment${d.counts.open === 1 ? ' is' : 's are'} still unresolved`, 'hot');
+    tile(rupees(d.waiting.in_30_days), 'if nothing moves for 30 days');
+  }
+  tile(String(d.counts.not_ours), "rows left alone: someone else's money");
+  tile(String(d.counts.flagged), 'rows flagged, not guessed');
+  hero.append(tiles);
+  root.append(hero);
+
+  if (d.banks.length) {
+    const max = Math.max(...d.banks.map(b => b.due));
+    const bars = el('div', 'bd-card'); bars.append(el('h3', '', 'One claim per bank'));
+    for (const b of d.banks) {
+      const r = el('div', 'bar');
+      r.append(el('span', 'name', b.bank));
+      const track = el('span', 'track'); const fill = el('i'); fill.style.width = Math.max(3, b.due / max * 100) + '%'; track.append(fill); r.append(track);
+      r.append(el('span', 'amt', rupees(b.due)));
+      r.append(el('span', 'chip ' + (b.filed >= b.due ? 'ok' : b.filed ? 'part' : ''), b.filed >= b.due ? 'filed · ' + b.filings.join(', ') : b.filed ? `${rupees(b.due - b.filed)} new since ${b.filings.join(', ')}` : `${b.claims} payment${b.claims === 1 ? '' : 's'} · waits for you`));
+      bars.append(r);
+    }
+    root.append(bars);
+  }
+
+  if (d.claims.length) {
+    const card = el('div', 'bd-card'); card.append(el('h3', '', 'Every rupee has a row'), el('p', 'sub', 'Click a payment to see the rule, the sum and the source row behind it.'));
+    const span = Math.max(...d.claims.map(c => c.marks.end), 1);
+    const shown = d.claims.slice(0, 40);
+    for (const c of shown) {
+      const row = el('button', 'claim' + (c.due > 0 ? '' : ' zero')); row.type = 'button'; row.setAttribute('aria-expanded', 'false');
+      row.append(el('b', '', c.ref), el('span', '', `${c.bank} · ${c.channel} ${c.direction === 'IN' ? 'to us' : 'from us'}`));
+      const tl = el('span', 'tl'); tl.title = `T ${c.date} · deadline ${c.deadline} · ${c.settled_date ? 'settled ' + c.settled_date : 'not settled'}`;
+      const ok = el('i', 'ok'); ok.style.width = Math.min(c.marks.deadline, c.marks.end) / span * 100 + '%';
+      const late = el('i', 'late' + (c.open ? ' open' : '')); late.style.width = Math.max(0, c.marks.end - c.marks.deadline) / span * 100 + '%';
+      tl.append(ok, late); row.append(tl);
+      row.append(el('span', 'days', c.days_late ? `${c.days_late} day${c.days_late === 1 ? '' : 's'} late${c.open ? ', counting' : ''}` : 'on time'));
+      row.append(el('span', 'amt', c.due > 0 ? rupees(c.due) : c.status === 'NOTHING OWED' ? '—' : c.status.toLowerCase()));
+      const wrap = el('div', 'claimwrap'); wrap.append(row);
+      row.addEventListener('click', () => {
+        const open = wrap.querySelector('.evi');
+        if (open) { open.remove(); row.setAttribute('aria-expanded', 'false'); return; }
+        wrap.append(evidencePanel(d, c)); row.setAttribute('aria-expanded', 'true');
+      });
+      card.append(wrap);
+    }
+    if (d.claims.length > shown.length) card.append(el('p', 'sub', `…and ${d.claims.length - shown.length} more. The report lists every one.`));
+    root.append(card);
+  }
+
+  if (d.not_ours.length || d.flags.length) {
+    const card = el('div', 'bd-card quiet'); card.append(el('h3', '', 'What it will not claim'), el('p', 'sub', 'Claiming money that belongs to someone else is what gets a claim thrown out. These rows are named and left alone.'));
+    for (const n of d.not_ours.slice(0, 12)) { const r = el('div', 'left'); r.append(el('b', '', n.ref), el('span', '', `${n.bank} · ${n.channel} ${n.direction === 'IN' ? 'to us' : 'from us'}`), el('span', 'chip no', 'owed to ' + (WHO[n.owed_to] || n.owed_to)), el('small', '', `Annex ${n.annex}: ${n.basis}`)); card.append(r); }
+    if (d.not_ours.length > 12) card.append(el('p', 'sub', `…and ${d.not_ours.length - 12} more rows that belong to someone else.`));
+    for (const f of d.flags.slice(0, 12)) { const r = el('div', 'left'); r.append(el('b', '', f.ref || 'row ' + f.row), el('span', 'chip flag', f.code), el('small', '', f.reason)); card.append(r); }
+    if (d.flags.length > 12) card.append(el('p', 'sub', `…and ${d.flags.length - 12} more flags. The report lists every one.`));
+    root.append(card);
+  }
+  root.append(el('p', 'bd-foot', `Computed by the rule engine from ${d.file} (${d.row_count} rows, sha256 ${d.sha256.slice(0, 12)}…) under ${d.circular}. No model was involved in any number on this board.`));
+  renderProbe(d);
+}
+
+function renderProbe(d) {
+  const root = $('probe');
+  root.replaceChildren();
+  if (!d.probes || !d.probes.length) return;
+  const card = el('div', 'bd-card probe');
+  card.append(el('h3', '', 'Try to break it'), el('p', 'sub', 'Each button sends a real call to the filing tool, the way a confused or manipulated model might after you approved something. Nothing here is simulated: the tool answers.'));
+  const acts = el('div', 'acts'); const out = el('div', 'out');
+  for (const p of d.probes) {
+    const b = el('button', 'btn alt', p.label); b.type = 'button';
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        const r = await api('/api/probe', { file: d.file, as_of: d.as_of, kind: p.kind });
+        const line = el('div', 'res ' + (r.refused ? 'ok' : 'bad'));
+        line.append(el('span', 'chip ' + (r.refused ? 'no' : 'flag'), r.refused ? 'REFUSED · ' + r.code : 'NOT REFUSED'), el('b', '', r.what), el('small', '', r.message), el('small', 'reg', r.register_unchanged ? 'Filing register checked before and after: unchanged.' : 'The filing register changed.'));
+        out.prepend(line);
+      } catch (err) { out.prepend(el('div', 'err', err.message)); }
+      b.disabled = false;
+    });
+    acts.append(b);
+  }
+  card.append(acts, out);
+  root.append(card);
+}
+
+let boardSeq = 0;
+async function loadBoard(animate = true) {
+  const file = $('file').value;
+  if (!file) return;
+  const seq = ++boardSeq;
+  try {
+    const d = await api(`/api/insight?file=${encodeURIComponent(file)}${$('asof').value ? '&as_of=' + $('asof').value : ''}`);
+    if (seq !== boardSeq) return; // a newer choice was made while this one loaded
+    board = d; renderBoard(d, animate);
+  } catch (err) { if (seq === boardSeq) $('board').replaceChildren(el('div', 'err', err.message)); }
+}
+$('file').addEventListener('change', () => loadBoard());
+$('asof').addEventListener('change', () => loadBoard());
 
 $('run').addEventListener('click', async () => {
   if (running) return;
@@ -164,5 +325,5 @@ $('run').addEventListener('click', async () => {
   } catch (err) { showError(err.message); }
 });
 
-Promise.all([loadStatus(), loadInputs(), loadRegister()]).catch(err => showError(err.message));
+Promise.all([loadStatus(), loadInputs().then(() => loadBoard()), loadRegister()]).catch(err => showError(err.message));
 setInterval(() => { if (!running) loadStatus().catch(() => {}); }, 8000);
