@@ -173,3 +173,14 @@ test('scoring: a per-bank approval answer wins over the tool answer; the final m
   assert.equal(scoreCase(c, { status: 'done', report, toolCalls: [], questions: [], output: 'all filed' }).pass, false);
   assert.equal(scoreCase(c, { status: 'done', report, toolCalls: [], questions: [], output: 'SBI is HELD', relay: ['**Totals:** due Rs 1'] }).pass, false, 'a final message without the checked report fails');
 });
+
+test('loader: a semicolon or tab export is refused by name; a UTF-16 export is read', () => {
+  const csv = 'ref,date,amount\nA1,2026-11-04,"2,500"\n';
+  assert.throws(() => tableFrom('f.csv', csv.replace(/,/g, ';')), /f\.csv is separated by semicolons, not commas/);
+  assert.throws(() => tableFrom('f.csv', csv.replace(/,/g, '\t')), /f\.csv is separated by tabs, not commas/);
+  assert.deepEqual(tableFrom('f.csv', 'ref\nA;B\n').rows, [['A;B']], 'one real column whose name has no separator is still a table');
+  for (const [bom, le] of [[[0xff, 0xfe], true], [[0xfe, 0xff], false]] as const) {
+    const bytes = new Uint8Array([...bom, ...[...csv].flatMap(ch => (le ? [ch.charCodeAt(0), 0] : [0, ch.charCodeAt(0)]))]);
+    assert.deepEqual(tableFrom('f.csv', decodeText(bytes)).rows, [['A1', '2026-11-04', '2,500']]);
+  }
+});

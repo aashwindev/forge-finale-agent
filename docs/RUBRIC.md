@@ -107,6 +107,7 @@ Separately, any row that passes checks 1 and 2 and has a non-blank `note` gets t
 - the header has a nameless column or the same column twice
 - a row has more cells than the header (an unquoted `45,000`): the row is named
 - the file is empty, has no data rows, or has more than 2,000 rows
+- the file is separated by semicolons or tabs instead of commas
 - the as-of date is not a real date, or is earlier than a date in the file: the row and column are named
 - no as-of date was typed and the file has no valid date to default to
 

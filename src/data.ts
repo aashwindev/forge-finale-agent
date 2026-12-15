@@ -84,8 +84,10 @@ export function loadTable(file: string): Table {
   return tableFrom(file, decodeText(readFileSync(abs)));
 }
 
-/** Spreadsheets save CSV as UTF-8 (with or without a BOM) or, on Windows, as Windows-1252. Read both. */
+/** Spreadsheets save CSV as UTF-8 (with or without a BOM), as Windows-1252, or as "Unicode text" (UTF-16 with a BOM). Read all three. */
 export function decodeText(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
   catch { return new TextDecoder('windows-1252').decode(bytes); }
 }
@@ -103,6 +105,10 @@ export function tableFrom(file: string, text: string): Table {
   const hasData = (col: number) => rows.some(r => (r[col] ?? '').trim() !== '');
   while (header.length && header.at(-1) === '' && !hasData(header.length - 1)) header.pop();
   if (!header.length) throw new Error(`${file} has no header row.`);
+  // A semicolon or tab export reads as one wide column. It is refused by name, not guessed at:
+  // such files often write decimals with a comma, and 2500,50 must never be read as 250050.
+  const other = header.length === 1 && ([[';', 'semicolons'], ['\t', 'tabs']] as const).find(([d]) => header[0].split(d).length >= 3);
+  if (other) throw new Error(`${file} is separated by ${other[1]}, not commas. Save it as "CSV (comma delimited)" and run again.`);
   header.forEach((h, col) => {
     if (h === '') throw new Error(`${file}: column ${col + 1} has no name in the header row.`);
     if (header.indexOf(h) !== col) throw new Error(`${file}: the header has two columns named "${h}".`);
