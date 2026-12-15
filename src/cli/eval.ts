@@ -37,13 +37,17 @@ if (!(await forge.ping())) { console.error(`TrueForge not reachable at ${config.
 
 interface Row extends CaseScore { kind: Case['kind']; ms: number; cost: number; priced: boolean; tokens: number; sessionId: string; error?: string }
 
+const RUN = Date.now().toString(36);
+let runs = 0;
+
 async function runCase(c: Case): Promise<Row> {
   const questions: string[] = [];
   // Load the input the way a user does on finale day: drop the file into inputs/.
   mkdirSync(config.inputsDir, { recursive: true });
-  const loaded = `inputs/${c.id}__${basename(c.input)}`;
+  // Each run gets its own copy under its own name. The mock filing register is keyed by file, so a second
+  // `npm run eval`, or `--repeat`, would otherwise find the claims already filed and have nothing to approve.
+  const loaded = `inputs/${c.id}__${RUN}-${++runs}__${basename(c.input)}`;
   copyFileSync(resolveInput(c.input), join(ROOT, loaded));
-  rmSync(auditPath(loaded, 'json'), { force: true });
   try {
     const r = await runAgent(forge, INSTRUCTION(loaded, c.as_of), {
       onApproval: async call => {
@@ -59,6 +63,9 @@ async function runCase(c: Case): Promise<Row> {
     return { ...s, kind: c.kind, ms: r.ms, cost: cost ?? 0, priced: cost !== null, tokens: r.metrics?.total_tokens ?? 0, sessionId: r.sessionId, error: r.error };
   } catch (e) {
     return { id: c.id, kind: c.kind, pass: false, checks: [{ name: 'ran', pass: false, detail: (e as Error).message }], ms: 0, cost: 0, priced: false, tokens: 0, sessionId: '', error: (e as Error).message };
+  } finally {
+    // The copy is the eval's own; the saved report and the mock outbox stay for inspection.
+    rmSync(join(ROOT, loaded), { force: true });
   }
 }
 
