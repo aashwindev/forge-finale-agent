@@ -80,6 +80,8 @@ npm run reset                   # empty the mock filing register, ledger and sav
 
 28 cases (6 normal, 22 hard). A case is a JSON file in `evals/cases/` naming an input, an optional as-of date, how to answer approvals (for all, per tool, or per bank), and the expected figures, flags, approvals and final-message text. A run also fails if its final message does not carry the checked report. Expected answers were worked by hand from the rubric. The judges' rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md).
 
+**A second opinion on the engine.** `test/oracle.test.ts` holds a second implementation of the hand rule, written from `docs/RUBRIC.md` and sharing only the rule card with the engine. 600 random registers (valid rows, every kind of bad cell, duplicate refs, typed and default as-of dates) go through both on every `npm test`, and each row must land in the same place with the same amounts.
+
 **Results.** Offline (`npm test`): 28 of 28 cases correct through the tool code, with a scripted caller in place of the model. The same 28 pass through a running TrueForge (`npm start`, `npm run eval`) with a scripted stand-in in place of the model, which exercises the saved agent, the MCP server, the approval pauses and the scoring, but says nothing about how a real model behaves. Live with a real model: not yet run on this branch; the score line goes here once it has been.
 
 ## Models

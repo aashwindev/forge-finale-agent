@@ -7,6 +7,6 @@ The submitted deck is [`slides.pdf`](slides.pdf), rendered from [`slides.html`](
 3. **The insight.** Same failure, opposite answer: a rule card of 14 channels by 2 directions, each tied to its Annex clause.
 4. **How it works.** Code computes, the model sequences, a human approves. An approval binds the figures; a denial is reported HELD.
 5. **TrueForge depth.** Saved agent, MCP tools, approval gates by name, allow-list, sessions through the SDK, fallback model.
-6. **Evidence and limits.** 28 of 28 cases through the tool code, 72 tests, 22 hard kinds in the rubric; what it does not cover.
+6. **Evidence and limits.** 28 of 28 cases through the tool code, 73 tests, 22 hard kinds in the rubric; what it does not cover.
 
 Leave the live run for the laptop, not the slides.
