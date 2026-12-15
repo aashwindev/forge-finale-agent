@@ -15,7 +15,8 @@
     "eval": "tsx src/cli/eval.ts",
     "test": "node --import tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "check": "tsx scripts/check-submission.ts"
+    "check": "tsx scripts/check-submission.ts",
+    "reset": "tsx scripts/reset.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

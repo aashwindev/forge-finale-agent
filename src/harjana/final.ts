@@ -103,10 +103,11 @@ export function finalText(s: Scan, filings: Filing[], held: Map<string, string>,
   const claims = s.ours.filter(c => c.due > 0);
   const rest = s.ours.filter(c => c.due <= 0);
   const heldTotal = s.by_bank.filter(b => b.due > 0 && !filed.has(b.bank)).reduce((x, b) => x + b.due, 0);
-  // A long register is shown in part, largest amounts first, with the count left over and where the rest is.
+  // A long register is shown in part, with the count left over and where the rest is.
   const cut = <T>(xs: T[]) => xs.slice(0, maxRows);
   const more = (n: number) => (n > maxRows ? [`_${n - maxRows} more row(s) are in the full report: \`${fullReport}\`. Every row is counted in the totals._`] : []);
-  const biggest = [...claims].sort((x, y) => y.due - x.due || x.row - y.row);
+  // Claims keep the file's row order; only when the table is cut short do the largest amounts come first.
+  const biggest = claims.length > maxRows ? [...claims].sort((x, y) => y.due - x.due || x.row - y.row) : claims;
   const shown: Scan = { ...s, not_ours: cut(s.not_ours), not_failed: cut(s.not_failed), flags: cut(s.flags) };
   const [notOursHead, notOursBody, notFailedHead, notFailedBody, flagsHead, flagsBody] = otherSections(shown);
   return [

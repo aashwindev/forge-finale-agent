@@ -15,9 +15,9 @@ export const table = (head: string[], rows: (string | number)[][]) =>
   [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.join(' | ')} |`)].join('\n');
 
 export function oursTable(rows: OursRow[], filing?: (c: OursRow) => string): string {
-  const head = ['ref', 'source', 'bank', 'dir', 'channel', 'owed to', 'basis', 'T', 'deadline', 'settled', 'days late', 'earned', 'received', 'due', 'status'];
+  const head = ['ref', 'source', 'bank', 'dir', 'channel', 'basis', 'T', 'deadline', 'settled', 'days late', 'earned', 'received', 'due', 'status'];
   return table(filing ? [...head, 'filing'] : head, rows.map(c => {
-    const line = [c.ref, c.cite, c.bank, c.direction, c.channel, 'US', `Annex ${c.annex}`, c.date, `${c.deadline} (T+${c.deadline_days})`, c.settled_date ?? 'not settled (as_of)', c.days_late, rs(c.earned), rs(c.received), `**${rs(c.due)}**`, c.status];
+    const line = [c.ref, c.cite, c.bank, c.direction, c.channel, `Annex ${c.annex}`, c.date, `${c.deadline} (T+${c.deadline_days})`, c.settled_date ?? 'not settled (as_of)', c.days_late, rs(c.earned), rs(c.received), `**${rs(c.due)}**`, c.status];
     return filing ? [...line, filing(c)] : line;
   }));
 }
