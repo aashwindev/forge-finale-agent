@@ -7,7 +7,7 @@ import { RULE_CARD, StopError, scan } from '../harjana/engine.ts';
 import { readRegister } from '../harjana/register.ts';
 import { buildDesk } from '../../scripts/desk.ts';
 import { forgeStatus, getRun, startRun, type Mode } from './runs.ts';
-import { banksView, curve, evidence, insight, letterPreview, probe } from './insight.ts';
+import { banksView, curve, evidence, followUpView, insight, letterPreview, probe } from './insight.ts';
 
 // `npm run web`: the landing page and the reviewer app, on loopback only.
 //
@@ -81,6 +81,7 @@ export function createApp(): Server {
         if (path === '/app') return page(res, 'app.html');
         if (path === '/rules') return page(res, 'rules.html');
         if (path === '/banks') return page(res, 'banks.html');
+        if (path === '/followup') return page(res, 'followup.html');
         if (path === '/api/rules') return json(res, 200, { circular: RULE_CARD.circular, per_day_inr: RULE_CARD.compensation_per_day_inr, outside_card: RULE_CARD.outside_card, channels: RULE_CARD.channels });
         if (/^\/assets\/[a-z]+\.(css|js)$/.test(path)) return page(res, path.slice(1));
         if (path === '/api/status') return json(res, 200, { ...(await forgeStatus()), max_rows: MAX_ROWS });
@@ -89,6 +90,7 @@ export function createApp(): Server {
         if (path === '/api/insight') return json(res, 200, insight(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') || null));
         if (path === '/api/curve') return json(res, 200, curve(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') || null));
         if (path === '/api/banks') return json(res, 200, banksView());
+        if (path === '/api/followup') return json(res, 200, followUpView(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') || null));
         if (path === '/api/evidence') return json(res, 200, evidence(url.searchParams.get('file') ?? '', Number(url.searchParams.get('row'))));
         if (path === '/api/letter') return json(res, 200, letterPreview(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') ?? '', url.searchParams.get('bank') ?? ''));
         if (path === '/api/register') {
@@ -99,6 +101,7 @@ export function createApp(): Server {
         const deskFile = /^\/desk\/([A-Za-z0-9._-]+\.html)$/.exec(path)?.[1];
         if (deskFile) {
           const f = join(config.reportsDir, 'desk', deskFile);
+          if (!existsSync(f)) buildDesk(); // a link from the follow-up page may arrive before the desk was ever opened
           return existsSync(f) ? send(res, 200, readFileSync(f), 'text/html; charset=utf-8') : send(res, 404, 'Not found', 'text/plain');
         }
         const events = /^\/api\/runs\/([a-z0-9-]+)\/events$/.exec(path)?.[1];

@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -185,4 +185,18 @@ test('web: the bank scorecard counts every register that can be audited and name
   assert.equal(d.totals.due, d.banks.reduce((a: number, b: any) => a + b.due, 0));
   assert.equal(d.totals.paid + d.totals.due, d.totals.earned);
   for (const b of d.banks) { assert.ok(b.paid_share === null || (b.paid_share >= 0 && b.paid_share <= 100), b.bank); assert.match(b.avg_days_late ?? '0.0', /^\d+\.\d$/); }
+});
+
+test('web: follow-up checks the claims filed above against the register as it stands later', async () => {
+  assert.ok((await (await get('/followup')).text()).includes('Did the bank pay?'));
+  // HDFC and ICICI were filed in the audit above (SBI was denied). Later, HDFC has credited the missing Rs 300.
+  const later = readFileSync(join(ROOT, 'data/samples/normal.csv'), 'utf8').replace('N02,2026-11-04,HDFC,IN,IMPS,25000,FAILED,2026-11-09,100,', 'N02,2026-11-04,HDFC,IN,IMPS,25000,FAILED,2026-11-09,400,');
+  assert.equal((await post('/api/inputs', { name: '__web_test.csv', text: later })).status, 200);
+  const d = await (await get('/api/followup?file=inputs/__web_test.csv&as_of=2027-01-05')).json() as any;
+  assert.deepEqual(d.cases.map((c: any) => [c.bank, c.stage, c.claimed, c.paid_since, c.due_now]), [['ICICI', 'ESCALATE', 50000, 0, 50000], ['HDFC', 'CLOSED', 30000, 30000, 0]]);
+  assert.deepEqual(d.totals, { claimed: 80000, paid_since: 30000, due_now: 50000, closed: 1, to_escalate: 1 });
+  // The same register a week after filing: nothing paid yet, and the bank still has time.
+  const early = await (await get('/api/followup?file=data/samples/normal.csv&as_of=2026-12-07')).json() as any;
+  assert.ok(early.cases.every((c: any) => c.stage === 'WAITING' && c.days_left === 23 && c.paid_since === 0));
+  assert.match((await (await get('/api/followup?file=evals/inputs/17-missing-column.csv')).json() as any).stop ?? '', /column/i);
 });

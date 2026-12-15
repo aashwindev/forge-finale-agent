@@ -3,6 +3,7 @@ import { loadScan } from '../harjana/audit.ts';
 import { Refused, draftFiling, fileClaim, grievanceLetter, MAX_LISTED_CLAIMS, type ClaimArgs } from '../harjana/claims.ts';
 import { RULE_CARD, StopError, formatDay, parseDay, registerFields, scan, showCell, type OursRow, type Scan } from '../harjana/engine.ts';
 import { average, percent, scorecard } from '../harjana/scorecard.ts';
+import { followUp } from '../harjana/followup.ts';
 import { markdownToHtml } from '../harjana/html.ts';
 import { filedByBank, readRegister } from '../harjana/register.ts';
 import { rs } from '../harjana/render.ts';
@@ -164,4 +165,16 @@ export function banksView(): object {
     channels: c.channels.map(x => ({ ...x, avg_days_late: average(x.days_late, x.late) })),
     totals: { ...c.totals, paid_share: percent(c.totals.paid, c.totals.earned), avg_days_late: average(c.totals.days_late, c.totals.late) },
   };
+}
+
+// ---- After filing: where each claim stands against a later register ----
+
+export function followUpView(file: string, asOf?: string | null): object {
+  let later: Scan;
+  try { later = loadScan(file, asOf).scan; } catch (e) {
+    if (e instanceof StopError) return { stop: e.message, file };
+    throw e;
+  }
+  const filings = Object.values(readRegister().filings);
+  return { file: later.file, filings: filings.length, ...followUp(filings, later) };
 }

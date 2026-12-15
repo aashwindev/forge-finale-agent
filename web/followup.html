@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow up · Harjana</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d3b4f'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23e8a33d'%3EH%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<nav class="nav"><b>Harjana</b><a href="/">About</a><a href="/app">Run an audit</a><a href="/rules">Rule card</a><a href="/banks">Bank scorecard</a><a class="on" href="/followup">Follow up</a><a href="/desk/">Claims desk</a></nav>
+<div class="wrap">
+<section class="sec" style="padding-bottom:10px">
+  <h2>Did the bank pay?</h2>
+  <p class="lead">Filing a claim is half the job. Pick the register as it stands now, and each filed claim is checked against it: what the bank has paid since, what is still owed, and whether the Ombudsman route is open.</p>
+  <div class="fu-form">
+    <label>Register as it stands now <select id="file"></select></label>
+    <label>As of <input type="date" id="asof"></label>
+    <button class="btn" id="go">Check</button>
+  </div>
+  <p class="hint">To see a bank pay: copy a register you have audited, fill in <code>compensation_paid</code> for a payment, add it in the app, and pick it here. The same register on a later date shows the clock.</p>
+  <div id="tiles" class="sc-tiles"></div>
+</section>
+<section class="sec" style="padding-top:10px"><div id="cases"></div><p class="bd-foot" id="foot"></p></section>
+</div>
+<script src="/assets/followup.js"></script>
+</body>
+</html>
