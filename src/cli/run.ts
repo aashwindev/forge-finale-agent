@@ -18,7 +18,19 @@ const rel = relative(ROOT, resolveInput(file));
 const forge = new ForgeClient();
 if (!(await forge.ping())) { console.error(`TrueForge not reachable at ${config.trueforgeUrl}. Run \`npm start\` first.`); process.exit(1); }
 
-const rl = createInterface({ input: process.stdin, output: process.stdout });
+const rl = createInterface({ input: process.stdin });
+// Answers are read line by line, so they can be typed or piped in (`printf 'y\nn\nreason\n' | npm run agent -- ...`).
+// If the input ends while an approval is waiting, the action is denied: no answer is never a yes.
+const typed: string[] = [];
+const waiting: ((line: string | null) => void)[] = [];
+let inputEnded = false;
+rl.on('line', line => { const w = waiting.shift(); if (w) w(line); else typed.push(line); });
+rl.on('close', () => { inputEnded = true; for (const w of waiting.splice(0)) w(null); });
+const ask = (prompt: string): Promise<string | null> => {
+  process.stdout.write(prompt);
+  if (typed.length) return Promise.resolve(typed.shift()!);
+  return inputEnded ? Promise.resolve(null) : new Promise(res => waiting.push(res));
+};
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 
 const result = await runAgent(forge, INSTRUCTION(rel, asOf), {
@@ -30,14 +42,15 @@ const result = await runAgent(forge, INSTRUCTION(rel, asOf), {
   },
   onApproval: async c => {
     console.log(`\n\n⏸  Approval needed: ${c.name}\n${JSON.stringify(c.args, null, 2)}`);
-    const a = (await rl.question('Allow? [y/N] ')).trim().toLowerCase();
-    if (a === 'y' || a === 'yes') return { allow: true };
-    return { allow: false, reason: (await rl.question('Reason (optional): ')).trim() || 'Rejected by the reviewer.' };
+    const a = await ask('Allow? [y/N] ');
+    if (a === null) return { allow: false, reason: 'No reviewer answered.' };
+    if (['y', 'yes'].includes(a.trim().toLowerCase())) return { allow: true };
+    return { allow: false, reason: ((await ask('Reason (optional): ')) ?? '').trim() || 'Rejected by the reviewer.' };
   },
   onQuestion: async q => {
     console.log(`\n\n❓ ${q.args.question}`);
     (q.args.options ?? []).forEach((o: any, i: number) => console.log(`  ${i + 1}. ${typeof o === 'string' ? o : o.label ?? JSON.stringify(o)}`));
-    const a = (await rl.question('Answer (number or text): ')).trim();
+    const a = ((await ask('Answer (number or text): ')) ?? '').trim();
     const opt = q.args.options?.[Number(a) - 1];
     return opt ? (typeof opt === 'string' ? opt : opt.label ?? JSON.stringify(opt)) : a;
   },
