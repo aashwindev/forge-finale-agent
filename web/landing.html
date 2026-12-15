@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harjana · compensation banks owe you on failed payments</title>
+<meta name="description" content="Harjana reads a month's payment register, finds the compensation banks owe under RBI's turnaround-time circular, files the claims and books them, with a person approving every action.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d3b4f'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23e8a33d'%3EH%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<nav class="nav"><b>Harjana</b><a href="#how">How it works</a><a href="#trust">Why trust it</a><a href="#try">Try it</a><span class="sp"></span><a href="/desk/">Claims desk</a><a class="btn" style="background:#e8a33d;color:#2a1c04;padding:7px 14px" href="/app">Open the app</a></nav>
+
+<header class="hero"><div class="wrap">
+  <h1>Banks owe you Rs 100 a day for sitting on a failed payment.</h1>
+  <p>RBI's turnaround-time circular gives a bank one to five days to reverse a failed transaction, and sets compensation for every day after that, payable without being asked. Almost nobody asks. Harjana reads your month's payment register, finds what is owed to you, files the claim with each bank and books the receivable. A person approves every action.</p>
+  <div class="row"><a class="btn" href="/app">Run an audit</a><a class="btn alt" href="#how">See how it works</a></div>
+  <small>Finale build: synthetic data, a mock grievance desk and a mock ledger. Nothing is sent to a real bank. Not legal or accounting advice.</small>
+</div></header>
+
+<section class="sec"><div class="wrap">
+  <h2>The hard part is who is owed</h2>
+  <p class="lead">Counting late days is arithmetic. The mistake that gets a claim thrown out is claiming money that belongs to someone else. For a failed transfer the circular pays the beneficiary. For a merchant payment it names no recipient at all. Harjana claims only the rows owed to you and lists the rest with no amount.</p>
+  <div class="sample"><table>
+    <thead><tr><th>ref</th><th>what happened</th><th>rule</th><th>days late</th><th class="r">compensation</th><th>owed to</th></tr></thead>
+    <tbody>
+      <tr><td>N02</td><td>IMPS to us failed on 4 Nov, credited 9 Nov</td><td>Annex 3a · T+1</td><td class="r">4</td><td class="r">Rs 400, Rs 100 already paid</td><td><span class="tag us">US · claim Rs 300</span></td></tr>
+      <tr><td>N04</td><td>ATM debit without cash on 6 Nov, reversed 14 Nov</td><td>Annex 1a · T+5</td><td class="r">3</td><td class="r">Rs 300</td><td><span class="tag us">US · claim Rs 300</span></td></tr>
+      <tr><td>N05</td><td>IMPS we sent failed</td><td>Annex 3a · T+1</td><td class="r"></td><td class="r">no amount</td><td><span class="tag no">PAYEE · not ours</span></td></tr>
+      <tr><td>N06</td><td>NACH debit after the mandate was revoked, still not reversed</td><td>Annex 7b · T+1</td><td class="r">17 and counting</td><td class="r">Rs 1,700</td><td><span class="tag us">US · claim Rs 1,700</span></td></tr>
+      <tr><td>N07</td><td>Card payment at a shop failed</td><td>Annex 2b · T+5</td><td class="r"></td><td class="r">no amount</td><td><span class="tag no">NOT NAMED · not ours</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="hint" style="margin-top:10px">From the sample register in this repo, <code>data/samples/normal.csv</code>, as of 30 Nov 2026. Run it yourself in the app.</p>
+</div></section>
+
+<section class="sec band" id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="lead">One CSV in, one checked report out. The agent runs on TrueForge; the arithmetic never touches the model.</p>
+  <div class="grid g4">
+    <div class="card"><div class="num">1 · Scan</div><h3>A rule engine decides every row</h3><p>Fourteen channels from the circular's Annex, each with its deadline and who is owed. Every figure cites its <code>file#row</code> and the clause.</p></div>
+    <div class="card gate"><div class="num">2 · File</div><h3>One claim per bank, approved by you</h3><p>TrueForge pauses the run. You see the bank, the amount and the transactions, and allow or deny. A grievance letter and an Ombudsman escalation pack are written.</p></div>
+    <div class="card gate"><div class="num">3 · Book</div><h3>The receivable, approved by you</h3><p>Only banks whose claim was filed are booked. A bank you denied cannot be.</p></div>
+    <div class="card"><div class="num">4 · Report</div><h3>Built and checked in code</h3><p>Every figure is recomputed from the rows it cites, and every FILED or HELD status is checked against the filing register, before you see it.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="trust"><div class="wrap">
+  <h2>Why you can trust what it files</h2>
+  <p class="lead">An agent that moves money-shaped things has to be boring in the right places.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Code computes, the model relays</h3><p>No tool has a field where the model could put a figure. It sequences the steps and carries the result.</p></div>
+    <div class="card"><h3>An approval means what you saw</h3><p>When an approved call runs, the file is hashed and the engine is run again. A changed file, amount or claim is refused.</p></div>
+    <div class="card"><h3>Denial is an outcome, not an error</h3><p>A bank you deny is reported HELD with your reason. It is never retried and never booked.</p></div>
+    <div class="card"><h3>Hidden instructions do nothing</h3><p>Free-text notes in the file never reach the model. A note that says "ignore the rules" is flagged and changes nothing.</p></div>
+    <div class="card"><h3>It never guesses and never asks</h3><p>An unknown channel, an impossible date or a duplicate reference is flagged and left out. A file that cannot be audited stops and says why.</p></div>
+    <div class="card"><h3>Nothing is filed twice</h3><p>Run the same file again and nothing is duplicated. Run it a week later and only what has accrued since is claimed.</p></div>
+  </div>
+</div></section>
+
+<section class="sec band" id="try"><div class="wrap">
+  <h2>Try it</h2>
+  <p class="lead">Everything runs on your machine. The app works without a key in tools-only mode, which calls the same tool code with no model in the loop; with a gateway key it runs the real agent through TrueForge.</p>
+  <div class="grid g2">
+    <pre><span class="c"># no key needed: the tools, with you as the reviewer</span>
+npm install
+npm run web          <span class="c"># then open http://localhost:8800/app</span>
+
+<span class="c"># or the whole flow in a second, scripted</span>
+npm run demo</pre>
+    <pre><span class="c"># the agent, through TrueForge</span>
+cp .env.example .env <span class="c"># gateway key and model ids</span>
+npm start            <span class="c"># TrueForge, the MCP server, the saved agent</span>
+npm run web          <span class="c"># agent mode is now offered in the app</span>
+npm run eval         <span class="c"># 28 hand-worked cases, model in the loop</span></pre>
+  </div>
+  <p style="margin-top:22px"><a class="btn" href="/app">Open the app</a> &nbsp; <a class="btn alt" href="/desk/">See the claims desk</a></p>
+</div></section>
+
+<footer class="foot"><div class="wrap">Rules from RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 20 Sep 2019, "Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems". Covers the channels in its Annex; NEFT, RTGS and cheques are flagged, not handled. Calendar days, no bank-holiday calendar. Team Incept. Every model call goes through TrueForge.</div></footer>
+</body>
+</html>
