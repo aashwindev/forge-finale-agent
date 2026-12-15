@@ -8,8 +8,8 @@
       {
         "name": "finance-tools",
         "enable_tools": ["@all"],
-        "require_approval_for_tools": ["send_message", "post_ledger_entry"],
-        "preload_tools": ["list_inputs", "read_table", "sum_column", "submit_report", "send_message", "post_ledger_entry"]
+        "require_approval_for_tools": ["file_claim", "post_ledger_entry"],
+        "preload_tools": ["list_inputs", "read_table", "sum_column", "scan_failed_payments", "submit_report", "file_claim", "post_ledger_entry"]
       }
     ],
     "config": {

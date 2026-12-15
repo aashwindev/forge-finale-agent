@@ -7,6 +7,7 @@ import { checkReport, saveReport, type Report } from '../report.ts';
 import { StopError } from '../harjana/engine.ts';
 import { scanText } from '../harjana/render.ts';
 import { draftReport, loadScan } from '../harjana/audit.ts';
+import { claimCalls, fileClaim } from '../harjana/claims.ts';
 
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,
@@ -93,8 +94,12 @@ export const tools: ToolSpec[] = [
     annotations: READ,
     handler: async ({ file, as_of }) => {
       try {
-        const { scan: s } = loadScan(file, as_of);
-        return `${scanText(s)}\n\n---\n\n## Report to pass to submit_report (written by code; copy it exactly)\n\n${JSON.stringify(draftReport(s, as_of))}`;
+        const { scan: s, sha256 } = loadScan(file, as_of);
+        const calls = claimCalls(s, sha256);
+        const next = calls.length
+          ? `Call file_claim once per bank, one call at a time, in this order. Each call waits for a human reviewer:\n\n${calls.map((c, i) => `${i + 1}. file_claim ${JSON.stringify(c)}`).join('\n')}`
+          : 'No bank has a shortfall owed to us. Do not call file_claim or post_ledger_entry.';
+        return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n## Report to pass to submit_report (written by code; copy it exactly)\n\n${JSON.stringify(draftReport(s, as_of))}`;
       } catch (e) {
         // A stop is a final answer about the input, not a tool failure: it is returned as text to relay word for word.
         if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nReport to pass to submit_report: ${JSON.stringify({ title: 'Audit stopped', summary: `The file could not be audited: ${e.message}.`, figures: [], flags: [{ severity: 'blocker', message: `STOP: ${e.message}`, sources: [] }] })}`;
@@ -131,17 +136,18 @@ export const tools: ToolSpec[] = [
     },
   },
   {
-    name: 'send_message',
-    description: 'Send a message (mock: written to outbox/messages.jsonl). Requires human approval.',
+    name: 'file_claim',
+    description: "File one bank's compensation claim with the grievance desk (mock: a letter and an escalation pack are written under outbox/claims/ and the filing is recorded). Sends a message, so it requires human approval. Copy the arguments exactly from scan_failed_payments. The file is hashed and the rule engine run again here: a changed file, a different amount, or a claim that is not owed to us is refused. A repeat returns ALREADY_FILED and files nothing.",
     inputSchema: {
-      to: z.string(),
-      subject: z.string(),
-      body: z.string(),
-      reason: z.string().describe('One line: why this message is needed'),
-      sources: sourcesSchema.optional(),
+      bank: z.string().max(40).describe('The bank the claim goes to'),
+      amount: z.string().describe('Total rupees due from this bank, exactly as scanned, e.g. "300.00"'),
+      claim_ids: z.array(z.string().max(40)).min(1).describe('Refs of the claims at this bank, exactly as scanned'),
+      as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('The as-of date on line 1 of the scan'),
+      file: z.string().describe('The register, exactly as scanned'),
+      file_sha256: z.string().length(64).describe('The file hash from the scan'),
     },
-    annotations: WRITE,
-    handler: async (args) => ({ sent: true, id: outbox('messages', args), note: 'mock outbox, nothing left this machine' }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    handler: async (args) => fileClaim(args).text,
   },
   {
     name: 'post_ledger_entry',

@@ -1,0 +1,73 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { appendFileSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ROOT, config } from '../src/config.ts';
+import { loadScan } from '../src/harjana/audit.ts';
+import { Refused, claimCalls, fileClaim, type ClaimArgs } from '../src/harjana/claims.ts';
+import { readRegister } from '../src/harjana/register.ts';
+
+// What an approval can and cannot authorise. The mock outbox lives in a temp folder for these tests,
+// and the register under test is a copy in inputs/ so it can be edited mid-run.
+config.outboxDir = mkdtempSync(join(tmpdir(), 'outbox-'));
+const FILE = 'inputs/__claims_test.csv';
+const reset = () => { rmSync(config.outboxDir, { recursive: true, force: true }); copyFileSync(join(ROOT, 'data/samples/normal.csv'), join(ROOT, FILE)); };
+beforeEach(reset);
+process.on('exit', () => { rmSync(join(ROOT, FILE), { force: true }); rmSync(config.outboxDir, { recursive: true, force: true }); });
+
+const calls = (): ClaimArgs[] => { const { scan, sha256 } = loadScan(FILE, '2026-11-30'); return claimCalls(scan, sha256); };
+const forBank = (bank: string) => calls().find(c => c.bank === bank)!;
+const refused = (args: ClaimArgs, code: string) => {
+  assert.throws(() => fileClaim(args), (e: Error) => e instanceof Refused && e.code === code, code);
+  assert.deepEqual(readRegister().filings, {}, 'a refused claim must leave the register empty');
+};
+
+test('a scan writes nothing', () => {
+  assert.deepEqual(calls().map(c => [c.bank, c.amount, c.claim_ids]), [['HDFC', '300.00', ['N02']], ['ICICI', '500.00', ['N03', 'N04']], ['SBI', '1700.00', ['N06']]]);
+  assert.equal(existsSync(config.outboxDir), false);
+});
+
+test('file_claim files exactly what the engine computed, and writes the letter and the escalation pack', () => {
+  const r = fileClaim(forBank('SBI'));
+  assert.equal(r.status, 'FILED');
+  assert.match(r.text, /^FILED: HRJ-F-0001\. SBI, Rs 1,700 for N06, as of 2026-11-30\./);
+  const dir = join(config.outboxDir, 'claims', r.filing.id);
+  const letter = readFileSync(join(dir, 'grievance_letter.md'), 'utf8');
+  assert.match(letter, /\*\*Amount claimed:\*\* Rs 1,700/);
+  assert.match(letter, /inputs\/__claims_test\.csv#row=6/);
+  assert.match(letter, /Principal of Rs 50,000 is still not reversed/);
+  const pack = readFileSync(join(dir, 'escalation_pack.md'), 'utf8');
+  assert.match(pack, /2026-12-30/); // filing date + 30 days
+  assert.match(pack, /2027-03-30/); // + 90 days
+});
+
+test('refused: a changed amount, a claim owed to the payee, and added, dropped or foreign ids', () => {
+  refused({ ...forBank('HDFC'), amount: '3000.00' }, 'AMOUNT_MISMATCH');
+  refused({ ...forBank('SBI'), claim_ids: ['N06', 'N05'] }, 'NOT_OWED_TO_US');
+  refused({ ...forBank('ICICI'), claim_ids: ['N03'] }, 'CLAIM_IDS_MISMATCH');
+  refused({ ...forBank('ICICI'), claim_ids: ['N03', 'N04', 'N02'] }, 'WRONG_BANK');
+  refused({ ...forBank('ICICI'), claim_ids: ['N03', 'N99'] }, 'UNKNOWN_CLAIM_ID');
+  refused({ ...forBank('ICICI'), bank: 'YES BANK' }, 'WRONG_BANK');
+});
+
+test('refused: the file was edited after the scan, or the as-of date was changed', () => {
+  const hdfc = forBank('HDFC');
+  const sbi = forBank('SBI');
+  refused({ ...sbi, as_of: '2026-12-05' }, 'AMOUNT_MISMATCH'); // Rs 1,700 is right only as of 30 Nov
+  refused({ ...sbi, as_of: '' }, 'AS_OF_REQUIRED');
+  appendFileSync(join(ROOT, FILE), 'N09,2026-11-20,HDFC,IN,IMPS,100,FAILED,2026-11-25,,,\n');
+  refused(hdfc, 'INPUT_CHANGED');
+});
+
+test('refused: a file outside the input folders', () => {
+  assert.throws(() => fileClaim({ ...forBank('HDFC'), file: 'package.json' }), /outside inputs/);
+});
+
+test('replay: approving the same claim twice files it once', () => {
+  const a = fileClaim(forBank('HDFC'));
+  const b = fileClaim(forBank('HDFC'));
+  assert.deepEqual([a.status, b.status, b.filing.id], ['FILED', 'ALREADY_FILED', a.filing.id]);
+  assert.equal(Object.keys(readRegister().filings).length, 1);
+  assert.equal(readFileSync(join(config.outboxDir, 'messages.jsonl'), 'utf8').trim().split('\n').length, 1);
+});

@@ -1,0 +1,113 @@
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { ROOT, config } from '../config.ts';
+import { formatPaise, toPaise } from '../data.ts';
+import { loadScan } from './audit.ts';
+import { RULE_CARD, formatDay, parseDay, type OursRow, type Scan } from './engine.ts';
+import { filingKey, readRegister, writeRegister, type Filing } from './register.ts';
+import { rs, table } from './render.ts';
+
+// file_claim: files one bank's compensation claim with the mock grievance desk.
+// A human has approved the call by the time this runs, so the approval must mean exactly what the
+// reviewer saw. The file is hashed again and the engine run again here; if the file, the claims or
+// the amount differ from what the engine now says, nothing is filed.
+
+export class Refused extends Error {
+  constructor(public code: string, message: string) { super(`REFUSED: ${code}. ${message} Nothing was filed.`); }
+}
+
+export interface ClaimArgs { file: string; file_sha256: string; as_of: string; bank: string; claim_ids: string[]; amount: string }
+
+const normBank = (s: string) => String(s ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
+const sameSet = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join('\u0000') === [...b].sort().join('\u0000');
+
+/** The exact file_claim calls a scan supports: one per bank with an amount due. */
+export function claimCalls(s: Scan, sha: string): ClaimArgs[] {
+  return s.by_bank.filter(b => b.due > 0).map(b => ({ bank: b.bank, amount: formatPaise(b.due), claim_ids: b.claim_ids, as_of: s.as_of, file: s.file, file_sha256: sha }));
+}
+
+export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; filing: Filing; text: string } {
+  if (!a.as_of) throw new Refused('AS_OF_REQUIRED', 'file_claim binds the as-of date: pass the date on line 1 of the scan.');
+  const { scan: s, sha256: sha } = loadScan(a.file, a.as_of);
+  if (sha !== a.file_sha256) throw new Refused('INPUT_CHANGED', `The file's sha256 is now ${sha}, not ${a.file_sha256}: it changed after the scan.`);
+  const bank = normBank(a.bank);
+  for (const id of a.claim_ids ?? []) {
+    const foreign = s.not_ours.find(n => n.ref === id);
+    if (foreign) throw new Refused('NOT_OWED_TO_US', `${id} is owed to ${foreign.owed_to} (Annex ${foreign.annex}), not to us.`);
+    const mine = s.ours.find(c => c.ref === id);
+    if (!mine) throw new Refused('UNKNOWN_CLAIM_ID', `${id} is not a row owed to us in this file.`);
+    if (mine.bank !== bank) throw new Refused('WRONG_BANK', `${id} belongs to ${mine.bank}, not ${bank}.`);
+  }
+  const row = s.by_bank.find(b => b.bank === bank);
+  if (!row || row.due <= 0) throw new Refused('NOTHING_DUE', `No shortfall is owed to us at ${bank}.`);
+  if (!sameSet(a.claim_ids ?? [], row.claim_ids)) throw new Refused('CLAIM_IDS_MISMATCH', `The engine's claims for ${bank} are [${row.claim_ids.join(', ')}].`);
+  if (toPaise(a.amount) !== row.due) throw new Refused('AMOUNT_MISMATCH', `Amount ${a.amount} differs from the engine's ${formatPaise(row.due)} for ${bank}.`);
+
+  const reg = readRegister();
+  const key = filingKey(s.file, sha, bank);
+  const entry = (f: Filing) => `Ledger entry for post_ledger_entry: ${JSON.stringify({ bank, amount: formatPaise(f.amount) })}`;
+  const existing = reg.filings[key];
+  // A repeat is answered from the register and files nothing, so a retry or a replayed approval is harmless.
+  if (existing) return { status: 'ALREADY_FILED', filing: existing, text: `ALREADY_FILED: ${bank} was filed as ${existing.id} for ${rs(existing.amount)} (as of ${existing.as_of}). Nothing was filed again.\n${entry(existing)}` };
+
+  const claims = s.ours.filter(c => c.bank === bank && c.due > 0);
+  reg.seq.filing += 1;
+  const filing: Filing = {
+    id: `HRJ-F-${String(reg.seq.filing).padStart(4, '0')}`, file: s.file, file_sha256: sha, as_of: s.as_of, bank, amount: row.due,
+    claims: claims.map(c => ({ ref: c.ref, row: c.row, due: c.due })), recorded_at: new Date().toISOString(),
+  };
+  const dir = join(config.outboxDir, 'claims', filing.id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'grievance_letter.md'), grievanceLetter(bank, claims, filing));
+  writeFileSync(join(dir, 'escalation_pack.md'), escalationPack(bank, claims, filing));
+  // "Sending" is an append to a local file. No network, no real recipient.
+  appendFileSync(join(config.outboxDir, 'messages.jsonl'), JSON.stringify({ id: filing.id, at: filing.recorded_at, to: `${bank} grievance desk (mock)`, amount: formatPaise(filing.amount), claims: filing.claims.map(c => c.ref) }) + '\n');
+  reg.filings[key] = filing;
+  writeRegister(reg);
+  const rel = relative(ROOT, dir);
+  return { status: 'FILED', filing, text: `FILED: ${filing.id}. ${bank}, ${rs(filing.amount)} for ${filing.claims.map(c => c.ref).join(', ')}, as of ${filing.as_of}. Sent to the mock grievance desk.\nLetter: ${rel}/grievance_letter.md\nEscalation pack: ${rel}/escalation_pack.md\n${entry(filing)}` };
+}
+
+export function grievanceLetter(bank: string, claims: OursRow[], f: Filing): string {
+  const accounts = [...new Set(claims.map(c => c.account_last4).filter(Boolean))];
+  const stuck = claims.reduce((a, c) => a + c.principal_stuck, 0);
+  const basis = new Map(claims.map(c => [c.annex, c.basis]));
+  return [
+    '# Claim for compensation: delayed resolution of failed transactions',
+    `**Filing ${f.id}** · mock grievance desk (synthetic data; nothing is sent to a real bank)`,
+    `**To:** The Grievance Redressal Officer, ${bank}`,
+    `**Date:** ${f.as_of}${accounts.length ? ` · **Account(s) ending:** ${accounts.join(', ')}` : ''}`,
+    `**Amount claimed:** ${rs(f.amount)}`,
+    `Under ${RULE_CARD.circular.id} dated 20 September 2019, "${RULE_CARD.circular.title}", a failed transaction that is not resolved within the prescribed turnaround time attracts compensation of Rs ${RULE_CARD.compensation_per_day_inr} per day of delay. ${RULE_CARD.circular.suo_moto}`,
+    'The transactions below were resolved after the deadline in the Annex, and the compensation has not been credited in full:',
+    table(['ref', 'direction', 'channel', 'Annex row', 'T', 'deadline', 'R (settled)', 'days late', 'earned', 'received', 'due', 'source row'],
+      claims.map(c => [c.ref, c.direction, c.channel, c.annex, c.date, c.deadline, c.settled_date ?? `not settled as of ${f.as_of}`, c.days_late, rs(c.earned), rs(c.received), rs(c.due), c.cite])),
+    '**Why this is owed to us**',
+    [...basis].map(([annex, b]) => `- Annex ${annex}: ${b}`).join('\n'),
+    claims.some(c => c.direction === 'IN') ? "For incoming (IN) transactions, T is the date the payer was debited, taken from the payer's debit advice; your records settle it." : '',
+    stuck > 0 ? `Principal of ${rs(stuck)} is still not reversed as of ${f.as_of}; compensation continues at Rs ${RULE_CARD.compensation_per_day_inr} per day until it is.` : '',
+    `Please credit ${rs(f.amount)} to the account and confirm in writing.`,
+    `_Figures computed by the rule engine from ${f.file} (sha256 ${f.file_sha256}), as of ${f.as_of}. Not legal advice._`,
+  ].filter(Boolean).join('\n\n') + '\n';
+}
+
+/** What to take to the RBI Ombudsman if the bank does not resolve the claim. Dates are computed from the filing date. */
+export function escalationPack(bank: string, claims: OursRow[], f: Filing): string {
+  const opens = formatDay(parseDay(f.as_of)! + 30);
+  return [
+    `# Ombudsman escalation pack: ${bank}`,
+    `Prepared with filing ${f.id}. Use only if the bank does not resolve the claim. The dates below are computed by code from the filing date; confirm the scheme's current timelines before relying on them.`,
+    table(['field', 'value'], [
+      ['Regulated entity complained against', bank],
+      ['Date of complaint to the bank', f.as_of],
+      ['Bank reference', f.id],
+      ['Nature of complaint', 'Compensation for delayed resolution of failed transactions not credited (TAT circular, 20 Sep 2019)'],
+      ['Amount claimed', rs(f.amount)],
+      ['Transactions', claims.map(c => c.ref).join(', ')],
+      ['Ombudsman route opens (filing date + 30 days)', opens],
+      ['Last day to file (90 days after that)', formatDay(parseDay(opens)! + 90)],
+    ]),
+    "Attach: the grievance letter, the payer's debit advice for each IN transaction, and the account statement lines for each reference.",
+    '_Not legal advice. Synthetic data._',
+  ].join('\n\n') + '\n';
+}
