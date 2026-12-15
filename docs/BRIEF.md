@@ -1,20 +1,18 @@
-# One-page brief (template)
+# One-page brief
 
-Export to a one-page PDF at `docs/brief.pdf` before freeze (`npm run check` counts the pages). Required sections, in this order:
+The submitted brief is [`brief.pdf`](brief.pdf), rendered from [`brief.html`](brief.html) (print to PDF, A4, no headers or footers). This file is the same content as text.
 
 ## The user and the task
-TBD: who does this work today, what it costs them, what the agent takes off their plate.
+The accountant or finance lead of a small firm, at month end. RBI circular RBI/2019-20/67 gives banks T+1 or T+5 days to resolve a failed transaction and sets compensation of Rs 100 per day after that, payable without a complaint. Nobody has time to check every failed IMPS, UPI, NACH or ATM entry against a deadline, so the money is never asked for. Harjana takes the month's payment register and finds every rupee owed to the firm, claims it from each bank, and books the receivable. The hard part is who is owed: for a failed transfer the circular pays the beneficiary, so when the firm sent the money the compensation is the payee's, and for merchant payments the circular names no recipient. Harjana claims only rows owed to the firm and lists the rest with no amount.
 
 ## How the agent works on TrueForge
-TBD: diagram from the README; the MCP tools; which steps need approval; how provenance is checked; harness features used (approval, ask_user_question, subagents, compaction, fallback via session PATCH, gateway provider).
+TrueForge runs the loop. One MCP server exposes seven tools. `scan_failed_payments` runs a rule engine that decides every row from a rule card and computes every figure with its `file#row=N` source. `file_claim` (one per bank) and `post_ledger_entry` are approval-gated by name: TrueForge pauses for a person each time. An approved call re-hashes the file and re-runs the engine, and refuses a changed file, amount or claim id. A denied bank is reported HELD with the reviewer's reason and is never booked. `submit_report` recomputes every figure, checks every status against the filing register, and returns the final text, written by code. The agent never asks a question: an undecidable row is flagged and left out, an unreadable file stops the run with the cause. Harness features used: saved agent, MCP connector with bearer token, tool approval, tool allow-list by name, fixed model at temperature 0 with serial tool calls, sessions through the SDK, fallback model by session update, gateway provider.
 
 ## Test results
-TBD: `npm run eval` score (normal vs hard), cost and time per case, the model.
+Offline (`npm test`): 26 of 26 hand-worked cases (6 normal, 20 hard) correct through the tool code; 63 automated tests in all. Live (`npm run eval`): not yet run on this branch.
 
 ## Models used
-TBD: every model, where it ran (TrueFoundry gateway via TrueForge), cost.
+Every model call goes through TrueForge to the TrueFoundry gateway. The models are those named in `.env`; none has been run on this branch yet.
 
 ## Known limitations
-TBD.
-
-Declared: Round 1 code reused (TrueForge client and MCP server patterns from LedgerForge), open-source dependencies in `package.json`, AI coding tools used.
+The 14 channels in the circular's Annex only (NEFT, RTGS and cheques are flagged). Calendar days, no holiday calendar. Mock grievance desk and ledger, synthetic data. Not legal or accounting advice.

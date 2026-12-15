@@ -1,10 +1,12 @@
-# Slides outline (6 max, export as `docs/slides.pdf`)
+# Slides (6)
 
-1. **The user and the problem.** One person, one painful job, what a mistake costs.
-2. **What the agent does.** Input → result, in one picture. A real output with its sources.
-3. **How it works on TrueForge.** Diagram: TrueForge loop, MCP tools, approval gate, provenance check.
-4. **Trust and safety.** Approvals, numbers that trace to rows, safe stop on bad input, mock outbox.
-5. **Results.** Test-set score (normal/hard), cost and time per run, model choice.
-6. **Limits and next steps.** Honest limitations, team.
+The submitted deck is [`slides.pdf`](slides.pdf), rendered from [`slides.html`](slides.html) (print to PDF, 16:9, no headers or footers).
+
+1. **Harjana.** Banks owe you Rs 100 a day for sitting on a failed payment. Harjana finds it, proves it, files it and books it.
+2. **The problem.** The rule exists; nobody claims. The amount is the easy part, who is owed is the hard part.
+3. **The insight.** Same failure, opposite answer: a rule card of 14 channels by 2 directions, each tied to its Annex clause.
+4. **How it works.** Code computes, the model sequences, a human approves. An approval binds the figures; a denial is reported HELD.
+5. **TrueForge depth.** Saved agent, MCP tools, approval gates by name, allow-list, sessions through the SDK, fallback model.
+6. **Evidence and limits.** 26 of 26 cases through the tool code, 63 tests, 22 hard kinds in the rubric; what it does not cover.
 
 Leave the live run for the laptop, not the slides.
