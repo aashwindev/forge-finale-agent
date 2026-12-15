@@ -74,6 +74,28 @@ export function parseDay(s: string): number | null {
 }
 export const formatDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
 
+/**
+ * What a register cell may show the model, by field. Notes are free text and are never shown; an account shows
+ * its last four digits; any other cell is shown only if it has the plain shape its field allows. A cell that
+ * does not is replaced by "[withheld]", so text planted in a register cannot reach the model through any tool.
+ */
+export function showCell(field: string | undefined, value: string): string {
+  const v = value.trim();
+  if (v === '') return '';
+  if (field === 'note') return '[withheld]';
+  if (field === 'account') return /\d{4}$/.test(v) ? `XXXX${v.slice(-4)}` : '[withheld]';
+  if (field === 'bank') return /^[A-Za-z]+( [A-Za-z]+){0,3}$/.test(v) && v.length <= 40 ? v : '[withheld]';
+  return /^[A-Za-z0-9_.,\-/]{1,40}$/.test(v) ? v : '[withheld]';
+}
+
+/** The field each column holds, or undefined for a column the audit does not use. Null if the file is not a payment register. */
+export function registerFields(t: Table): (string | undefined)[] | null {
+  let cols: Record<string, number>;
+  try { cols = mapColumns(t); } catch { return null; }
+  const byIndex = new Map(Object.entries(cols).map(([field, i]) => [i, field]));
+  return t.header.map((_, i) => byIndex.get(i));
+}
+
 /** Map the header to fields. A missing required column stops the run; extra columns are ignored. */
 export function mapColumns(t: Table): Record<string, number> {
   const lookup = new Map<string, string>();

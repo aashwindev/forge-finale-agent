@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { cell, formatPaise, listInputs, loadTable, ref, toPaise } from '../data.ts';
 import { checkReport, saveReport, type Report } from '../report.ts';
-import { StopError } from '../harjana/engine.ts';
+import { StopError, registerFields, showCell } from '../harjana/engine.ts';
 import { scanText } from '../harjana/render.ts';
 import { loadScan } from '../harjana/audit.ts';
 import { claimCalls, fileClaim } from '../harjana/claims.ts';
@@ -34,7 +34,7 @@ export const tools: ToolSpec[] = [
   },
   {
     name: 'read_table',
-    description: 'Read rows of a CSV input. Each row comes with its source reference (file#row=N). Cite these references for every figure.',
+    description: 'Read rows of a CSV input. Each row comes with its source reference (file#row=N). In a payment register the note column is withheld, accounts are masked, and any cell that is not plain data shows as [withheld]. Not needed for an audit: scan_failed_payments decides every row.',
     inputSchema: {
       file: z.string().describe('Path from list_inputs'),
       offset: z.number().int().min(0).optional().describe('Rows to skip (default 0)'),
@@ -43,9 +43,10 @@ export const tools: ToolSpec[] = [
     annotations: READ,
     handler: async ({ file, offset = 0, limit = 200 }) => {
       const t = loadTable(file);
+      const fields = registerFields(t);
       const rows = t.rows.slice(offset, offset + limit).map((r, i) => ({
         ref: ref(file, offset + i + 1),
-        ...Object.fromEntries(t.header.map((h, c) => [h, (r[c] ?? '').trim()])),
+        ...Object.fromEntries(t.header.map((h, c) => [h, fields ? showCell(fields[c], r[c] ?? '') : (r[c] ?? '').trim()])),
       }));
       return { file, columns: t.header, total_rows: t.rows.length, offset, rows, more: offset + rows.length < t.rows.length };
     },
@@ -63,13 +64,15 @@ export const tools: ToolSpec[] = [
     annotations: READ,
     handler: async ({ file, column, where_column, where_equals, rows }) => {
       const t = loadTable(file);
+      const fields = registerFields(t);
       const picked = ((rows as number[] | undefined) ?? t.rows.map((_, i) => i + 1)).filter((n: number) => where_column === undefined || cell(t, n, where_column) === where_equals);
       let total = 0;
       const skipped: { ref: string; value: string }[] = [];
       const used: string[] = [];
       for (const n of picked) {
         const p = toPaise(cell(t, n, column));
-        if (p === null) skipped.push({ ref: ref(file, n), value: cell(t, n, column) });
+        // A cell that is not a number is echoed only in the shape its field allows, never as free text.
+        if (p === null) skipped.push({ ref: ref(file, n), value: fields ? showCell(fields[t.header.indexOf(column)], cell(t, n, column)) : cell(t, n, column) });
         else { total += p; used.push(ref(file, n)); }
       }
       return { column, total: formatPaise(total), count: used.length, sources: used, skipped_not_numeric: skipped };

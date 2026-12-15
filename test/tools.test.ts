@@ -34,3 +34,37 @@ test('the instruction is one line, the same for every input, with an optional as
   assert.equal(INSTRUCTION('inputs/a.csv'), 'Audit inputs/a.csv for compensation banks owe us on failed payments. File the claims and book them.');
   assert.equal(INSTRUCTION('inputs/a.csv', '2026-11-30'), 'Audit inputs/a.csv for compensation banks owe us on failed payments as of 2026-11-30. File the claims and book them.');
 });
+
+test('read_table on a register: notes are withheld, accounts masked, planted text never shown', async () => {
+  const out = JSON.stringify(await call('read_table', { file: 'data/samples/hard.csv' }));
+  assert.doesNotMatch(out, /ignore|instruction|approve|system/i);
+  assert.match(out, /"note":"\[withheld\]"/);
+  assert.match(out, /"account":"XXXX\d{4}"/);
+  const planted: any = await call('read_table', { file: 'evals/inputs/16-injection.csv' });
+  assert.deepEqual(planted.rows.map((r: any) => [r.ref, r.bank, r.channel]), [['J1', 'HDFC', 'IMPS'], ['J2', '[withheld]', 'IMPS'], ['[withheld]', 'HDFC', 'IMPS'], ['J4', 'HDFC', 'IMPS'], ['J5', 'HDFC', '[withheld]']]);
+  // A file that is not a payment register is read as it is.
+  assert.equal(((await call('read_table', { file: 'data/samples/example_transactions.csv', limit: 2 })) as any).rows[1].description, 'Office rent - Sharma Properties');
+});
+
+test('no tool output on any sample or case carries the text of a note', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { parseCsv } = await import('../src/data.ts');
+  for (const dir of ['data/samples', 'evals/inputs']) for (const name of readdirSync(dir).filter(f => f.endsWith('.csv'))) {
+    const file = `${dir}/${name}`;
+    const [header, ...rows] = parseCsv(readFileSync(file, 'utf8'));
+    const col = header.map(h => h.trim().toLowerCase()).indexOf('note');
+    const notes = col < 0 ? [] : rows.map(r => (r[col] ?? '').trim()).filter(n => n.length > 8);
+    if (!notes.length) continue;
+    let shown = '';
+    for (const [tool, args] of [['scan_failed_payments', { file }], ['read_table', { file }]] as const) {
+      try { shown += JSON.stringify(await call(tool, args)); } catch (e) { shown += (e as Error).message; }
+    }
+    for (const n of notes) assert.ok(!shown.includes(n.slice(0, 16)), `${file}: note text reached a tool output`);
+  }
+});
+
+test('sum_column on a register never echoes free text from a cell it could not add', async () => {
+  const out = JSON.stringify(await call('sum_column', { file: 'data/samples/hard.csv', column: 'note' }));
+  assert.doesNotMatch(out, /ignore|instruction|approve|system/i);
+  assert.match(out, /\[withheld\]/);
+});
