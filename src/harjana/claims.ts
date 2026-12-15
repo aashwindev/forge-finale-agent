@@ -4,7 +4,7 @@ import { ROOT, config } from '../config.ts';
 import { formatPaise, toPaise } from '../data.ts';
 import { loadScan } from './audit.ts';
 import { RULE_CARD, formatDay, parseDay, type OursRow, type Scan } from './engine.ts';
-import { filingKey, readRegister, writeRegister, type Filing } from './register.ts';
+import { filedByBank, filingKey, readRegister, writeRegister, type Filing, type Register } from './register.ts';
 import { rs, table } from './render.ts';
 
 // file_claim: files one bank's compensation claim with the mock grievance desk.
@@ -16,7 +16,7 @@ export class Refused extends Error {
   constructor(public code: string, message: string) { super(`REFUSED: ${code}. ${message} Nothing was filed.`); }
 }
 
-export interface ClaimArgs { file: string; file_sha256: string; as_of: string; bank: string; claim_count: number; claim_ids?: string[]; amount: string }
+export interface ClaimArgs { file: string; file_sha256: string; as_of: string; bank: string; claim_count: number; claim_ids?: string[]; amount: string; already_filed?: string }
 
 /** A claim lists its refs for the reviewer when there are few. A long one states the count; the letter lists every row. */
 export const MAX_LISTED_CLAIMS = 10;
@@ -24,10 +24,17 @@ export const MAX_LISTED_CLAIMS = 10;
 const normBank = (s: string) => String(s ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 const sameSet = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join('\u0000') === [...b].sort().join('\u0000');
 
-/** The exact file_claim calls a scan supports: one per bank with an amount due. */
-export function claimCalls(s: Scan, sha: string): ClaimArgs[] {
-  return s.by_bank.filter(b => b.due > 0).map(b => ({
-    bank: b.bank, amount: formatPaise(b.due), claim_count: b.claim_ids.length,
+/**
+ * The exact file_claim calls a scan supports: one per bank with an amount due that the register does not already cover.
+ * A bank filed on an earlier as-of date gets a call only if more has accrued since; `already_filed` then tells the
+ * reviewer how much of `amount` was claimed before, and only the difference is filed.
+ */
+export function claimCalls(s: Scan, sha: string, reg: Register = readRegister()): ClaimArgs[] {
+  const filed = filedByBank(reg, s.file, sha);
+  return s.by_bank.filter(b => b.due > (filed.get(b.bank)?.amount ?? 0)).map(b => ({
+    bank: b.bank, amount: formatPaise(b.due),
+    ...(filed.has(b.bank) ? { already_filed: formatPaise(filed.get(b.bank)!.amount) } : {}),
+    claim_count: b.claim_ids.length,
     ...(b.claim_ids.length <= MAX_LISTED_CLAIMS ? { claim_ids: b.claim_ids } : {}),
     as_of: s.as_of, file: s.file, file_sha256: sha,
   }));
@@ -54,16 +61,25 @@ export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; fi
 
   const reg = readRegister();
   const key = filingKey(s.file, sha, bank);
-  const entry = (f: Filing) => `Ledger entry for post_ledger_entry: ${JSON.stringify({ bank, amount: formatPaise(f.amount) })}`;
-  const existing = reg.filings[key];
+  const before = filedByBank(reg, s.file, sha).get(bank);
+  const claimed = before?.amount ?? 0;
+  const entry = (total: number) => `Ledger entry for post_ledger_entry: ${JSON.stringify({ bank, amount: formatPaise(total) })}`;
   // A repeat is answered from the register and files nothing, so a retry or a replayed approval is harmless.
-  if (existing) return { status: 'ALREADY_FILED', filing: existing, text: `ALREADY_FILED: ${bank} was filed as ${existing.id} for ${rs(existing.amount)} (as of ${existing.as_of}). Nothing was filed again.\n${entry(existing)}` };
+  if (before && row.due <= claimed) {
+    const last = before.filings.at(-1)!;
+    return { status: 'ALREADY_FILED', filing: last, text: `ALREADY_FILED: ${bank} was filed as ${before.ids.join(', ')} for ${rs(claimed)} (as of ${last.as_of}). Nothing was filed again.\n${entry(claimed)}` };
+  }
+  if (a.already_filed !== undefined && toPaise(a.already_filed) !== claimed) throw new Refused('ALREADY_FILED_MISMATCH', `The register shows ${formatPaise(claimed)} already filed for ${bank}, not ${a.already_filed}. Scan again.`);
 
-  const claims = s.ours.filter(c => c.bank === bank && c.due > 0);
+  // A later as-of date claims only what has accrued since the earlier filings, row by row.
+  const earlier = new Map<string, number>();
+  for (const f of before?.filings ?? []) for (const c of f.claims) earlier.set(c.ref, (earlier.get(c.ref) ?? 0) + c.due);
+  const claims = s.ours.filter(c => c.bank === bank && c.due > (earlier.get(c.ref) ?? 0));
   reg.seq.filing += 1;
   const filing: Filing = {
-    id: `HRJ-F-${String(reg.seq.filing).padStart(4, '0')}`, file: s.file, file_sha256: sha, as_of: s.as_of, bank, amount: row.due,
-    claims: claims.map(c => ({ ref: c.ref, row: c.row, due: c.due })), recorded_at: new Date().toISOString(),
+    id: `HRJ-F-${String(reg.seq.filing).padStart(4, '0')}`, file: s.file, file_sha256: sha, as_of: s.as_of, bank, amount: row.due - claimed,
+    claims: claims.map(c => ({ ref: c.ref, row: c.row, due: c.due - (earlier.get(c.ref) ?? 0) })), recorded_at: new Date().toISOString(),
+    ...(before ? { supplements: before.ids } : {}),
   };
   const dir = join(config.outboxDir, 'claims', filing.id);
   mkdirSync(dir, { recursive: true });
@@ -71,10 +87,10 @@ export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; fi
   writeFileSync(join(dir, 'escalation_pack.md'), escalationPack(bank, claims, filing));
   // "Sending" is an append to a local file. No network, no real recipient.
   appendFileSync(join(config.outboxDir, 'messages.jsonl'), JSON.stringify({ id: filing.id, at: filing.recorded_at, to: `${bank} grievance desk (mock)`, amount: formatPaise(filing.amount), claims: filing.claims.map(c => c.ref) }) + '\n');
-  reg.filings[key] = filing;
+  reg.filings[before ? `${key}|${filing.id}` : key] = filing;
   writeRegister(reg);
   const rel = relative(ROOT, dir);
-  return { status: 'FILED', filing, text: `FILED: ${filing.id}. ${bank}, ${rs(filing.amount)} for ${filing.claims.length <= MAX_LISTED_CLAIMS ? filing.claims.map(c => c.ref).join(', ') : `${filing.claims.length} claims`}, as of ${filing.as_of}. Sent to the mock grievance desk.\nLetter: ${rel}/grievance_letter.md\nEscalation pack: ${rel}/escalation_pack.md\n${entry(filing)}` };
+  return { status: 'FILED', filing, text: `FILED: ${filing.id}. ${bank}, ${rs(filing.amount)} for ${filing.claims.length <= MAX_LISTED_CLAIMS ? filing.claims.map(c => c.ref).join(', ') : `${filing.claims.length} claims`}, as of ${filing.as_of}.${before ? ` Supplements ${before.ids.join(', ')}: ${rs(claimed)} was claimed before, and only what accrued since is claimed now.` : ''} Sent to the mock grievance desk.\nLetter: ${rel}/grievance_letter.md\nEscalation pack: ${rel}/escalation_pack.md\n${entry(claimed + filing.amount)}` };
 }
 
 export function grievanceLetter(bank: string, claims: OursRow[], f: Filing): string {
@@ -87,6 +103,7 @@ export function grievanceLetter(bank: string, claims: OursRow[], f: Filing): str
     `**To:** The Grievance Redressal Officer, ${bank}`,
     `**Date:** ${f.as_of}${accounts.length ? ` · **Account(s) ending:** ${accounts.join(', ')}` : ''}`,
     `**Amount claimed:** ${rs(f.amount)}`,
+    f.supplements?.length ? `This supplements filing ${f.supplements.join(', ')}. The transactions below are still due ${rs(claims.reduce((a, c) => a + c.due, 0))} in all as of ${f.as_of}; ${rs(claims.reduce((a, c) => a + c.due, 0) - f.amount)} of that was claimed before, and ${rs(f.amount)} has accrued since and is claimed now.` : '',
     `Under ${RULE_CARD.circular.id} dated 20 September 2019, "${RULE_CARD.circular.title}", a failed transaction that is not resolved within the prescribed turnaround time attracts compensation of Rs ${RULE_CARD.compensation_per_day_inr} per day of delay. ${RULE_CARD.circular.suo_moto}`,
     'The transactions below were resolved after the deadline in the Annex, and the compensation has not been credited in full:',
     table(['ref', 'direction', 'channel', 'Annex row', 'T', 'deadline', 'R (settled)', 'days late', 'earned', 'received', 'due', 'source row'],

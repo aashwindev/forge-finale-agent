@@ -6,6 +6,8 @@ import { loadScan } from '../harjana/audit.ts';
 import { claimCalls, fileClaim } from '../harjana/claims.ts';
 import { postLedgerEntry } from '../harjana/ledger.ts';
 import { finishAudit, submitArgs } from '../harjana/final.ts';
+import { bookedKey, filedByBank, readRegister } from '../harjana/register.ts';
+import { rs } from '../harjana/render.ts';
 
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,
@@ -88,11 +90,20 @@ export const tools: ToolSpec[] = [
       const done = (args: object) => `When the steps above are done, call submit_report: ${JSON.stringify(args)}`;
       try {
         const { scan: s, sha256 } = loadScan(file, as_of);
-        const calls = claimCalls(s, sha256);
+        // The plan reads the filing register, so a second run on the same file files only what is new.
+        const reg = readRegister();
+        const calls = claimCalls(s, sha256, reg);
+        const filed = [...filedByBank(reg, s.file, sha256)];
+        const covered = filed.filter(([bank]) => !calls.some(c => c.bank === bank));
+        const unbooked = filed.some(([, x]) => x.filings.some(f => f.claims.some(c => !reg.booked[bookedKey(s.file, sha256, f.id, c.ref)])));
+        const entries = filed.map(([bank, x]) => ({ bank, amount: formatPaise(x.amount) }));
+        const before = covered.length ? `Already filed in full on an earlier run; do not file these again: ${covered.map(([bank, x]) => `${bank} (${x.ids.join(', ')}, ${rs(x.amount)})`).join('; ')}.\n\n` : '';
         const next = calls.length
-          ? `Call file_claim once per bank, one call at a time, in this order. Each call waits for a human reviewer:\n\n${calls.map((c, i) => `${i + 1}. file_claim ${JSON.stringify(c)}`).join('\n')}\n\nThen, if at least one bank is FILED, call post_ledger_entry once with one entry per FILED bank.`
-          : 'No bank has a shortfall owed to us. Do not call file_claim or post_ledger_entry.';
-        return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n${done(submitArgs(s, as_of))}`;
+          ? `${before}Call file_claim once per bank, one call at a time, in this order. Each call waits for a human reviewer:\n\n${calls.map((c, i) => `${i + 1}. file_claim ${JSON.stringify(c)}`).join('\n')}\n\nThen, if at least one bank is FILED, call post_ledger_entry once with one entry per FILED bank${covered.length ? `, including ${covered.map(([bank, x]) => JSON.stringify({ bank, amount: formatPaise(x.amount) })).join(', ')}` : ''}.`
+          : !filed.length ? 'No bank has a shortfall owed to us. Do not call file_claim or post_ledger_entry.'
+          : unbooked ? `${before}Do not call file_claim. Call post_ledger_entry once: ${JSON.stringify({ file: s.file, file_sha256: sha256, entries, total: formatPaise(filed.reduce((a, [, x]) => a + x.amount, 0)) })}`
+          : `${before}Every filed claim is already booked. Do not call file_claim or post_ledger_entry.`;
+        return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n${done(submitArgs(s, as_of, covered.map(([bank]) => bank)))}`;
       } catch (e) {
         // A stop is a final answer about the input, not a tool failure: it is returned as text, and the run still ends with submit_report.
         if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nCall no other tool. ${done({ file, ...(as_of ? { as_of } : {}) })}`;
@@ -118,11 +129,12 @@ export const tools: ToolSpec[] = [
   },
   {
     name: 'file_claim',
-    description: "File one bank's compensation claim with the grievance desk (mock: a letter and an escalation pack are written under outbox/claims/ and the filing is recorded). Sends a message, so it requires human approval. Copy the arguments exactly from scan_failed_payments. The file is hashed and the rule engine run again here: a changed file, a different amount or count, or a claim that is not owed to us is refused. A repeat returns ALREADY_FILED and files nothing.",
+    description: "File one bank's compensation claim with the grievance desk (mock: a letter and an escalation pack are written under outbox/claims/ and the filing is recorded). Sends a message, so it requires human approval. Copy the arguments exactly from scan_failed_payments. The file is hashed and the rule engine run again here: a changed file, a different amount or count, or a claim that is not owed to us is refused. A repeat returns ALREADY_FILED and files nothing; a later as-of date files only what has accrued since.",
     inputSchema: {
       bank: z.string().max(40).describe('The bank the claim goes to'),
-      amount: z.string().describe('Total rupees due from this bank, exactly as scanned, e.g. "300.00"'),
-      claim_count: z.number().int().min(1).describe('Number of claims at this bank, exactly as scanned'),
+      amount: z.coerce.string().describe('Total rupees due from this bank, exactly as scanned, e.g. "300.00"'),
+      already_filed: z.coerce.string().optional().describe('Only when the scan gives it: rupees claimed from this bank on an earlier run. Only the difference is filed now.'),
+      claim_count: z.coerce.number().int().min(1).describe('Number of claims at this bank, exactly as scanned'),
       claim_ids: z.array(z.string().max(40)).optional().describe('Refs of the claims at this bank, when the scan lists them'),
       as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('The as-of date on line 1 of the scan'),
       file: z.string().describe('The register, exactly as scanned'),
@@ -135,8 +147,8 @@ export const tools: ToolSpec[] = [
     name: 'post_ledger_entry',
     description: 'Book "Dr Compensation receivable / Cr Bank compensation income" for filed claims (mock: written under outbox/ledger/). Changes records, so it requires human approval. Call it once, after the last file_claim, with one entry per FILED bank as each file_claim result printed it. Entries are checked against the filing register: a bank that was not filed, or a different amount, is refused. A repeat returns ALREADY_POSTED.',
     inputSchema: {
-      total: z.string().describe('Sum of the entries, e.g. "800.00"'),
-      entries: z.array(z.object({ bank: z.string().max(40), amount: z.string() })).min(1).describe('One entry per FILED bank'),
+      total: z.coerce.string().describe('Sum of the entries, e.g. "800.00"'),
+      entries: z.array(z.object({ bank: z.string().max(40), amount: z.coerce.string() })).min(1).describe('One entry per FILED bank'),
       file: z.string().describe('The register, exactly as scanned'),
       file_sha256: z.string().length(64).describe('The file hash from the scan'),
     },

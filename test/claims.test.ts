@@ -17,7 +17,8 @@ const reset = () => { rmSync(config.outboxDir, { recursive: true, force: true })
 beforeEach(reset);
 process.on('exit', () => { rmSync(join(ROOT, FILE), { force: true }); rmSync(config.outboxDir, { recursive: true, force: true }); });
 
-const calls = (): ClaimArgs[] => { const { scan, sha256 } = loadScan(FILE, '2026-11-30'); return claimCalls(scan, sha256); };
+// The calls a first scan plans, whatever has been filed since: tests replay them to prove a repeat is harmless.
+const calls = (): ClaimArgs[] => { const { scan, sha256 } = loadScan(FILE, '2026-11-30'); return claimCalls(scan, sha256, { seq: { filing: 0, journal: 0 }, filings: {}, booked: {}, journals: [] }); };
 const forBank = (bank: string) => calls().find(c => c.bank === bank)!;
 const refused = (args: ClaimArgs, code: string) => {
   assert.throws(() => fileClaim(args), (e: Error) => e instanceof Refused && e.code === code, code);
@@ -125,4 +126,50 @@ test('submit_report: a file that cannot be audited ends as a stop with no figure
   const done = finishAudit({ file: FILE, as_of: '2026-11-01' });
   assert.match(done.text, /^REPORT ACCEPTED[\s\S]*STOP: as_of 2026-11-01 is before 2026-11-30 \(row 8, date\)\. Nothing was scanned, filed or booked\.$/);
   assert.deepEqual([done.report!.figures.length, done.report!.flags[0].severity], [0, 'blocker']);
+});
+
+test('a later as-of date files only what has accrued since, as a supplementary claim, and books only that', async () => {
+  const { finishAudit } = await import('../src/harjana/final.ts');
+  const { postLedgerEntry } = await import('../src/harjana/ledger.ts');
+  const { tools } = await import('../src/mcp/tools.ts');
+  const scanTool = (as_of: string): Promise<string> => tools.find(t => t.name === 'scan_failed_payments')!.handler({ file: FILE, as_of }) as Promise<string>;
+  const first = calls();
+  const sha = first[0].file_sha256;
+  for (const c of first) fileClaim(c);
+  postLedgerEntry({ file: FILE, file_sha256: sha, entries: first.map(c => ({ bank: c.bank, amount: c.amount })), total: '2500.00' });
+
+  // The same day again: nothing to file, nothing to book, and the plan says so.
+  assert.match(await scanTool('2026-11-30'), /Every filed claim is already booked\. Do not call file_claim or post_ledger_entry\./);
+
+  // Five days later N06 at SBI is still not settled: Rs 500 more has accrued. HDFC and ICICI have not moved.
+  const later = loadScan(FILE, '2026-12-05');
+  const plan = claimCalls(later.scan, sha);
+  assert.deepEqual(plan.map(c => [c.bank, c.amount, c.already_filed]), [['SBI', '2200.00', '1700.00']]);
+  const text = await scanTool('2026-12-05');
+  assert.match(text, /Already filed in full on an earlier run; do not file these again: HDFC \(HRJ-F-0001, Rs 300\); ICICI \(HRJ-F-0002, Rs 500\)\./);
+  assert.equal([...text.matchAll(/^\d\. file_claim /gm)].length, 1);
+
+  assert.throws(() => fileClaim({ ...plan[0], already_filed: '0.00' }), (e: Error) => e instanceof Refused && e.code === 'ALREADY_FILED_MISMATCH');
+  const base = { file: FILE, as_of: '2026-12-05' };
+  const banks = (sbi: object) => [{ bank: 'HDFC', status: 'FILED' }, { bank: 'ICICI', status: 'FILED' }, { bank: 'SBI', ...sbi }] as any;
+  // The reviewer has not approved the supplement yet: SBI cannot be reported FILED, and HELD shows what is and is not filed.
+  assert.match(finishAudit({ ...base, banks: banks({ status: 'FILED' }) }).text, /SBI is reported FILED but the register shows only Rs 1,700 of Rs 2,200 filed/);
+  const part = finishAudit({ ...base, banks: banks({ status: 'HELD', reason: 'wait for the bank to reply' }) });
+  assert.match(part.text, /\*\*PART FILED\*\* HRJ-F-0003 for Rs 1,700 \(as of 2026-11-30\); Rs 500 accrued since is \*\*HELD\*\*\. Reviewer said: "wait for the bank to reply"/);
+  assert.match(part.text, /\*\*Filed:\*\* Rs 2,500 · \*\*Held:\*\* Rs 500 · \*\*Ledger:\*\* POSTED HRJ-J-0001 for Rs 2,500/);
+
+  const r = fileClaim(plan[0]);
+  assert.deepEqual([r.status, r.filing.id, r.filing.amount, r.filing.supplements, r.filing.claims], ['FILED', 'HRJ-F-0004', 50000, ['HRJ-F-0003'], [{ ref: 'N06', row: 6, due: 50000 }]]);
+  assert.match(r.text, /Supplements HRJ-F-0003: Rs 1,700 was claimed before/);
+  assert.match(r.text, /Ledger entry for post_ledger_entry: \{"bank":"SBI","amount":"2200.00"\}/);
+  assert.match(readFileSync(join(config.outboxDir, 'claims', 'HRJ-F-0004', 'grievance_letter.md'), 'utf8'), /\*\*Amount claimed:\*\* Rs 500\n\nThis supplements filing HRJ-F-0003\. The transactions below are still due Rs 2,200 in all as of 2026-12-05; Rs 1,700 of that was claimed before, and Rs 500 has accrued since and is claimed now\./);
+  assert.equal(fileClaim(plan[0]).status, 'ALREADY_FILED', 'a replayed approval files nothing');
+  assert.equal(Object.keys(readRegister().filings).length, 4);
+
+  assert.match(finishAudit({ ...base, banks: banks({ status: 'FILED' }) }).text, /REPORT REJECTED: filed claims are not booked/);
+  const j = postLedgerEntry({ file: FILE, file_sha256: sha, entries: [{ bank: 'HDFC', amount: '300.00' }, { bank: 'ICICI', amount: '500.00' }, { bank: 'SBI', amount: '2200.00' }], total: '3000.00' });
+  assert.deepEqual([j.status, j.journal!.id, j.journal!.total, j.journal!.lines.length], ['POSTED', 'HRJ-J-0002', 50000, 1]);
+  const done = finishAudit({ ...base, banks: banks({ status: 'FILED' }) });
+  assert.match(done.text, /\| SBI \|.*\*\*FILED\*\* HRJ-F-0003, HRJ-F-0004 for Rs 2,200 \(as of 2026-12-05\)/);
+  assert.match(done.text, /\*\*Filed:\*\* Rs 3,000 · \*\*Held:\*\* Rs 0 · \*\*Ledger:\*\* POSTED HRJ-J-0001, HRJ-J-0002 for Rs 3,000/);
 });
