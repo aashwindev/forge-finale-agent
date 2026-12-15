@@ -8,6 +8,7 @@ const call = (name: string, args: object) => tools.find(t => t.name === name)!.h
 const NORMAL = 'data/samples/normal.csv';
 const draftOf = (text: string) => JSON.parse(text.split('\n').at(-1)!.replace(/^Report to pass to submit_report: /, ''));
 
+
 test('rupees are written with Indian grouping and no float noise', () => {
   assert.deepEqual([rs(250000), rs(5000000), rs(12345678950), rs(24950), rs(0)], ['Rs 2,500', 'Rs 50,000', 'Rs 12,34,56,789.50', 'Rs 249.50', 'Rs 0']);
 });

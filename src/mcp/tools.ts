@@ -3,9 +3,10 @@ import { cell, formatPaise, listInputs, loadTable, ref, toPaise } from '../data.
 import { checkReport, saveReport, type Report } from '../report.ts';
 import { StopError } from '../harjana/engine.ts';
 import { scanText } from '../harjana/render.ts';
-import { draftReport, loadScan } from '../harjana/audit.ts';
+import { loadScan } from '../harjana/audit.ts';
 import { claimCalls, fileClaim } from '../harjana/claims.ts';
 import { postLedgerEntry } from '../harjana/ledger.ts';
+import { draftAudit, finishAudit } from '../harjana/final.ts';
 
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,
@@ -89,17 +90,17 @@ export const tools: ToolSpec[] = [
         const next = calls.length
           ? `Call file_claim once per bank, one call at a time, in this order. Each call waits for a human reviewer:\n\n${calls.map((c, i) => `${i + 1}. file_claim ${JSON.stringify(c)}`).join('\n')}`
           : 'No bank has a shortfall owed to us. Do not call file_claim or post_ledger_entry.';
-        return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n## Report to pass to submit_report (written by code; copy it exactly)\n\n${JSON.stringify(draftReport(s, as_of))}`;
+        return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n## Report to pass to submit_report (written by code; copy it exactly)\n\n${JSON.stringify(draftAudit(s, as_of))}`;
       } catch (e) {
         // A stop is a final answer about the input, not a tool failure: it is returned as text to relay word for word.
-        if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nReport to pass to submit_report: ${JSON.stringify({ title: 'Audit stopped', summary: `The file could not be audited: ${e.message}.`, figures: [], flags: [{ severity: 'blocker', message: `STOP: ${e.message}`, sources: [] }] })}`;
+        if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nReport to pass to submit_report: ${JSON.stringify({ file, ...(as_of ? { as_of } : {}), title: 'Audit stopped', summary: `The file could not be audited: ${e.message}.`, figures: [], flags: [{ severity: 'blocker', message: `STOP: ${e.message}`, sources: [] }] })}`;
         throw e;
       }
     },
   },
   {
     name: 'submit_report',
-    description: 'Submit the final result. Every figure is checked against the inputs in code: op "value" must equal the cited cell, "sum" the sum of the column over the cited rows, "count" the number of cited rows. Rejected figures come back with the reason; fix them and submit again.',
+    description: 'Submit the final result, last step of every run. Every figure is checked against the inputs in code: op "rule" is recomputed by the rule engine from the cited rows, "value" must equal the cited cell, "sum" the sum of the column over the cited rows, "count" the number of cited rows. For an audit, pass the report from scan_failed_payments with each bank marked FILED or HELD: nothing the engine found may be missing, and every status must agree with the filing register. A rejection lists what to fix. On success it returns the final report text to send to the user word for word.',
     inputSchema: {
       title: z.string(),
       summary: z.string().describe('Two or three plain sentences for the person who will approve this'),
@@ -112,6 +113,13 @@ export const tools: ToolSpec[] = [
         metric: z.enum(['earned', 'received', 'due', 'principal_stuck']).optional().describe('For op "rule": the rule engine amount this figure is'),
         sources: sourcesSchema,
       })),
+      file: z.string().optional().describe('The register audited, exactly as scanned'),
+      banks: z.array(z.object({
+        bank: z.string(),
+        status: z.enum(['FILED', 'HELD']).describe('FILED if file_claim returned FILED or ALREADY_FILED; HELD if the reviewer denied it'),
+        reason: z.string().max(300).optional().describe("Required when HELD: the reviewer's denial reason, quoted"),
+      })).optional().describe('One entry for every bank with an amount due'),
+      ledger_held_reason: z.string().max(300).optional().describe("Only when post_ledger_entry was denied: the reviewer's reason, quoted"),
       flags: z.array(z.object({
         severity: z.enum(['info', 'warning', 'blocker']),
         message: z.string(),
@@ -119,7 +127,12 @@ export const tools: ToolSpec[] = [
       })).describe('Problems in the input (missing fields, duplicates, suspicious entries). Empty if none.'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    handler: async (report: Report) => {
+    handler: async (report: Report & { file?: string }) => {
+      if (report.file) {
+        const done = finishAudit({ ...report, file: report.file });
+        if (done.accepted) saveReport(report);
+        return done.text;
+      }
       const check = checkReport(report);
       if (!check.ok) return { accepted: false, errors: check.errors };
       return { accepted: true, saved_to: saveReport(report) };
