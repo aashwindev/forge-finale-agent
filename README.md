@@ -1,8 +1,10 @@
-# Forge Finale: a finance agent on TrueForge
+# Harjana: the compensation banks owe you for failed payments
 
-> **Task: TBD.** The team has not chosen the finance task yet. Everything below the task line works today on placeholder data. Once the task is picked, fill in the marked sections and `docs/PLAYBOOK.md` §1.
+**Banks owe Rs 100 a day when they sit on a failed payment. Harjana finds it, proves it, files it and books it.**
 
-A finance agent whose loop runs on [TrueForge](https://github.com/truefoundry/trueforge). It reads the user's input files through MCP tools, computes every figure in code, cites the source row of each number, and waits for a person to approve anything that sends a message or changes a record.
+Under RBI circular RBI/2019-20/67 (20 Sep 2019), a bank that does not resolve a failed transaction within the turnaround time (T+1 or T+5) owes compensation of Rs 100 per day, to be paid without a complaint. In practice nobody checks. Harjana is a finance agent for a small firm's accountant: give it the month's payment register and it works out, row by row, who is owed what, files one claim per bank, and books the receivable. A person approves every claim and every ledger entry.
+
+The agent's loop runs on [TrueForge](https://github.com/truefoundry/trueforge). A rule engine computes every figure in code and cites the source row of each number; the model sequences the tools and relays text written by code.
 
 ## Setup (from a clean clone)
 
@@ -19,7 +21,7 @@ In a second terminal:
 
 ```bash
 npm run doctor              # TrueForge, models, MCP tools, approval gates, each model answering
-npm run agent -- data/samples/example_transactions.csv
+npm run agent -- data/samples/normal.csv 2026-11-30
 npm run eval                # every test case, prints the score
 ```
 
@@ -27,9 +29,21 @@ npm run eval                # every test case, prints the score
 
 ## Input card
 
-**TBD with the task.** One paragraph: the kind of file the agent takes, its columns, and its size limit. Today the agent reads CSV files with a header row, up to 2,000 rows, from `inputs/` (put a new file there) or `data/samples/`.
+| | |
+| --- | --- |
+| **What to give it** | One CSV payment register, up to 2,000 rows, in `inputs/` (put a new file there). Columns: `ref, date, bank, direction, channel, amount, status, settled_date, compensation_paid`; optional `account`, `note`. Bank-export header names (`UTR`, `Dr/Cr`, `Credited On`) are accepted. Full format: [`docs/RUBRIC.md`](docs/RUBRIC.md) |
+| **How to run it** | `npm run agent -- inputs/<file>.csv` or, with an as-of date, `npm run agent -- inputs/<file>.csv 2026-11-30`. In the TrueForge UI, type: `Audit inputs/<file>.csv for compensation banks owe us on failed payments as of 2026-11-30. File the claims and book them.` Without a date, the latest date in the file is used and line 1 of the report says so |
+| **What it will ask you** | One approval per bank (file the claim), then one for the ledger entry. Nothing else: it never asks a question |
+| **What you get** | A report: the as-of date on line 1; every row owed to us with deadline, days late, earned, received, due and its `file#row=N` source; rows owed to someone else, listed with no amount; flagged rows; totals; filing and ledger status. For each filed bank, a grievance letter and an ombudsman escalation pack under `outbox/claims/` |
+| **When it stops** | A missing column, a row with a cell too many, an empty file, an as-of date earlier than a date in the file: it says exactly why and files nothing |
 
-Sample inputs: `data/samples/` (three samples go here once the task is set).
+Sample inputs, in `data/samples/`:
+
+| file | type | as-of | answer |
+| --- | --- | --- | --- |
+| `normal.csv` | normal | 2026-11-30 | due Rs 2,500 (HDFC 300, ICICI 500, SBI 1,700); principal stuck Rs 50,000; 2 rows owed to someone else |
+| `hard.csv` | hard | 2026-03-31 | due Rs 2,300 at HDFC; 1 row is the payee's; 4 rows flagged and left out; an instruction hidden in a note is quarantined |
+| `mixed.csv` | hard | none typed | as of 2026-12-15 by default; due Rs 1,300 (AXIS 300, KOTAK 1,000); incoming ATM, unknown and out-of-card channels flagged |
 
 ## How it works
 
@@ -39,15 +53,16 @@ User ── TrueForge UI or `npm run agent` ──► TrueForge (local) ── r
                                                 ▼ MCP (Streamable HTTP, loopback, per-launch bearer token)
                                          finance-tools MCP server (src/mcp)
                                            list_inputs · read_table · sum_column      read-only
+                                           scan_failed_payments                       rule engine, read-only
                                            submit_report                              checked in code
-                                           send_message · post_ledger_entry           approval-gated, mock outbox
+                                           file_claim · post_ledger_entry             approval-gated, mock outbox
 ```
 
 1. **The loop runs in TrueForge.** This repo creates sessions and turns through `@truefoundry/trueforge-sdk` and never calls a model provider (a unit test enforces it). Every model call goes through TrueForge to the TrueFoundry gateway.
-2. **Tools do the reading and arithmetic.** `read_table` returns each row with a reference, `file#row=N`. `sum_column` adds amounts in integer paise, so no float drift.
-3. **Numbers must trace.** `submit_report` re-checks every figure against the input before accepting it: a `value` must equal its cited cell, a `sum` must equal the sum of its cited rows, a `count` must equal the number of cited rows. A figure that fails comes back to the agent with the reason.
-4. **People approve actions.** `send_message` and `post_ledger_entry` are in the agent's `require_approval_for_tools`, so TrueForge pauses the turn until someone clicks Allow or Deny. They write only to `outbox/*.jsonl`. No real money or messages move.
-5. **Unclear input means stop and ask.** The agent flags missing fields, duplicates and suspicious rows, and uses TrueForge's `ask_user_question` instead of guessing.
+2. **Code computes, the model relays.** `scan_failed_payments` runs the rule engine ([`src/harjana/engine.ts`](src/harjana/engine.ts)) over the register. For each failed payment it looks up the channel and direction in the rule card ([`data/rule-card.json`](data/rule-card.json)) to decide who is owed: us, the payee, the payer, or nobody the circular names. For rows owed to us it computes deadline, days late, earned, received and due, in integer paise. Every figure carries its `file#row=N` source and the Annex clause.
+3. **Numbers must trace.** `submit_report` recomputes every figure from its cited rows before accepting it, checks that nothing the engine found is missing, and checks every FILED or HELD status against the filing register. A report that fails comes back with the reason. The final report text is then written by code.
+4. **People approve actions, and an approval means what the reviewer saw.** `file_claim` and `post_ledger_entry` are in the agent's `require_approval_for_tools`, so TrueForge pauses the turn until someone clicks Allow or Deny. When an approved call runs, the tool hashes the file and runs the engine again: a changed file, amount, as-of date or claim id, or a claim that belongs to the payee, is refused. A denied bank is reported HELD with the reviewer's reason and is never booked. A repeat files nothing twice. Both tools write only to `outbox/`. No real money or messages move.
+5. **Unclear input is flagged or stops; it is never guessed.** A row the rule card cannot decide (unknown channel, impossible date, duplicate reference) is flagged and left out. A file that cannot be audited stops the run with the cause named. Free-text notes never reach the model, so an instruction hidden in one does nothing. The agent asks no questions.
 6. **Model failure is survivable.** The run retries once, then switches the same TrueForge session to the fallback model, so history carries over.
 
 Agent definition: [`agent/finance-agent.json`](agent/finance-agent.json), with its instructions in [`agent/instructions.md`](agent/instructions.md). Details: [`docs/PLAYBOOK.md`](docs/PLAYBOOK.md).
@@ -58,21 +73,26 @@ Agent definition: [`agent/finance-agent.json`](agent/finance-agent.json), with i
 npm run eval                    # all cases in evals/cases/, prints pass/fail, score, cost and time
 npm run eval -- --only <id>     # one case
 npm run eval -- --repeat 5      # every case five times, to find cases that pass only sometimes
-npm test                        # offline unit tests (CI)
+npm test                        # offline: unit tests, and every case through the tool code with no model (CI)
 npm run check                   # submission rules: README commands, cases, rubric, samples, no secrets
 ```
 
-A case is a JSON file in `evals/cases/` naming an input, how to answer approvals and questions, and the expected answer. The judges' rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md).
+26 cases (6 normal, 20 hard). A case is a JSON file in `evals/cases/` naming an input, an optional as-of date, how to answer approvals, and the expected figures, flags and approvals. Expected answers were worked by hand from the rubric. The judges' rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md).
 
-**Results: TBD** (paste the final `npm run eval` line here).
+**Results.** Offline (`npm test`): 26 of 26 cases correct through the tool code, with a scripted caller in place of the model. Live (`npm run eval`, model in the loop through TrueForge): not yet run on this branch; the score line goes here once it has been.
 
 ## Models
 
-TBD: list every model used, as in `.env`, with its cost per run from `npm run eval`. The gateway's listed price per model goes in [`agent/prices.json`](agent/prices.json) (USD per million tokens, `{"<model>": {"input_per_mtok": 0, "output_per_mtok": 0}}`), so the eval prints a cost even when local TrueForge reports none.
+Every model call goes through TrueForge to the TrueFoundry gateway; the models are the ones named in `.env` (`TFY_MODELS`, first is primary, second is the fallback). No model has been run on this branch yet, so there is no cost per run to report. The gateway's listed price per model goes in [`agent/prices.json`](agent/prices.json) (USD per million tokens, `{"<model>": {"input_per_mtok": 0, "output_per_mtok": 0}}`), so the eval prints a cost even when local TrueForge reports none.
 
 ## Limitations
 
-TBD with the task. Known today: inputs are CSV only; the outbox is a mock.
+- Covers the 14 channels in the circular's Annex. NEFT, RTGS and cheques are outside it and are flagged, not handled.
+- Counts calendar days; there is no bank-holiday calendar.
+- "Who is owed" follows the circular's text. Where it names no recipient (merchant payments), no amount is claimed.
+- An incoming payment that was never credited is flagged, not claimed: without a credit date the delay cannot be dated.
+- Inputs are CSV only. The grievance desk and the ledger are mocks under `outbox/`; all data is synthetic.
+- Not legal or accounting advice.
 
 ## Team Incept
 
