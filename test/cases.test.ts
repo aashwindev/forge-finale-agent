@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, config } from '../src/config.ts';
 import { tools } from '../src/mcp/tools.ts';
-import { scoreCase, type Case, type Observed } from '../evals/score.ts';
+import { approvalFor, scoreCase, type Case, type Observed } from '../evals/score.ts';
 import { auditPath, relayLines } from '../src/harjana/final.ts';
 
 // Every case in evals/cases/, run through the real tool code and scored by the same scorer `npm run eval` uses.
@@ -21,11 +21,10 @@ const submitArgsOf = (text: string) => JSON.parse(text.split('\n').at(-1)!.repla
 
 async function followInstructions(c: Case): Promise<Observed & { final: string }> {
   const toolCalls: Observed['toolCalls'] = [];
-  const policy = (name: string) => (typeof c.approvals === 'object' ? c.approvals[name] ?? 'deny' : c.approvals ?? 'allow');
   const REASON = 'Rejected by the reviewer (test policy).';
   /** Returns the tool's text, or null when the reviewer denied the call (the tool then never runs). */
   const call = async (name: string, args: any, gated = false): Promise<string | null> => {
-    const approval = gated ? policy(name) : undefined;
+    const approval = gated ? approvalFor(c, name, args) : undefined;
     toolCalls.push({ name, args, approval });
     if (approval === 'deny') return null;
     return String(await tools.find(t => t.name === name)!.handler(args));

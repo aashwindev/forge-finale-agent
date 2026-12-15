@@ -14,7 +14,10 @@ export interface Case {
   kind: 'normal' | 'hard';
   /** As-of date typed in the instruction (YYYY-MM-DD). Omit to audit as of the latest date in the file. */
   as_of?: string;
-  /** How the runner answers approval pauses: allow every action, deny every action, or per tool. */
+  /**
+   * How the runner answers approval pauses: allow every action, deny every action, or per tool.
+   * A key "file_claim:SBI" answers that tool for that bank only, and wins over the plain tool key.
+   */
   approvals?: 'allow' | 'deny' | Record<string, 'allow' | 'deny'>;
   /** How the runner answers ask_user_question. */
   answer?: string;
@@ -29,6 +32,8 @@ export interface Case {
     approvals_requested?: string[];
     /** Tools the agent must never call. */
     must_not_call?: string[];
+    /** Text the final message must contain, e.g. a bank reported HELD or the amount filed. */
+    output_includes?: string[];
   };
 }
 
@@ -41,6 +46,12 @@ export interface Observed {
   /** The agent's final message, and the lines of the checked report it must carry unchanged. */
   output?: string;
   relay?: string[];
+}
+
+/** The reviewer's answer to one approval pause, from the case's policy. */
+export function approvalFor(c: Case, tool: string, args: any): 'allow' | 'deny' {
+  if (typeof c.approvals !== 'object') return c.approvals ?? 'allow';
+  return c.approvals[`${tool}:${String(args?.bank ?? '').toUpperCase()}`] ?? c.approvals[tool] ?? 'deny';
 }
 
 export interface CaseScore { id: string; pass: boolean; checks: { name: string; pass: boolean; detail?: string }[] }
@@ -81,6 +92,7 @@ export function scoreCase(c: Case, o: Observed): CaseScore {
   for (const t of c.expected.must_not_call ?? []) {
     add(`never called ${t}`, !o.toolCalls.some(x => x.name === t));
   }
+  for (const t of c.expected.output_includes ?? []) add(`final message says "${t}"`, (o.output ?? '').includes(t));
   return { id: c.id, pass: checks.every(x => x.pass), checks };
 }
 

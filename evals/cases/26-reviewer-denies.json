@@ -44,6 +44,10 @@
     ],
     "must_not_call": [
       "post_ledger_entry"
+    ],
+    "output_includes": [
+      "**Filed:** Rs 0 \u00b7 **Held:** Rs 2,500 \u00b7 **Ledger:** nothing to book",
+      "**HELD**, not filed. Reviewer said: \"Rejected by the reviewer (test policy)."
     ]
   }
 }

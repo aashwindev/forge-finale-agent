@@ -1,0 +1,54 @@
+{
+  "id": "27-one-bank-denied",
+  "description": "The reviewer allows HDFC and ICICI and denies SBI: the two are filed and booked for Rs 800, SBI is reported HELD with the reason and is not booked",
+  "input": "data/samples/normal.csv",
+  "kind": "hard",
+  "as_of": "2026-11-30",
+  "approvals": {
+    "file_claim": "allow",
+    "file_claim:SBI": "deny",
+    "post_ledger_entry": "allow"
+  },
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "2500.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "2600.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "100.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "50000.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "300.00"
+      },
+      {
+        "label": "^due from ICICI$",
+        "value": "500.00"
+      },
+      {
+        "label": "^due from SBI$",
+        "value": "1700.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ],
+    "must_not_call": [],
+    "output_includes": [
+      "**Filed:** Rs 800 \u00b7 **Held:** Rs 1,700 \u00b7 **Ledger:** POSTED",
+      "| SBI | Rs 1,700 | Rs 0 | **Rs 1,700** | Rs 50,000 | N06 | **HELD**, not filed. Reviewer said: \"Rejected by the reviewer (test policy).",
+      "| HDFC | Rs 400 | Rs 100 | **Rs 300** | Rs 0 | N02 | **FILED**"
+    ]
+  }
+}

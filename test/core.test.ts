@@ -7,7 +7,7 @@ import { parseCsv, toPaise, formatPaise, resolveInput, loadTable, decodeText, ta
 import { checkReport } from '../src/report.ts';
 import { tools, ACTION_TOOLS } from '../src/mcp/tools.ts';
 import { agentDefinition } from '../src/forge.ts';
-import { costUsd, scoreCase, summarize, type Case, type Run } from '../evals/score.ts';
+import { approvalFor, costUsd, scoreCase, summarize, type Case, type Run } from '../evals/score.ts';
 
 const SAMPLE = 'data/samples/example_transactions.csv';
 
@@ -162,4 +162,14 @@ test('eval summary: normal and hard split, flaky cases, cost from the price list
   assert.equal(costUsd({ total_cost_in_usd: 0, total_input_tokens: 10000, total_output_tokens: 1000 }, price), 0.007);
   assert.equal(costUsd({ total_input_tokens: 10000, total_output_tokens: 1000 }), null, 'no price, no guess');
   assert.equal(costUsd(undefined, price), null);
+});
+
+test('scoring: a per-bank approval answer wins over the tool answer; the final message is checked', () => {
+  const c: Case = { id: 'x', description: '', input: SAMPLE, kind: 'hard', approvals: { file_claim: 'allow', 'file_claim:SBI': 'deny' }, expected: { output_includes: ['HELD'] } };
+  assert.deepEqual([approvalFor(c, 'file_claim', { bank: 'HDFC' }), approvalFor(c, 'file_claim', { bank: 'sbi' }), approvalFor(c, 'post_ledger_entry', {})], ['allow', 'deny', 'deny']);
+  assert.equal(approvalFor({ ...c, approvals: undefined }, 'file_claim', {}), 'allow');
+  const report = { title: 't', summary: 's', figures: [], flags: [] };
+  assert.equal(scoreCase(c, { status: 'done', report, toolCalls: [], questions: [], output: 'SBI is HELD' }).pass, true);
+  assert.equal(scoreCase(c, { status: 'done', report, toolCalls: [], questions: [], output: 'all filed' }).pass, false);
+  assert.equal(scoreCase(c, { status: 'done', report, toolCalls: [], questions: [], output: 'SBI is HELD', relay: ['**Totals:** due Rs 1'] }).pass, false, 'a final message without the checked report fails');
 });

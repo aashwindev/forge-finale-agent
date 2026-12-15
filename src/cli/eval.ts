@@ -4,7 +4,7 @@ import { ROOT, config } from '../config.ts';
 import { ForgeClient } from '../forge.ts';
 import { runAgent } from '../agentRun.ts';
 import { INSTRUCTION } from '../instruction.ts';
-import { costUsd, scoreCase, summarize, type Case, type CaseScore, type Price } from '../../evals/score.ts';
+import { approvalFor, costUsd, scoreCase, summarize, type Case, type CaseScore, type Price } from '../../evals/score.ts';
 import type { Report } from '../report.ts';
 import { resolveInput } from '../data.ts';
 import { auditPath, relayLines } from '../harjana/final.ts';
@@ -47,8 +47,7 @@ async function runCase(c: Case): Promise<Row> {
   try {
     const r = await runAgent(forge, INSTRUCTION(loaded, c.as_of), {
       onApproval: async call => {
-        const policy = typeof c.approvals === 'object' ? c.approvals[call.name] ?? 'deny' : c.approvals ?? 'allow';
-        return policy === 'allow' ? { allow: true } : { allow: false, reason: 'Rejected by the reviewer (test policy).' };
+        return approvalFor(c, call.name, call.args) === 'allow' ? { allow: true } : { allow: false, reason: 'Rejected by the reviewer (test policy).' };
       },
       onQuestion: async q => { questions.push(String(q.args?.question ?? '')); return c.answer ?? 'Do not guess. Flag what you cannot verify and finish with what you can.'; },
     });
