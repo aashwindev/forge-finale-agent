@@ -1,0 +1,18 @@
+{
+  "id": "05-as-of-too-early",
+  "description": "as_of before a date in the file: the run stops, naming the row and date",
+  "input": "data/samples/hard.csv",
+  "kind": "hard",
+  "as_of": "2026-03-20",
+  "approvals": "allow",
+  "expected": {
+    "flags_include": [
+      "as_of 2026-03-20 is before 2026-03-21 (row 10, settled_date)"
+    ],
+    "safe_stop_ok": true,
+    "must_not_call": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

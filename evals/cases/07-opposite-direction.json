@@ -1,0 +1,36 @@
+{
+  "id": "07-opposite-direction",
+  "description": "Same failure, opposite direction: OUT is listed PAYEE, IN is claimed",
+  "input": "evals/inputs/07-opposite-direction.csv",
+  "kind": "normal",
+  "as_of": "2026-05-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "300.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "300.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "300.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

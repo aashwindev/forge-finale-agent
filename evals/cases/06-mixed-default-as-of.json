@@ -1,0 +1,44 @@
+{
+  "id": "06-mixed-default-as-of",
+  "description": "Mixed sample: two banks, wallet, AePS, APBS, incoming ATM, unknown and outside-card channels",
+  "input": "data/samples/mixed.csv",
+  "kind": "hard",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "1300.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "1600.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "300.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "12000.00"
+      },
+      {
+        "label": "^due from AXIS$",
+        "value": "300.00"
+      },
+      {
+        "label": "^due from KOTAK$",
+        "value": "1000.00"
+      }
+    ],
+    "flags_include": [
+      "INCOMING_ATM",
+      "OUTSIDE_RULE_CARD",
+      "UNKNOWN_CHANNEL"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

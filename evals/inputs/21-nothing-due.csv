@@ -1,0 +1,4 @@
+ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note
+T1,2026-11-01,HDFC,IN,IMPS,700,FAILED,2026-11-02,,,
+T2,2026-11-03,HDFC,OUT,ATM,700,FAILED,2026-11-08,,,
+T3,2026-11-20,HDFC,IN,IMPS,700,SUCCESS,,,,

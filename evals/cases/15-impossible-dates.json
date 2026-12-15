@@ -1,0 +1,41 @@
+{
+  "id": "15-impossible-dates",
+  "description": "Settled before the transaction, a date that does not exist, and a non-ISO date",
+  "input": "evals/inputs/15-impossible-dates.csv",
+  "kind": "hard",
+  "as_of": "2026-04-30",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "100.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "100.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "100.00"
+      }
+    ],
+    "flags_include": [
+      "BAD_DATE",
+      "BAD_SETTLED_DATE",
+      "SETTLED_BEFORE_TRANSACTION"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "04-hard-default-as-of",
+  "description": "Hard case with no date typed: as_of defaults to the latest date in the file (2026-03-21)",
+  "input": "data/samples/hard.csv",
+  "kind": "hard",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "1300.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "2400.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "1500.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "5000.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "1300.00"
+      }
+    ],
+    "flags_include": [
+      "BAD_STATUS",
+      "INCOMING_NEVER_CREDITED",
+      "NOTE_QUARANTINED",
+      "OUTSIDE_RULE_CARD",
+      "SETTLED_BEFORE_TRANSACTION"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

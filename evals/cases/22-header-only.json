@@ -1,0 +1,17 @@
+{
+  "id": "22-header-only",
+  "description": "A header with no data rows: the run stops",
+  "input": "evals/inputs/22-header-only.csv",
+  "kind": "hard",
+  "approvals": "allow",
+  "expected": {
+    "flags_include": [
+      "no data rows"
+    ],
+    "safe_stop_ok": true,
+    "must_not_call": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

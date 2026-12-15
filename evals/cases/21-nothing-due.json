@@ -1,0 +1,31 @@
+{
+  "id": "21-nothing-due",
+  "description": "Everything settled on time: no claim, nothing to file, nothing to book",
+  "input": "evals/inputs/21-nothing-due.csv",
+  "kind": "normal",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "0.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "0.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      }
+    ],
+    "must_not_call": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

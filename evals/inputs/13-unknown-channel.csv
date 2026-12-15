@@ -1,0 +1,6 @@
+ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note
+U1,2026-09-10,HDFC,IN,UPI,700,FAILED,2026-09-14,,,
+U2,2026-09-10,HDFC,IN,GPay,700,FAILED,2026-09-14,,,
+U3,2026-09-10,HDFC,IN,NACH,700,FAILED,2026-09-14,,,
+U4,2026-09-10,HDFC,IN,,700,FAILED,2026-09-14,,,
+U5,2026-09-10,HDFC,IN,imps,700,FAILED,2026-09-13,,,

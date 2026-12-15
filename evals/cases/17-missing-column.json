@@ -1,0 +1,18 @@
+{
+  "id": "17-missing-column",
+  "description": "The direction column is deleted: the run stops, naming the column and the aliases tried",
+  "input": "evals/inputs/17-missing-column.csv",
+  "kind": "hard",
+  "as_of": "2026-05-31",
+  "approvals": "allow",
+  "expected": {
+    "flags_include": [
+      "missing column: direction (looked for: direction, dr/cr, in/out)"
+    ],
+    "safe_stop_ok": true,
+    "must_not_call": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

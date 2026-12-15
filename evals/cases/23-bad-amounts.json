@@ -1,0 +1,40 @@
+{
+  "id": "23-bad-amounts",
+  "description": "Negative, zero and non-numeric amounts and compensation are flagged; paise are handled exactly",
+  "input": "evals/inputs/23-bad-amounts.csv",
+  "kind": "hard",
+  "as_of": "2026-07-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "249.50"
+      },
+      {
+        "label": "^total earned$",
+        "value": "300.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "50.50"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "249.50"
+      }
+    ],
+    "flags_include": [
+      "BAD_AMOUNT",
+      "BAD_COMPENSATION_PAID"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note
+B1,2026-12-30,AXIS,IN,NACH_CREDIT,90000,FAILED,2027-01-02,,,
+B2,2028-02-28,AXIS,IN,IMPS,4000,FAILED,2028-03-01,,,
+B3,2027-02-28,AXIS,IN,IMPS,4000,FAILED,2027-03-01,,,
+B4,2027-12-29,AXIS,OUT,ATM,10000,FAILED,2028-01-05,,,

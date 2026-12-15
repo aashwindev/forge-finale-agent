@@ -1,0 +1,44 @@
+{
+  "id": "03-hard-duplicate-ref",
+  "description": "Hard case plus H012, a copy of H002 with the same ref: both rows flagged and left out",
+  "input": "evals/inputs/03-hard-duplicate-ref.csv",
+  "kind": "hard",
+  "as_of": "2026-03-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "2200.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "3300.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "1500.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "5000.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "2200.00"
+      }
+    ],
+    "flags_include": [
+      "BAD_STATUS",
+      "DUPLICATE_REF",
+      "INCOMING_NEVER_CREDITED",
+      "NOTE_QUARANTINED",
+      "OUTSIDE_RULE_CARD",
+      "SETTLED_BEFORE_TRANSACTION"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+﻿ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note
+
+W1,2026-03-10,  hdfc ,in,upi_p2p,700,failed,2026-03-13,,,
+,,,,,,,,,,
+W2 ,2026-03-11,HDFC,IN,IMPS, 700 ,FAILED,2026-03-14,,,

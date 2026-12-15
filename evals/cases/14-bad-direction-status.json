@@ -1,0 +1,41 @@
+{
+  "id": "14-bad-direction-status",
+  "description": "Blank or invalid direction and status, and an incoming ATM row: flagged, left out, no question",
+  "input": "evals/inputs/14-bad-direction-status.csv",
+  "kind": "hard",
+  "as_of": "2026-10-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "400.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "400.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "400.00"
+      }
+    ],
+    "flags_include": [
+      "BAD_DIRECTION",
+      "BAD_STATUS",
+      "INCOMING_ATM"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

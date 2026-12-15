@@ -1,0 +1,36 @@
+{
+  "id": "09-month-year-leap",
+  "description": "Year end, leap day (2028) and a non-leap February: calendar days counted correctly",
+  "input": "evals/inputs/09-month-year-leap.csv",
+  "kind": "hard",
+  "as_of": "2028-03-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "500.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "500.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from AXIS$",
+        "value": "500.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

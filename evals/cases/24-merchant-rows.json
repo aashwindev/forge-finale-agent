@@ -1,0 +1,35 @@
+{
+  "id": "24-merchant-rows",
+  "description": "Merchant payments in both directions: RBI names no recipient, so they are listed NOT_NAMED with no amount; the one person-to-person row beside them is claimed",
+  "input": "evals/inputs/24-merchant-rows.csv",
+  "kind": "hard",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "200.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "200.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "200.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

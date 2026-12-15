@@ -1,0 +1,36 @@
+{
+  "id": "11-bank-already-paid",
+  "description": "Compensation already credited: below (claim the difference), equal (matched) and above (excess, no claim)",
+  "input": "evals/inputs/11-bank-already-paid.csv",
+  "kind": "normal",
+  "as_of": "2026-08-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "200.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "900.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "900.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from KOTAK$",
+        "value": "200.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

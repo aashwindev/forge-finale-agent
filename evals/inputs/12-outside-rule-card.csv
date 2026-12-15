@@ -1,0 +1,5 @@
+ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note
+O1,2026-09-01,HDFC,OUT,neft,75000,FAILED,2026-09-08,,,
+O2,2026-09-01,HDFC,IN,RTGS,900000,FAILED,2026-09-03,,,
+O3,2026-09-01,HDFC,IN,CHEQUE,12000,FAILED,2026-09-09,,,
+O4,2026-09-01,HDFC,IN,UPI_P2P,700,FAILED,2026-09-04,,,

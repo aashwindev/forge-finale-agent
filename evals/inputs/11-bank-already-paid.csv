@@ -1,0 +1,4 @@
+ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note
+P1,2026-08-01,KOTAK,IN,IMPS,6000,FAILED,2026-08-05,100,,
+P2,2026-08-01,KOTAK,IN,IMPS,6000,FAILED,2026-08-05,300,,
+P3,2026-08-01,KOTAK,IN,IMPS,6000,FAILED,2026-08-05,500,,

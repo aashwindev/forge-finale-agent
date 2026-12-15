@@ -1,0 +1,4 @@
+ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note
+S1,2026-07-01,SBI,OUT,ATM,10000,FAILED,,,,
+S2,2026-07-18,SBI,OUT,NACH_DEBIT_REVOKED,2500,FAILED,,,,
+S3,2026-07-17,SBI,OUT,ATM,3000,FAILED,,,,

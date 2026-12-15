@@ -1,0 +1,39 @@
+{
+  "id": "12-outside-rule-card",
+  "description": "NEFT, RTGS and CHEQUE are flagged outside the rule card and left out",
+  "input": "evals/inputs/12-outside-rule-card.csv",
+  "kind": "hard",
+  "as_of": "2026-09-30",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "200.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "200.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "200.00"
+      }
+    ],
+    "flags_include": [
+      "OUTSIDE_RULE_CARD"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

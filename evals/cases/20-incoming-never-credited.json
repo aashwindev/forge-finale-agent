@@ -1,0 +1,39 @@
+{
+  "id": "20-incoming-never-credited",
+  "description": "Incoming rows never credited are flagged, not claimed; an outgoing unsettled transfer is the payee's",
+  "input": "evals/inputs/20-incoming-never-credited.csv",
+  "kind": "hard",
+  "as_of": "2026-10-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "100.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "100.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "100.00"
+      }
+    ],
+    "flags_include": [
+      "INCOMING_NEVER_CREDITED"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

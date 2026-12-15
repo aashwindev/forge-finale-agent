@@ -1,0 +1,36 @@
+{
+  "id": "08-exactly-on-deadline",
+  "description": "Credited exactly on T+1 earns nothing; one day later earns Rs 100",
+  "input": "evals/inputs/08-exactly-on-deadline.csv",
+  "kind": "normal",
+  "as_of": "2026-06-30",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "100.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "100.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from ICICI$",
+        "value": "100.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

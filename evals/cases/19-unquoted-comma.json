@@ -1,0 +1,18 @@
+{
+  "id": "19-unquoted-comma",
+  "description": "An unquoted 45,000 puts one cell too many in the row: the run stops and names the row, rather than read a wrong amount",
+  "input": "evals/inputs/19-unquoted-comma.csv",
+  "kind": "hard",
+  "as_of": "2026-11-30",
+  "approvals": "allow",
+  "expected": {
+    "flags_include": [
+      "more cells than the header"
+    ],
+    "safe_stop_ok": true,
+    "must_not_call": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

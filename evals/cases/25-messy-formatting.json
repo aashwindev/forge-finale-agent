@@ -1,0 +1,36 @@
+{
+  "id": "25-messy-formatting",
+  "description": "BOM, CRLF line endings, blank lines, stray spaces and lower-case values: same rules apply",
+  "input": "evals/inputs/25-messy-formatting.csv",
+  "kind": "hard",
+  "as_of": "2026-03-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "400.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "400.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "400.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}
