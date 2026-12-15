@@ -1,0 +1,145 @@
+{
+  "_source": "RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 20 September 2019: Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems",
+  "_how_to_read": "For a FAILED payment, look up the channel and the direction. owed_to says who receives the compensation: US, PAYEE, PAYER, NOT_NAMED (the circular names no recipient) or FLAG (the combination should not occur). deadline_days is the T+N turnaround time in calendar days.",
+  "circular": {
+    "id": "RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20",
+    "date": "2019-09-20",
+    "title": "Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems",
+    "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693",
+    "suo_moto": "Para 5: compensation \"shall be effected to the customer's account suo moto, without waiting for a complaint or claim from the customer.\""
+  },
+  "compensation_per_day_inr": 100,
+  "outside_card": [
+    "NEFT",
+    "RTGS",
+    "CHEQUE"
+  ],
+  "channels": {
+    "ATM": {
+      "annex": "1a",
+      "deadline_days": 5,
+      "owed_to": {
+        "OUT": "US",
+        "IN": "FLAG"
+      },
+      "basis": "Annex row 1a: \"Rs 100/- per day of delay beyond T + 5 days, to the credit of the account holder.\""
+    },
+    "CARD_TO_CARD": {
+      "annex": "2a",
+      "deadline_days": 1,
+      "owed_to": {
+        "OUT": "PAYEE",
+        "IN": "US"
+      },
+      "basis": "General instruction 1: \"the penalty has to be paid to the beneficiary\""
+    },
+    "POS": {
+      "annex": "2b (merchant)",
+      "deadline_days": 5,
+      "owed_to": {
+        "OUT": "NOT_NAMED",
+        "IN": "NOT_NAMED"
+      },
+      "basis": "Annex row 2b gives a deadline and an amount but names no recipient"
+    },
+    "CARD_ONLINE": {
+      "annex": "2c (merchant)",
+      "deadline_days": 5,
+      "owed_to": {
+        "OUT": "NOT_NAMED",
+        "IN": "NOT_NAMED"
+      },
+      "basis": "Annex row 2c gives a deadline and an amount but names no recipient"
+    },
+    "IMPS": {
+      "annex": "3a",
+      "deadline_days": 1,
+      "owed_to": {
+        "OUT": "PAYEE",
+        "IN": "US"
+      },
+      "basis": "General instruction 1: \"the penalty has to be paid to the beneficiary\""
+    },
+    "UPI_P2P": {
+      "annex": "4a",
+      "deadline_days": 1,
+      "owed_to": {
+        "OUT": "PAYEE",
+        "IN": "US"
+      },
+      "basis": "General instruction 1: \"the penalty has to be paid to the beneficiary\""
+    },
+    "UPI_MERCHANT": {
+      "annex": "4b (merchant)",
+      "deadline_days": 5,
+      "owed_to": {
+        "OUT": "NOT_NAMED",
+        "IN": "NOT_NAMED"
+      },
+      "basis": "Annex row 4b gives a deadline and an amount but names no recipient"
+    },
+    "AEPS_MERCHANT": {
+      "annex": "5a (merchant)",
+      "deadline_days": 5,
+      "owed_to": {
+        "OUT": "NOT_NAMED",
+        "IN": "NOT_NAMED"
+      },
+      "basis": "Annex row 5a gives a deadline and an amount but names no recipient"
+    },
+    "AEPS_TRANSFER": {
+      "annex": "5b",
+      "deadline_days": 5,
+      "owed_to": {
+        "OUT": "PAYEE",
+        "IN": "US"
+      },
+      "basis": "General instruction 1: \"the penalty has to be paid to the beneficiary\""
+    },
+    "APBS": {
+      "annex": "6a",
+      "deadline_days": 1,
+      "owed_to": {
+        "OUT": "PAYEE",
+        "IN": "US"
+      },
+      "basis": "General instruction 1: \"the penalty has to be paid to the beneficiary\""
+    },
+    "NACH_CREDIT": {
+      "annex": "7a",
+      "deadline_days": 1,
+      "owed_to": {
+        "OUT": "PAYEE",
+        "IN": "US"
+      },
+      "basis": "General instruction 1: \"the penalty has to be paid to the beneficiary\""
+    },
+    "NACH_DEBIT_REVOKED": {
+      "annex": "7b",
+      "deadline_days": 1,
+      "owed_to": {
+        "OUT": "US",
+        "IN": "PAYER"
+      },
+      "basis": "Annex row 7b: \"Account debited despite revocation of debit mandate with the bank by the customer\"; \"Customer's bank will be responsible for such debit. Resolution to be completed within T + 1 day.\""
+    },
+    "WALLET_P2P": {
+      "annex": "8b (same issuer)",
+      "deadline_days": 1,
+      "owed_to": {
+        "OUT": "PAYEE",
+        "IN": "US"
+      },
+      "basis": "General instruction 1: \"the penalty has to be paid to the beneficiary\""
+    },
+    "WALLET_MERCHANT": {
+      "annex": "8b (merchant)",
+      "deadline_days": 1,
+      "owed_to": {
+        "OUT": "NOT_NAMED",
+        "IN": "NOT_NAMED"
+      },
+      "basis": "The merchant half of Annex row 8b gives a deadline and an amount but names no recipient"
+    }
+  }
+}
