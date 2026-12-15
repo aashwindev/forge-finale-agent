@@ -26,6 +26,7 @@ export const config = {
   trueforgePort: port,
   trueforgeUrl: env('TRUEFORGE_BASE_URL', `http://localhost:${port}`),
   mcpPort: Number(env('MCP_PORT', '8766')),
+  webPort: Number(env('WEB_PORT', '8800')),
   gateway: {
     baseUrl: env('TFY_BASE_URL'),
     apiKey: env('TFY_API_KEY'),
