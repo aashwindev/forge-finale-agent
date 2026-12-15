@@ -14,7 +14,22 @@ npm run doctor                  # terminal 2: every line should be a tick
 
 If the gateway is down, `npm run demo` shows the same flow on the tool code alone, with a scripted reviewer and no model. Say so when you use it: it proves the tools, not the agent.
 
-Prefer a browser to a terminal? `npm start` also serves the web app: open `http://localhost:8800/app`. Section 2 is then: pick `data/samples/normal.csv`, set the date to 30 Nov 2026, choose "The agent", press Run, and answer the four cards (Allow, Allow, Deny with a reason, Allow). The landing page at `http://localhost:8800` covers section 1, and `/rules` lets a judge change one payment's channel, direction or dates and see who is owed.
+## The browser version (recommended)
+
+`npm start` also serves the web app at `http://localhost:8800/app`. It covers sections 1 to 4 on one screen.
+
+| Step | What to show | What to say |
+| --- | --- | --- |
+| Pick `data/samples/normal.csv`, date 30 Nov 2026 | The findings board: Rs 2,500, three bars, "+Rs 100 a day" | This is the rule engine alone. No model has run and nothing is approved yet. |
+| Click `N06` (SBI) | The sum in words, the clause, the source row | Every rupee has a row. This is exactly what the model is allowed to see of it. |
+| Drag the slider under "What waiting costs" | The amount on a later day | The same engine, run on each later date. |
+| Point at "What it will not claim" | `N05`, owed to the payee | Claiming this is what gets a claim thrown out. |
+| Choose "The agent", press Run | TrueForge pauses at the first claim | Nothing is sent until a person answers. |
+| Open "Read the letter before you decide" | The grievance letter | Built by the same code that files it. Allow, Allow, Deny SBI with a reason, Allow the ledger. |
+| Scroll to "Try to break it", press all four | Four refusals, register unchanged | These are real calls to the filing tool, not a simulation. |
+| Open `/banks` | The league table and the heatmap | Who pays without being asked, and where the delays are. |
+
+`/rules` lets a judge change one payment's channel, direction or dates and see who is owed. The terminal version below shows the same agent without the browser.
 
 ## 1. The problem (30 seconds)
 
@@ -66,7 +81,7 @@ HDFC and ICICI are not sent to the reviewer again. Only SBI is, for what is due 
 ## 5. The evidence (30 seconds)
 
 ```bash
-npm test                        # 28 hand-worked cases through the tool code, and a second implementation of the rule against the engine
+npm test                        # 94 tests: 28 hand-worked cases through the tool code, and a second implementation of the rule against the engine
 npm run eval                    # the same 28 cases with the model in the loop, through TrueForge
 ```
 
