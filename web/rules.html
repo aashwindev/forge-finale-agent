@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rule card · Harjana</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d3b4f'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23e8a33d'%3EH%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<nav class="nav"><b>Harjana</b><a href="/">About</a><a href="/app">Run an audit</a><a class="on" href="/rules">Rule card</a><a href="/desk/">Claims desk</a></nav>
+<div class="wrap">
+<section class="sec" style="padding-bottom:20px">
+  <h2>Check one payment</h2>
+  <p class="lead">The same rule engine that audits a register, on a single failed payment. Change a field and see who is owed, and how much.</p>
+  <div class="grid g2">
+    <form class="card" id="check">
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:4px 14px">
+        <div><label for="channel">Channel</label><select id="channel"></select></div>
+        <div><label for="direction">Direction</label><select id="direction"><option value="IN">IN: money was meant to reach us</option><option value="OUT">OUT: money left our account</option></select></div>
+        <div><label for="date">Transaction date (T)</label><input type="date" id="date" value="2026-11-04"></div>
+        <div><label for="settled">Credited or reversed on (blank = not yet)</label><input type="date" id="settled" value="2026-11-09"></div>
+        <div><label for="paid">Compensation already paid (Rs)</label><input type="text" id="paid" inputmode="decimal" value="100"></div>
+        <div><label for="asof">As of</label><input type="date" id="asof" value="2026-11-30"></div>
+      </div>
+    </form>
+    <div class="card" id="answer" aria-live="polite"></div>
+  </div>
+</section>
+<section class="sec" style="padding-top:20px">
+  <h2>The rule card</h2>
+  <p class="lead" id="source"></p>
+  <div class="sample"><table><thead><tr><th>channel</th><th>Annex row</th><th>deadline</th><th>OUT row is owed to</th><th>IN row is owed to</th><th>what the circular says</th></tr></thead><tbody id="card"></tbody></table></div>
+  <p class="hint" id="outside" style="margin-top:10px"></p>
+</section>
+</div>
+<script type="module" src="/assets/rules.js"></script>
+</body>
+</html>

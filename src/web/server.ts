@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, config } from '../config.ts';
 import { listInputs, tableFrom, decodeText, MAX_ROWS } from '../data.ts';
+import { RULE_CARD, StopError, scan } from '../harjana/engine.ts';
 import { readRegister } from '../harjana/register.ts';
 import { buildDesk } from '../../scripts/desk.ts';
 import { forgeStatus, getRun, startRun, type Mode } from './runs.ts';
@@ -46,6 +47,29 @@ function ownRequest(req: IncomingMessage): boolean {
   return !origin || origin === `http://${req.headers.host}`;
 }
 
+/**
+ * One payment through the rule engine: the same code path as a full audit, on a register of one row.
+ * Nothing is read from disk and nothing is written; a value the engine would flag comes back as that flag.
+ */
+export function checkOne(b: any): object {
+  const cellOf = (v: unknown) => `"${String(v ?? '').replace(/[\r\n"]/g, ' ').slice(0, 60)}"`;
+  const row = [ 'CHECK-1', b.date, b.bank || 'BANK', b.direction, b.channel, b.amount || '1', 'FAILED', b.settled_date, b.compensation_paid ].map(cellOf).join(',');
+  try {
+    const s = scan(tableFrom('one payment', `ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid\n${row}\n`), b.as_of || null);
+    const paise = (p: number) => p / 100;
+    if (s.ours[0]) {
+      const o = s.ours[0];
+      return { outcome: 'OURS', as_of: s.as_of, annex: o.annex, basis: o.basis, deadline: o.deadline, deadline_days: o.deadline_days, settled: o.settled_date ?? null, days_late: o.days_late, earned: paise(o.earned), received: paise(o.received), due: paise(o.due), status: o.status };
+    }
+    if (s.not_ours[0]) return { outcome: 'NOT_OURS', as_of: s.as_of, owed_to: s.not_ours[0].owed_to, annex: s.not_ours[0].annex, basis: s.not_ours[0].basis };
+    const flag = s.flags.find(f => f.left_out);
+    return { outcome: 'FLAG', as_of: s.as_of, code: flag?.code ?? 'UNDECIDED', reason: flag?.reason ?? 'The row could not be decided.' };
+  } catch (e) {
+    if (e instanceof StopError) return { outcome: 'STOP', reason: e.message };
+    throw e;
+  }
+}
+
 export function createApp(): Server {
   return createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -54,6 +78,8 @@ export function createApp(): Server {
       if (req.method === 'GET') {
         if (path === '/') return page(res, 'landing.html');
         if (path === '/app') return page(res, 'app.html');
+        if (path === '/rules') return page(res, 'rules.html');
+        if (path === '/api/rules') return json(res, 200, { circular: RULE_CARD.circular, per_day_inr: RULE_CARD.compensation_per_day_inr, outside_card: RULE_CARD.outside_card, channels: RULE_CARD.channels });
         if (/^\/assets\/[a-z]+\.(css|js)$/.test(path)) return page(res, path.slice(1));
         if (path === '/api/status') return json(res, 200, { ...(await forgeStatus()), max_rows: MAX_ROWS });
         if (path === '/api/inputs') return json(res, 200, { files: listInputs().filter(f => /\.csv$/i.test(f.file)) });
@@ -92,6 +118,7 @@ export function createApp(): Server {
           writeFileSync(join(config.inputsDir, name), text);
           return json(res, 200, { file: `inputs/${name}` });
         }
+        if (path === '/api/check') return json(res, 200, checkOne(b));
         if (path === '/api/runs') {
           const mode: Mode = b.mode === 'agent' ? 'agent' : 'tools';
           if (mode === 'agent' && !(await forgeStatus()).model) return json(res, 409, { error: 'The agent is not available: TrueForge is not running or no model is configured. Run `npm start`, or use tools-only mode.' });
@@ -114,7 +141,7 @@ export function createApp(): Server {
 }
 
 if (import.meta.filename === process.argv[1]) {
-  const port = Number(process.env.WEB_PORT || 8800);
+  const port = config.webPort;
   // Loopback only: this app can file claims in the mock register, so it is not offered to the network.
   createApp().listen(port, '127.0.0.1', async () => {
     const s = await forgeStatus();

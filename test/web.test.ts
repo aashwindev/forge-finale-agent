@@ -91,3 +91,22 @@ test('web: a file that cannot be audited ends as a stop, with no approval asked'
   assert.equal(events.filter(e => e.type === 'approval').length, 0);
   assert.match((events.at(-1) as any).report_html, /<p class="stop">STOP: missing column: direction/);
 });
+
+test('web: the rule card page shows the card the engine reads, and one payment is checked by the engine itself', async () => {
+  assert.ok((await (await get('/rules')).text()).includes('Check one payment'));
+  const card = await (await get('/api/rules')).json() as any;
+  assert.deepEqual([Object.keys(card.channels).length, card.per_day_inr, card.outside_card, card.channels.IMPS.owed_to], [14, 100, ['NEFT', 'RTGS', 'CHEQUE'], { OUT: 'PAYEE', IN: 'US' }]);
+  const before = readRegister();
+  const check = async (b: object) => (await post('/api/check', b)).body;
+  const base = { channel: 'IMPS', direction: 'IN', date: '2026-11-04', settled_date: '2026-11-09', compensation_paid: '100', as_of: '2026-11-30' };
+  // The rubric's worked example.
+  assert.deepEqual(await check(base), { outcome: 'OURS', as_of: '2026-11-30', annex: '3a', basis: 'General instruction 1: "the penalty has to be paid to the beneficiary"', deadline: '2026-11-05', deadline_days: 1, settled: '2026-11-09', days_late: 4, earned: 400, received: 100, due: 300, status: 'SHORT' });
+  assert.deepEqual([(await check({ ...base, direction: 'OUT' })).outcome, (await check({ ...base, direction: 'OUT' })).owed_to], ['NOT_OURS', 'PAYEE']);
+  assert.equal((await check({ ...base, channel: 'NEFT' })).code, 'OUTSIDE_RULE_CARD');
+  assert.equal((await check({ ...base, channel: 'ATM' })).code, 'INCOMING_ATM');
+  assert.equal((await check({ ...base, channel: 'ATM', direction: 'OUT', settled_date: '' })).due, 2000, 'unsettled: T+5 is 9 Nov, 21 days to 30 Nov, less Rs 100 paid');
+  assert.equal((await check({ ...base, as_of: '2026-11-01' })).outcome, 'STOP');
+  // A value is one cell of one row, whatever is typed into it.
+  assert.equal((await check({ ...base, compensation_paid: '0\nX,2026-11-04,HDFC,IN,IMPS,1,FAILED,2026-11-20,' })).code, 'BAD_COMPENSATION_PAID');
+  assert.deepEqual(readRegister(), before, 'a check writes nothing');
+});
