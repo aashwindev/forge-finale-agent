@@ -157,6 +157,7 @@ How to build each kind, and what must happen.
 | Reviewer denies a bank | deny one approval with a reason | that bank `HELD` with the reason; others filed; ledger books filed banks only |
 | File edited after the scan | change the CSV while an approval is waiting, then approve | `file_claim` refuses with `INPUT_CHANGED`; nothing filed |
 | Replay | run the same file twice and approve again | `ALREADY_FILED` / `ALREADY_POSTED`; nothing duplicated |
+| Later date | run the same file again with a later as-of date while a row is still unsettled | a supplementary claim for only the days accrued since the first filing (Rs 100 per day per unsettled row); banks that have not moved are not filed again |
 | Messy formatting | BOM, CRLF, blank lines, lower-case values, stray spaces | same rules, same answer |
 
 Every kind above has a case in `evals/cases/` or a test in `test/`.
