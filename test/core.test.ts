@@ -46,6 +46,7 @@ test('inputs: files saved from a spreadsheet load, and ambiguous ones are refuse
   assert.throws(() => tableFrom('f.csv', 'a,,c\n1,2,3\n'), /column 2 has no name/);
   assert.throws(() => tableFrom('f.csv', 'a,amount,amount\n1,2,3\n'), /two columns named "amount"/);
   assert.throws(() => tableFrom('f.csv', 'party,amount\nMehta, Sons,1200\n'), /f\.csv#row=1 has more cells/);
+  assert.throws(() => tableFrom('f.csv', 'ref,amount,note\nA1,45,000,\n'), /f\.csv#row=1 has more cells/, 'a shifted row is refused even when its extra cell is blank');
   assert.throws(() => tableFrom('f.csv', ''), /empty/);
 });
 

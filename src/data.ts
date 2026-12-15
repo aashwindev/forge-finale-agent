@@ -108,7 +108,9 @@ export function tableFrom(file: string, text: string): Table {
     if (header.indexOf(h) !== col) throw new Error(`${file}: the header has two columns named "${h}".`);
   });
   rows.forEach((r, i) => {
-    if (r.slice(header.length).some(v => v.trim() !== '')) throw new Error(`${ref(file, i + 1)} has more cells than the header has columns (${header.length}). Check for an unquoted comma.`);
+    // Wider than the header row as written means the columns have shifted, even if the extra cell is blank
+    // (an unquoted 45,000 followed by an empty last column): every later cell would be read under the wrong name.
+    if (r.length > first.length || r.slice(header.length).some(v => v.trim() !== '')) throw new Error(`${ref(file, i + 1)} has more cells than the header has columns (${header.length}). Check for an unquoted comma.`);
   });
   return { file, header, rows };
 }
