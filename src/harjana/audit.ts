@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { formatPaise, loadTable, resolveInput } from '../data.ts';
+import { formatPaise, loadTable, resolveInput, type Table } from '../data.ts';
 import type { Figure, Flag, Report } from '../report.ts';
-import { scan, type Scan } from './engine.ts';
+import { StopError, scan, type Scan } from './engine.ts';
 
 // Glue between the rule engine and the tools: load a register, and turn a scan into the report
 // the agent submits. The report's figures each cite their rows, so submit_report can recompute them.
@@ -10,7 +10,11 @@ import { scan, type Scan } from './engine.ts';
 export const sha256 = (file: string) => createHash('sha256').update(readFileSync(resolveInput(file))).digest('hex');
 
 export function loadScan(file: string, asOf?: string | null): { scan: Scan; sha256: string } {
-  return { scan: scan(loadTable(file), asOf), sha256: sha256(file) };
+  let table: Table;
+  // A file the loader refuses (missing, not a CSV, a nameless column, a shifted row) is a stop like any other:
+  // the cause is named and nothing is audited.
+  try { table = loadTable(file); } catch (e) { throw new StopError((e as Error).message.replace(/\.$/, '')); }
+  return { scan: scan(table, asOf), sha256: sha256(file) };
 }
 
 /** The figures a complete report must carry: the four totals, and the amount due from each bank that owes something. */
