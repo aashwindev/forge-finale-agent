@@ -4,6 +4,9 @@ import { z } from 'zod';
 import { config } from '../config.ts';
 import { cell, formatPaise, listInputs, loadTable, ref, toPaise } from '../data.ts';
 import { checkReport, saveReport, type Report } from '../report.ts';
+import { StopError } from '../harjana/engine.ts';
+import { scanText } from '../harjana/render.ts';
+import { draftReport, loadScan } from '../harjana/audit.ts';
 
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,
@@ -81,16 +84,37 @@ export const tools: ToolSpec[] = [
     },
   },
   {
+    name: 'scan_failed_payments',
+    description: 'Audit a payment register for compensation banks owe on failed payments (RBI turnaround-time circular). A rule engine decides every row from the rule card: owed to us (with deadline, days late, earned, received, due), owed to someone else (listed, no amount), not a failed payment, or flagged. Returns every decision with its source row, and the report to pass to submit_report. This is the only source of figures: never compute or change one yourself. Changes nothing.',
+    inputSchema: {
+      file: z.string().describe('Path from list_inputs, e.g. "inputs/register.csv"'),
+      as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('The as-of date the user typed, as YYYY-MM-DD. Omit it when the user typed no date: the latest date in the file is used.'),
+    },
+    annotations: READ,
+    handler: async ({ file, as_of }) => {
+      try {
+        const { scan: s } = loadScan(file, as_of);
+        return `${scanText(s)}\n\n---\n\n## Report to pass to submit_report (written by code; copy it exactly)\n\n${JSON.stringify(draftReport(s, as_of))}`;
+      } catch (e) {
+        // A stop is a final answer about the input, not a tool failure: it is returned as text to relay word for word.
+        if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nReport to pass to submit_report: ${JSON.stringify({ title: 'Audit stopped', summary: `The file could not be audited: ${e.message}.`, figures: [], flags: [{ severity: 'blocker', message: `STOP: ${e.message}`, sources: [] }] })}`;
+        throw e;
+      }
+    },
+  },
+  {
     name: 'submit_report',
     description: 'Submit the final result. Every figure is checked against the inputs in code: op "value" must equal the cited cell, "sum" the sum of the column over the cited rows, "count" the number of cited rows. Rejected figures come back with the reason; fix them and submit again.',
     inputSchema: {
       title: z.string(),
       summary: z.string().describe('Two or three plain sentences for the person who will approve this'),
+      as_of: z.string().optional().describe('The as-of date the user typed (YYYY-MM-DD), exactly as passed to scan_failed_payments. Omit if none was typed.'),
       figures: z.array(z.object({
         label: z.string(),
         value: z.string(),
-        op: z.enum(['value', 'sum', 'count']),
+        op: z.enum(['value', 'sum', 'count', 'rule']),
         column: z.string().optional(),
+        metric: z.enum(['earned', 'received', 'due', 'principal_stuck']).optional().describe('For op "rule": the rule engine amount this figure is'),
         sources: sourcesSchema,
       })),
       flags: z.array(z.object({

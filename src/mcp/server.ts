@@ -21,7 +21,9 @@ export async function startMcpServer(port: number, token: string, log: (s: strin
       mcp.registerTool(t.name, { description: t.description, inputSchema: t.inputSchema, annotations: t.annotations }, async (args: any) => {
         log(`[tool] ${t.name} ${JSON.stringify(args).slice(0, 160)}`);
         try {
-          return { content: [{ type: 'text' as const, text: JSON.stringify(await t.handler(args), null, 1) }] };
+          const out = await t.handler(args);
+          // Text written for the model to relay is passed as it is; structured results as JSON.
+          return { content: [{ type: 'text' as const, text: typeof out === 'string' ? out : JSON.stringify(out, null, 1) }] };
         } catch (e) {
           return { content: [{ type: 'text' as const, text: `Error: ${(e as Error).message}` }], isError: true };
         }
