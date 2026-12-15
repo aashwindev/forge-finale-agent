@@ -24,6 +24,6 @@ test('scan_failed_payments: the normal sample gives the hand-worked answer, and 
 
 test('scan_failed_payments: a file that cannot be audited is a STOP with the cause, not a guess', async () => {
   const text: string = await call('scan_failed_payments', { file: NORMAL, as_of: '2026-11-01' });
-  assert.match(text, /^STOP: as_of 2026-11-01 is before 2026-11-22 \(row 8, date\)\. Nothing was scanned, filed or booked\./);
+  assert.match(text, /^STOP: as_of 2026-11-01 is before 2026-11-30 \(row 8, date\)\. Nothing was scanned, filed or booked\./);
   assert.deepEqual(draftOf(text).flags.map((f: any) => f.severity), ['blocker']);
 });
