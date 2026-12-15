@@ -161,3 +161,28 @@ test('web: every cheating call the screen can send is refused by file_claim and 
   assert.equal((await post('/api/probe', { file, as_of: '2026-11-30', kind: 'nope' })).status, 400);
   assert.equal((await post('/api/probe', { file, as_of: '2026-11-30', kind: 'inflate' }, { 'content-type': 'text/plain' })).status, 403);
 });
+
+test('web: the cost-of-waiting curve is the engine run on each later day', async () => {
+  const file = 'data/samples/normal.csv';
+  const c = await (await get(`/api/curve?file=${file}&as_of=2026-11-30`)).json() as any;
+  assert.equal(c.points.length, 61);
+  assert.equal(c.grows, true);
+  // One payment (N06, SBI) is unsettled: Rs 100 more each day, and only SBI's band grows.
+  assert.deepEqual(c.points.slice(0, 3).map((p: any) => [p.date, p.due]), [['2026-11-30', 250000], ['2026-12-01', 260000], ['2026-12-02', 270000]]);
+  assert.deepEqual(c.points[60], { date: '2027-01-29', due: 850000, banks: { HDFC: 30000, ICICI: 50000, SBI: 770000 } });
+  assert.deepEqual(c.banks, ['SBI', 'ICICI', 'HDFC']);
+  for (const p of c.points) assert.equal(p.due, Object.values(p.banks as Record<string, number>).reduce((a, b) => a + b, 0), p.date);
+  // Each point agrees with a full scan as of that date.
+  assert.equal((await (await get(`/api/insight?file=${file}&as_of=2026-12-20`)).json() as any).totals.due, c.points[20].due);
+});
+
+test('web: the bank scorecard counts every register that can be audited and names the ones that cannot', async () => {
+  const r = await get('/banks');
+  assert.ok((await r.text()).includes('How your banks behave'));
+  const d = await (await get('/api/banks')).json() as any;
+  assert.ok(d.registers.some((x: any) => x.file === 'data/samples/normal.csv'));
+  assert.ok(d.skipped.some((x: any) => x.file === 'data/samples/example_transactions.csv' && /missing column/.test(x.reason)));
+  assert.equal(d.totals.due, d.banks.reduce((a: number, b: any) => a + b.due, 0));
+  assert.equal(d.totals.paid + d.totals.due, d.totals.earned);
+  for (const b of d.banks) { assert.ok(b.paid_share === null || (b.paid_share >= 0 && b.paid_share <= 100), b.bank); assert.match(b.avg_days_late ?? '0.0', /^\d+\.\d$/); }
+});

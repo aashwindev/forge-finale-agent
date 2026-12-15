@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bank scorecard · Harjana</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d3b4f'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23e8a33d'%3EH%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<nav class="nav"><b>Harjana</b><a href="/">About</a><a href="/app">Run an audit</a><a href="/rules">Rule card</a><a class="on" href="/banks">Bank scorecard</a><a href="/desk/">Claims desk</a></nav>
+<div class="wrap">
+<section class="sec" style="padding-bottom:10px">
+  <h2>How your banks behave</h2>
+  <p class="lead">The circular tells a bank to pay compensation on its own, without waiting for a claim. This page measures whether yours do, across every register in <code>inputs/</code> and <code>data/samples/</code>.</p>
+  <div id="tiles" class="sc-tiles"></div>
+</section>
+<section class="sec" style="padding-top:10px">
+  <div class="bd-card"><h3>League table</h3><p class="sub">Only payments the circular says are yours are counted. Most owed first.</p><div class="scroll"><table class="sc" id="league"></table></div></div>
+  <div class="bd-card"><h3>Where the delays are</h3><p class="sub">Average days past the deadline, for each bank and channel with a late payment. A darker cell is a longer delay; the small number is how many payments it is based on.</p><div class="scroll" id="heat"></div></div>
+  <div class="bd-card"><h3>Registers counted</h3><p class="sub">Each register is read as of the latest date in it. Open one to audit it.</p><div id="regs"></div></div>
+  <p class="bd-foot" id="foot"></p>
+</section>
+</div>
+<script src="/assets/banks.js"></script>
+</body>
+</html>

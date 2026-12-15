@@ -7,7 +7,7 @@ import { RULE_CARD, StopError, scan } from '../harjana/engine.ts';
 import { readRegister } from '../harjana/register.ts';
 import { buildDesk } from '../../scripts/desk.ts';
 import { forgeStatus, getRun, startRun, type Mode } from './runs.ts';
-import { evidence, insight, letterPreview, probe } from './insight.ts';
+import { banksView, curve, evidence, insight, letterPreview, probe } from './insight.ts';
 
 // `npm run web`: the landing page and the reviewer app, on loopback only.
 //
@@ -80,12 +80,15 @@ export function createApp(): Server {
         if (path === '/') return page(res, 'landing.html');
         if (path === '/app') return page(res, 'app.html');
         if (path === '/rules') return page(res, 'rules.html');
+        if (path === '/banks') return page(res, 'banks.html');
         if (path === '/api/rules') return json(res, 200, { circular: RULE_CARD.circular, per_day_inr: RULE_CARD.compensation_per_day_inr, outside_card: RULE_CARD.outside_card, channels: RULE_CARD.channels });
         if (/^\/assets\/[a-z]+\.(css|js)$/.test(path)) return page(res, path.slice(1));
         if (path === '/api/status') return json(res, 200, { ...(await forgeStatus()), max_rows: MAX_ROWS });
         if (path === '/api/inputs') return json(res, 200, { files: listInputs().filter(f => /\.csv$/i.test(f.file)) });
         // Read-only views of the rule engine's findings. A file outside inputs/ is refused by the loader.
         if (path === '/api/insight') return json(res, 200, insight(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') || null));
+        if (path === '/api/curve') return json(res, 200, curve(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') || null));
+        if (path === '/api/banks') return json(res, 200, banksView());
         if (path === '/api/evidence') return json(res, 200, evidence(url.searchParams.get('file') ?? '', Number(url.searchParams.get('row'))));
         if (path === '/api/letter') return json(res, 200, letterPreview(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') ?? '', url.searchParams.get('bank') ?? ''));
         if (path === '/api/register') {

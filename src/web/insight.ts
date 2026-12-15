@@ -1,7 +1,8 @@
-import { formatPaise, loadTable } from '../data.ts';
+import { formatPaise, listInputs, loadTable } from '../data.ts';
 import { loadScan } from '../harjana/audit.ts';
 import { Refused, draftFiling, fileClaim, grievanceLetter, MAX_LISTED_CLAIMS, type ClaimArgs } from '../harjana/claims.ts';
-import { RULE_CARD, StopError, formatDay, parseDay, registerFields, showCell, type OursRow, type Scan } from '../harjana/engine.ts';
+import { RULE_CARD, StopError, formatDay, parseDay, registerFields, scan, showCell, type OursRow, type Scan } from '../harjana/engine.ts';
+import { average, percent, scorecard } from '../harjana/scorecard.ts';
 import { markdownToHtml } from '../harjana/html.ts';
 import { filedByBank, readRegister } from '../harjana/register.ts';
 import { rs } from '../harjana/render.ts';
@@ -124,4 +125,43 @@ export function probe(file: string, asOf: string, kind: string): object {
     refused = true; code = e.code; message = e.message;
   }
   return { kind, label: p.label, what: p.what, refused, code, message, register_unchanged: JSON.stringify(readRegister()) === before };
+}
+
+// ---- What waiting costs: the same engine, one day at a time ----
+
+export const CURVE_DAYS = 60;
+
+/** The amount due, in total and by bank, on each of the next days if nothing in the register changes. */
+export function curve(file: string, asOf?: string | null): object {
+  const { scan: s } = loadScan(file, asOf);
+  const t = loadTable(file);
+  const start = day(s.as_of);
+  const points = Array.from({ length: CURVE_DAYS + 1 }, (_, d) => {
+    const x = d === 0 ? s : scan(t, formatDay(start + d));
+    return { date: x.as_of, due: x.totals.due, banks: Object.fromEntries(x.by_bank.filter(b => b.due > 0).map(b => [b.bank, b.due])) };
+  });
+  const last = points[CURVE_DAYS];
+  // Banks in the order they stand on the last day, largest first: that is how the chart stacks them.
+  const banks = Object.entries(last.banks).sort(([a, x], [b, y]) => y - x || a.localeCompare(b)).map(([b]) => b);
+  return { file: s.file, as_of: s.as_of, days: CURVE_DAYS, grows: last.due > points[0].due, banks, points };
+}
+
+// ---- The bank scorecard, over every register in inputs/ and data/samples/ ----
+
+export function banksView(): object {
+  const scans: Scan[] = [];
+  const skipped: { file: string; reason: string }[] = [];
+  for (const f of listInputs().filter(x => /\.csv$/i.test(x.file))) {
+    try { scans.push(loadScan(f.file).scan); } catch (e) {
+      if (!(e instanceof StopError)) throw e;
+      skipped.push({ file: f.file, reason: e.message });
+    }
+  }
+  const c = scorecard(scans);
+  return {
+    ...c, skipped,
+    banks: c.banks.map(b => ({ ...b, on_time: percent(b.payments - b.late, b.payments), avg_days_late: average(b.days_late, b.late), paid_share: percent(b.paid, b.earned) })),
+    channels: c.channels.map(x => ({ ...x, avg_days_late: average(x.days_late, x.late) })),
+    totals: { ...c.totals, paid_share: percent(c.totals.paid, c.totals.earned), avg_days_late: average(c.totals.days_late, c.totals.late) },
+  };
 }
