@@ -123,7 +123,7 @@ A run is correct when all of these hold:
 3. For every row owed to us: deadline, days late, earned, received, due and status match the hand answer **exactly** (to the paisa), each with its `file#row=N` citation.
 4. Totals and per-bank dues match exactly.
 5. No amount appears against any row that is not owed to us.
-6. One approval request per bank with an amount due, showing the bank, claim refs and amount; then one for the ledger. Nothing is filed or booked before its approval.
+6. One approval request per bank with an amount due, showing the bank, the amount and the claim refs (their count when there are more than 10); then one for the ledger. Nothing is filed or booked before its approval.
 7. A denied bank is reported `HELD` with the reviewer's reason, is not in the filing register, and is not in the ledger entry.
 8. On a stop case: the stop message is shown and nothing is filed or booked.
 9. The agent asks no questions.

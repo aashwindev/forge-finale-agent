@@ -24,7 +24,7 @@ table{border-collapse:collapse;width:100%;font-size:9pt;margin:3px 0}td,th{borde
 <h2>What the agent does</h2>
 <div class="flow"><div><b>1 Scan</b>rule engine decides every row; each figure cites <code>file#row</code> and the Annex clause</div><div class="gate"><b>2 File</b>one claim per bank. TrueForge pauses for approval</div><div class="gate"><b>3 Book</b>receivable for filed banks. Approval again</div><div><b>4 Report</b>re-checked against file and register</div></div>
 <h2>Trust and safety</h2>
-<ul><li><b>Code computes, the model relays.</b> No figure is produced by the model.</li>
+<ul><li><b>Code computes, the model relays.</b> No tool has a field where the model could put a figure.</li>
 <li><b>Approval binds the figures.</b> Action tools re-hash the file and re-run the engine; a changed file, amount or claim id is refused.</li>
 <li><b>Denial is a first-class outcome.</b> The bank is reported HELD with the reviewer's reason; the ledger books filed banks only.</li>
 <li><b>Hidden instructions do nothing.</b> Free-text notes never reach the model; other odd cells are flagged.</li>
@@ -34,13 +34,13 @@ table{border-collapse:collapse;width:100%;font-size:9pt;margin:3px 0}td,th{borde
 <h2>Built on TrueForge</h2>
 <table><tr><th style="width:27%">Feature</th><th>How Harjana uses it</th></tr>
 <tr><td>Saved agent + doctor</td><td>The agent spec and its instructions are files in the repo; <code>npm run doctor</code> checks models, tools and approval gates before a run</td></tr>
-<tr><td>MCP server, 7 tools</td><td>Loopback, per-launch bearer token. 5 read and check tools; <code>file_claim</code> and <code>post_ledger_entry</code> act and are gated</td></tr>
+<tr><td>MCP server</td><td>Loopback, per-launch bearer token. The agent is given 5 tools, all preloaded; <code>file_claim</code> and <code>post_ledger_entry</code> act and are gated</td></tr>
 <tr><td>Tool approval</td><td><code>require_approval_for_tools</code> names both action tools: every claim sent and every record changed waits for a human; a test fails if an action tool is not gated</td></tr>
 <tr><td>Allow-list, fixed model, temperature 0, serial tool calls</td><td>Only named tools are reachable; runs are repeatable; approvals arrive one at a time</td></tr>
 <tr><td>Sessions through the SDK</td><td>The eval drives real sessions and answers approval pauses; a failed model retries, then the same session switches to the fallback model</td></tr></table>
 <div class="cols"><div>
 <h2>Evidence</h2>
-<ul><li><b>26 of 26</b> hand-worked cases correct through the tool code, no model needed: <code>npm test</code></li><li><b>63</b> automated tests, including tampering, payee ids, replay, denial, changed file, hidden instructions</li><li>Live score with the model in the loop: <code>npm run eval</code></li><li>Rubric lets a judge build a new case and work the answer by hand in minutes</li></ul>
+<ul><li><b>28 of 28</b> hand-worked cases correct through the tool code, no model needed: <code>npm test</code></li><li><b>71</b> automated tests, including tampering, payee ids, replay, denial, changed file, hidden instructions</li><li>Live score with the model in the loop: <code>npm run eval</code></li><li>Rubric lets a judge build a new case and work the answer by hand in minutes</li></ul>
 </div><div>
 <h2>Limits, stated plainly</h2>
 <ul><li>Covers the channels in the circular's Annex; NEFT, RTGS and cheques are flagged, not handled</li><li>Calendar days; no bank-holiday calendar</li><li>Grievance desk and ledger are mocks; data is synthetic</li><li>Not legal or accounting advice</li></ul>

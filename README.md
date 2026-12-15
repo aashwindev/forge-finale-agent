@@ -52,16 +52,16 @@ User ── TrueForge UI or `npm run agent` ──► TrueForge (local) ── r
                                                 │
                                                 ▼ MCP (Streamable HTTP, loopback, per-launch bearer token)
                                          finance-tools MCP server (src/mcp)
-                                           list_inputs · read_table · sum_column      read-only
-                                           scan_failed_payments                       rule engine, read-only
-                                           submit_report                              checked in code
+                                           list_inputs · scan_failed_payments         read-only; the scan is the rule engine
                                            file_claim · post_ledger_entry             approval-gated, mock outbox
+                                           submit_report                              builds and checks the report in code
+                                           (read_table · sum_column stay on the server for people; the agent is not given them)
 ```
 
 1. **The loop runs in TrueForge.** This repo creates sessions and turns through `@truefoundry/trueforge-sdk` and never calls a model provider (a unit test enforces it). Every model call goes through TrueForge to the TrueFoundry gateway.
-2. **Code computes, the model relays.** `scan_failed_payments` runs the rule engine ([`src/harjana/engine.ts`](src/harjana/engine.ts)) over the register. For each failed payment it looks up the channel and direction in the rule card ([`data/rule-card.json`](data/rule-card.json)) to decide who is owed: us, the payee, the payer, or nobody the circular names. For rows owed to us it computes deadline, days late, earned, received and due, in integer paise. Every figure carries its `file#row=N` source and the Annex clause.
-3. **Numbers must trace.** `submit_report` recomputes every figure from its cited rows before accepting it, checks that nothing the engine found is missing, and checks every FILED or HELD status against the filing register. A report that fails comes back with the reason. The final report text is then written by code.
-4. **People approve actions, and an approval means what the reviewer saw.** `file_claim` and `post_ledger_entry` are in the agent's `require_approval_for_tools`, so TrueForge pauses the turn until someone clicks Allow or Deny. When an approved call runs, the tool hashes the file and runs the engine again: a changed file, amount, as-of date or claim id, or a claim that belongs to the payee, is refused. A denied bank is reported HELD with the reviewer's reason and is never booked. A repeat files nothing twice. Both tools write only to `outbox/`. No real money or messages move.
+2. **Code computes, the model relays.** `scan_failed_payments` runs the rule engine ([`src/harjana/engine.ts`](src/harjana/engine.ts)) over the register. For each failed payment it looks up the channel and direction in the rule card ([`data/rule-card.json`](data/rule-card.json)) to decide who is owed: us, the payee, the payer, or nobody the circular names. For rows owed to us it computes deadline, days late, earned, received and due, in integer paise. Every figure carries its `file#row=N` source and the Annex clause. The model is shown a short summary (the as-of date, totals, what each bank owes) and the exact calls to make next; it is the same size for 8 rows or 2,000.
+3. **Numbers must trace, and the model has no field to put a number in.** `submit_report` takes only what happened to each bank's claim (FILED, or HELD with the reviewer's reason) and checks it against the filing register. It then builds the report from the rule engine, recomputes every figure from the rows it cites, saves it under `out/audits/`, and returns the final text, written by code. A long register is shown 30 rows per table in the message; the saved report has every row.
+4. **People approve actions, and an approval means what the reviewer saw.** `file_claim` and `post_ledger_entry` are in the agent's `require_approval_for_tools`, so TrueForge pauses the turn until someone clicks Allow or Deny. When an approved call runs, the tool hashes the file and runs the engine again: a changed file, amount, as-of date, claim count or claim id, or a claim that belongs to the payee, is refused. A denied bank is reported HELD with the reviewer's reason and is never booked. A repeat files nothing twice. Both tools write only to `outbox/`. No real money or messages move.
 5. **Unclear input is flagged or stops; it is never guessed.** A row the rule card cannot decide (unknown channel, impossible date, duplicate reference) is flagged and left out. A file that cannot be audited stops the run with the cause named. Free-text notes never reach the model, so an instruction hidden in one does nothing. The agent asks no questions.
 6. **Model failure is survivable.** The run retries once, then switches the same TrueForge session to the fallback model, so history carries over.
 
@@ -77,9 +77,9 @@ npm test                        # offline: unit tests, and every case through th
 npm run check                   # submission rules: README commands, cases, rubric, samples, no secrets
 ```
 
-26 cases (6 normal, 20 hard). A case is a JSON file in `evals/cases/` naming an input, an optional as-of date, how to answer approvals, and the expected figures, flags and approvals. Expected answers were worked by hand from the rubric. The judges' rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md).
+28 cases (6 normal, 22 hard). A case is a JSON file in `evals/cases/` naming an input, an optional as-of date, how to answer approvals (for all, per tool, or per bank), and the expected figures, flags, approvals and final-message text. A run also fails if its final message does not carry the checked report. Expected answers were worked by hand from the rubric. The judges' rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md).
 
-**Results.** Offline (`npm test`): 26 of 26 cases correct through the tool code, with a scripted caller in place of the model. Live (`npm run eval`, model in the loop through TrueForge): not yet run on this branch; the score line goes here once it has been.
+**Results.** Offline (`npm test`): 28 of 28 cases correct through the tool code, with a scripted caller in place of the model. The same 28 pass through a running TrueForge (`npm start`, `npm run eval`) with a scripted stand-in in place of the model, which exercises the saved agent, the MCP server, the approval pauses and the scoring, but says nothing about how a real model behaves. Live with a real model: not yet run on this branch; the score line goes here once it has been.
 
 ## Models
 
