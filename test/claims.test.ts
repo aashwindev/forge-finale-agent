@@ -71,3 +71,23 @@ test('replay: approving the same claim twice files it once', () => {
   assert.equal(Object.keys(readRegister().filings).length, 1);
   assert.equal(readFileSync(join(config.outboxDir, 'messages.jsonl'), 'utf8').trim().split('\n').length, 1);
 });
+
+test('ledger: only filed claims can be booked, at the filed amounts, once', async () => {
+  const { postLedgerEntry } = await import('../src/harjana/ledger.ts');
+  const all = calls();
+  const base = { file: FILE, file_sha256: all[0].file_sha256 };
+  const entries = (banks: string[]) => all.filter(c => banks.includes(c.bank)).map(c => ({ bank: c.bank, amount: c.amount }));
+  const code = (fn: () => unknown, c: string) => assert.throws(fn, (e: Error) => e instanceof Refused && e.code === c, c);
+  code(() => postLedgerEntry({ ...base, entries: entries(['HDFC']), total: '300.00' }), 'NOTHING_FILED');
+  // The reviewer allows HDFC and ICICI and denies SBI: SBI's file_claim never runs.
+  fileClaim(forBank('HDFC'));
+  fileClaim(forBank('ICICI'));
+  code(() => postLedgerEntry({ ...base, entries: entries(['HDFC', 'ICICI', 'SBI']), total: '2500.00' }), 'LEDGER_MISMATCH');
+  code(() => postLedgerEntry({ ...base, entries: [{ bank: 'HDFC', amount: '300.00' }, { bank: 'ICICI', amount: '5000.00' }], total: '5300.00' }), 'LEDGER_MISMATCH');
+  code(() => postLedgerEntry({ ...base, entries: entries(['HDFC', 'ICICI']), total: '900.00' }), 'LEDGER_MISMATCH');
+  assert.equal(readRegister().journals.length, 0);
+  const posted = postLedgerEntry({ ...base, entries: entries(['HDFC', 'ICICI']), total: '800.00' });
+  assert.deepEqual([posted.status, posted.journal!.total, posted.journal!.lines.map(l => l.ref)], ['POSTED', 80000, ['N02', 'N03', 'N04']]);
+  assert.equal(postLedgerEntry({ ...base, entries: entries(['HDFC', 'ICICI']), total: '800.00' }).status, 'ALREADY_POSTED');
+  assert.equal(readRegister().journals.length, 1);
+});

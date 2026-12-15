@@ -1,18 +1,16 @@
-import { appendFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { z } from 'zod';
-import { config } from '../config.ts';
 import { cell, formatPaise, listInputs, loadTable, ref, toPaise } from '../data.ts';
 import { checkReport, saveReport, type Report } from '../report.ts';
 import { StopError } from '../harjana/engine.ts';
 import { scanText } from '../harjana/render.ts';
 import { draftReport, loadScan } from '../harjana/audit.ts';
 import { claimCalls, fileClaim } from '../harjana/claims.ts';
+import { postLedgerEntry } from '../harjana/ledger.ts';
 
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,
 // so TrueForge pauses for a human before the handler below ever runs.
-// Actions go to a mock outbox (outbox/*.jsonl): no real money or messages move.
+// Actions go to a mock outbox (outbox/): no real money or messages move.
 
 export interface ToolSpec {
   name: string;
@@ -23,15 +21,7 @@ export interface ToolSpec {
 }
 
 const READ = { readOnlyHint: true, openWorldHint: false };
-const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 const sourcesSchema = z.array(z.string()).describe('Source references, e.g. ["data/samples/a.csv#row=3"]');
-
-function outbox(kind: string, record: object): string {
-  mkdirSync(config.outboxDir, { recursive: true });
-  const id = `${kind}-${Date.now().toString(36)}`;
-  appendFileSync(join(config.outboxDir, `${kind}.jsonl`), JSON.stringify({ id, at: new Date().toISOString(), ...record }) + '\n');
-  return id;
-}
 
 export const tools: ToolSpec[] = [
   {
@@ -151,19 +141,15 @@ export const tools: ToolSpec[] = [
   },
   {
     name: 'post_ledger_entry',
-    description: 'Post an entry to the books (mock: written to outbox/ledger.jsonl). Requires human approval.',
+    description: 'Book "Dr Compensation receivable / Cr Bank compensation income" for filed claims (mock: written under outbox/ledger/). Changes records, so it requires human approval. Call it once, after the last file_claim, with one entry per FILED bank as each file_claim result printed it. Entries are checked against the filing register: a bank that was not filed, or a different amount, is refused. A repeat returns ALREADY_POSTED.',
     inputSchema: {
-      account: z.string(),
-      amount: z.string().describe('Amount, e.g. "1250.00"; negative for a credit'),
-      memo: z.string(),
-      reason: z.string(),
-      sources: sourcesSchema,
+      total: z.string().describe('Sum of the entries, e.g. "800.00"'),
+      entries: z.array(z.object({ bank: z.string().max(40), amount: z.string() })).min(1).describe('One entry per FILED bank'),
+      file: z.string().describe('The register, exactly as scanned'),
+      file_sha256: z.string().length(64).describe('The file hash from the scan'),
     },
-    annotations: WRITE,
-    handler: async (args) => {
-      if (toPaise(args.amount) === null) throw new Error(`amount "${args.amount}" is not an amount`);
-      return { posted: true, id: outbox('ledger', args), note: 'mock ledger, no real books changed' };
-    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    handler: async (args) => postLedgerEntry(args).text,
   },
 ];
 
