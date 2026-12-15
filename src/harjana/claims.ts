@@ -44,6 +44,26 @@ export function claimCalls(s: Scan, sha: string, reg: Register = readRegister())
   }));
 }
 
+/**
+ * The filing a claim for this bank would record, and the rows it covers. A later as-of date claims only what has
+ * accrued since the earlier filings, row by row. file_claim records it; the reviewer screen shows its letter first.
+ */
+export function draftFiling(s: Scan, sha: string, bank: string, reg: Register, id: string): { filing: Filing; claims: OursRow[] } {
+  const row = s.by_bank.find(b => b.bank === bank);
+  if (!row) throw new Refused('NOTHING_DUE', `No shortfall is owed to us at ${bank}.`);
+  const before = filedByBank(reg, s.file, sha).get(bank);
+  const claimed = before?.amount ?? 0;
+  const earlier = new Map<string, number>();
+  for (const f of before?.filings ?? []) for (const c of f.claims) earlier.set(c.ref, (earlier.get(c.ref) ?? 0) + c.due);
+  const claims = s.ours.filter(c => c.bank === bank && c.due > (earlier.get(c.ref) ?? 0));
+  const filing: Filing = {
+    id, file: s.file, file_sha256: sha, as_of: s.as_of, bank, amount: row.due - claimed,
+    claims: claims.map(c => ({ ref: c.ref, row: c.row, due: c.due - (earlier.get(c.ref) ?? 0) })), recorded_at: new Date().toISOString(),
+    ...(before ? { supplements: before.ids } : {}),
+  };
+  return { filing, claims };
+}
+
 export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; filing: Filing; text: string } {
   if (!a.as_of) throw new Refused('AS_OF_REQUIRED', 'file_claim binds the as-of date: pass the date on line 1 of the scan.');
   const { scan: s, sha256: sha } = loadScan(a.file, a.as_of);
@@ -80,16 +100,8 @@ export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; fi
   }
   if (a.already_filed !== undefined && toPaise(a.already_filed) !== claimed) throw new Refused('ALREADY_FILED_MISMATCH', `The register shows ${formatPaise(claimed)} already filed for ${bank}, not ${a.already_filed}. Scan again.`);
 
-  // A later as-of date claims only what has accrued since the earlier filings, row by row.
-  const earlier = new Map<string, number>();
-  for (const f of before?.filings ?? []) for (const c of f.claims) earlier.set(c.ref, (earlier.get(c.ref) ?? 0) + c.due);
-  const claims = s.ours.filter(c => c.bank === bank && c.due > (earlier.get(c.ref) ?? 0));
   reg.seq.filing += 1;
-  const filing: Filing = {
-    id: `HRJ-F-${String(reg.seq.filing).padStart(4, '0')}`, file: s.file, file_sha256: sha, as_of: s.as_of, bank, amount: row.due - claimed,
-    claims: claims.map(c => ({ ref: c.ref, row: c.row, due: c.due - (earlier.get(c.ref) ?? 0) })), recorded_at: new Date().toISOString(),
-    ...(before ? { supplements: before.ids } : {}),
-  };
+  const { filing, claims } = draftFiling(s, sha, bank, reg, `HRJ-F-${String(reg.seq.filing).padStart(4, '0')}`);
   const dir = join(config.outboxDir, 'claims', filing.id);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'grievance_letter.md'), grievanceLetter(bank, claims, filing));

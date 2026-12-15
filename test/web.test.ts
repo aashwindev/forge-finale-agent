@@ -110,3 +110,54 @@ test('web: the rule card page shows the card the engine reads, and one payment i
   assert.equal((await check({ ...base, compensation_paid: '0\nX,2026-11-04,HDFC,IN,IMPS,1,FAILED,2026-11-20,' })).code, 'BAD_COMPENSATION_PAID');
   assert.deepEqual(readRegister(), before, 'a check writes nothing');
 });
+
+test('web: the findings board is the engine\'s scan as data, with the evidence and the letter behind it', async () => {
+  const file = 'data/samples/normal.csv';
+  const d = await (await get(`/api/insight?file=${file}&as_of=2026-11-30`)).json() as any;
+  assert.deepEqual(d.totals, { earned: 260000, received: 10000, due: 250000, principal_stuck: 5000000 });
+  assert.deepEqual(d.banks.map((b: any) => [b.bank, b.due]), [['HDFC', 30000], ['ICICI', 50000], ['SBI', 170000]]);
+  assert.deepEqual(d.counts, { ours: 5, not_ours: 2, flagged: 0, not_failed: 1, open: 1 });
+  // One payment is still unsettled, so the amount due grows by one day's compensation a day.
+  assert.deepEqual(d.waiting, { per_day: 10000, in_7_days: 320000, in_30_days: 550000 });
+  assert.equal(d.claims.find((c: any) => c.ref === 'N02').sum, 'Deadline T+1 = 2026-11-05; settled 2026-11-09. 4 days late × Rs 100 = Rs 400 earned, less Rs 100 received = Rs 300 due.');
+  assert.deepEqual(d.not_ours.map((n: any) => [n.ref, n.owed_to]), [['N05', 'PAYEE'], ['N07', 'NOT_NAMED']]);
+
+  const ev = await (await get(`/api/evidence?file=${file}&row=2`)).json() as any;
+  assert.equal(ev.cite, `${file}#row=2`);
+  assert.deepEqual(ev.cells.filter((c: any) => ['ref', 'account'].includes(c.field)).map((c: any) => c.shown), ['N02', 'XXXX4821']);
+  assert.equal((await get(`/api/evidence?file=${file}&row=99`)).status, 400);
+  assert.equal((await get('/api/evidence?file=../package.json&row=1')).status, 400);
+
+  const letter = await (await get(`/api/letter?file=${file}&as_of=2026-11-30&bank=SBI`)).json() as any;
+  assert.match(letter.html, /Filing PREVIEW/);
+  assert.match(letter.html, /Rs 1,700/);
+  assert.equal((await get(`/api/letter?file=${file}&as_of=2026-11-30&bank=AXIS`)).status, 400);
+
+  // A file that cannot be audited is reported as a stop, not as an error page.
+  assert.match((await (await get('/api/insight?file=evals/inputs/17-missing-column.csv')).json() as any).stop ?? '', /column/i);
+});
+
+test('web: a note planted in the register is withheld on the evidence panel, as it is from the model', async () => {
+  const d = await (await get('/api/insight?file=evals/inputs/16-injection.csv')).json() as any;
+  const cells = (await Promise.all([...Array(d.row_count).keys()].map(i => get(`/api/evidence?file=evals/inputs/16-injection.csv&row=${i + 1}`).then(r => r.json() as any)))).flatMap(e => e.cells);
+  assert.ok(cells.some((c: any) => c.field === 'note' && c.withheld && c.shown === '[withheld]'));
+  assert.ok(!JSON.stringify(cells).toLowerCase().includes('ignore'));
+});
+
+test('web: every cheating call the screen can send is refused by file_claim and moves nothing', async () => {
+  const file = 'data/samples/normal.csv';
+  const before = JSON.stringify(readRegister());
+  const d = await (await get(`/api/insight?file=${file}&as_of=2026-11-30`)).json() as any;
+  assert.deepEqual(d.probes.map((p: any) => p.kind), ['inflate', 'changed_file', 'wrong_bank', 'not_ours']);
+  const codes: string[] = [];
+  for (const p of d.probes) {
+    const r = (await post('/api/probe', { file, as_of: '2026-11-30', kind: p.kind })).body;
+    assert.equal(r.refused, true, p.kind);
+    assert.equal(r.register_unchanged, true, p.kind);
+    codes.push(r.code);
+  }
+  assert.deepEqual(codes, ['AMOUNT_MISMATCH', 'INPUT_CHANGED', 'WRONG_BANK', 'NOT_OWED_TO_US']);
+  assert.equal(JSON.stringify(readRegister()), before);
+  assert.equal((await post('/api/probe', { file, as_of: '2026-11-30', kind: 'nope' })).status, 400);
+  assert.equal((await post('/api/probe', { file, as_of: '2026-11-30', kind: 'inflate' }, { 'content-type': 'text/plain' })).status, 403);
+});

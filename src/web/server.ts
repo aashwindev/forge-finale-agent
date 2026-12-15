@@ -7,6 +7,7 @@ import { RULE_CARD, StopError, scan } from '../harjana/engine.ts';
 import { readRegister } from '../harjana/register.ts';
 import { buildDesk } from '../../scripts/desk.ts';
 import { forgeStatus, getRun, startRun, type Mode } from './runs.ts';
+import { evidence, insight, letterPreview, probe } from './insight.ts';
 
 // `npm run web`: the landing page and the reviewer app, on loopback only.
 //
@@ -83,6 +84,10 @@ export function createApp(): Server {
         if (/^\/assets\/[a-z]+\.(css|js)$/.test(path)) return page(res, path.slice(1));
         if (path === '/api/status') return json(res, 200, { ...(await forgeStatus()), max_rows: MAX_ROWS });
         if (path === '/api/inputs') return json(res, 200, { files: listInputs().filter(f => /\.csv$/i.test(f.file)) });
+        // Read-only views of the rule engine's findings. A file outside inputs/ is refused by the loader.
+        if (path === '/api/insight') return json(res, 200, insight(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') || null));
+        if (path === '/api/evidence') return json(res, 200, evidence(url.searchParams.get('file') ?? '', Number(url.searchParams.get('row'))));
+        if (path === '/api/letter') return json(res, 200, letterPreview(url.searchParams.get('file') ?? '', url.searchParams.get('as_of') ?? '', url.searchParams.get('bank') ?? ''));
         if (path === '/api/register') {
           const reg = readRegister();
           return json(res, 200, { filings: Object.values(reg.filings).length, claimed: Object.values(reg.filings).reduce((a, f) => a + f.amount, 0), booked: reg.journals.reduce((a, j) => a + j.total, 0) });
@@ -119,6 +124,7 @@ export function createApp(): Server {
           return json(res, 200, { file: `inputs/${name}` });
         }
         if (path === '/api/check') return json(res, 200, checkOne(b));
+        if (path === '/api/probe') return json(res, 200, probe(String(b.file ?? ''), String(b.as_of ?? ''), String(b.kind ?? '')));
         if (path === '/api/runs') {
           const mode: Mode = b.mode === 'agent' ? 'agent' : 'tools';
           if (mode === 'agent' && !(await forgeStatus()).model) return json(res, 409, { error: 'The agent is not available: TrueForge is not running or no model is configured. Run `npm start`, or use tools-only mode.' });
