@@ -3,7 +3,7 @@ import { cell, formatPaise, listInputs, loadTable, ref, toPaise } from '../data.
 import { StopError, registerFields, showCell } from '../harjana/engine.ts';
 import { scanText } from '../harjana/render.ts';
 import { loadScan } from '../harjana/audit.ts';
-import { claimCalls, fileClaim } from '../harjana/claims.ts';
+import { claimCalls, fileClaim, ledgerCall } from '../harjana/claims.ts';
 import { postLedgerEntry } from '../harjana/ledger.ts';
 import { finishAudit, submitArgs } from '../harjana/final.ts';
 import { bookedKey, filedByBank, readRegister } from '../harjana/register.ts';
@@ -96,12 +96,12 @@ export const tools: ToolSpec[] = [
         const filed = [...filedByBank(reg, s.file, sha256)];
         const covered = filed.filter(([bank]) => !calls.some(c => c.bank === bank));
         const unbooked = filed.some(([, x]) => x.filings.some(f => f.claims.some(c => !reg.booked[bookedKey(s.file, sha256, f.id, c.ref)])));
-        const entries = filed.map(([bank, x]) => ({ bank, amount: formatPaise(x.amount) }));
+        const earlier = ledgerCall(s.file, sha256, filed.map(([bank, x]) => [bank, x.amount]));
         const before = covered.length ? `Already filed in full on an earlier run; do not file these again: ${covered.map(([bank, x]) => `${bank} (${x.ids.join(', ')}, ${rs(x.amount)})`).join('; ')}.\n\n` : '';
         const next = calls.length
-          ? `${before}Call file_claim once per bank, one call at a time, in this order. Each call waits for a human reviewer:\n\n${calls.map((c, i) => `${i + 1}. file_claim ${JSON.stringify(c)}`).join('\n')}\n\nThen, if at least one bank is FILED, call post_ledger_entry once with one entry per FILED bank${covered.length ? `, including ${covered.map(([bank, x]) => JSON.stringify({ bank, amount: formatPaise(x.amount) })).join(', ')}` : ''}.`
+          ? `${before}Call file_claim once per bank, one call at a time, in this order. Each call waits for a human reviewer:\n\n${calls.map((c, i) => `${i + 1}. file_claim ${JSON.stringify(c)}`).join('\n')}\n\nThen, if at least one of these is FILED, call post_ledger_entry once, with the arguments the last FILED result gives.${filed.length ? ` If none is FILED, ${unbooked ? `call ${earlier}` : 'do not call post_ledger_entry'}.` : ''}`
           : !filed.length ? 'No bank has a shortfall owed to us. Do not call file_claim or post_ledger_entry.'
-          : unbooked ? `${before}Do not call file_claim. Call post_ledger_entry once: ${JSON.stringify({ file: s.file, file_sha256: sha256, entries, total: formatPaise(filed.reduce((a, [, x]) => a + x.amount, 0)) })}`
+          : unbooked ? `${before}Do not call file_claim. Call ${earlier} once.`
           : `${before}Every filed claim is already booked. Do not call file_claim or post_ledger_entry.`;
         return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n${done(submitArgs(s, as_of, covered.map(([bank]) => bank)))}`;
       } catch (e) {

@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { tools } from '../src/mcp/tools.ts';
 import { checkReport } from '../src/report.ts';
 import { rs } from '../src/harjana/render.ts';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { config } from '../src/config.ts';
+
+// The scan reads the filing register, so these tests use an empty one of their own, not whatever a local run left in outbox/.
+config.outboxDir = mkdtempSync(join(tmpdir(), 'outbox-tools-'));
+config.reportsDir = mkdtempSync(join(tmpdir(), 'out-tools-'));
+process.on('exit', () => { for (const d of [config.outboxDir, config.reportsDir]) rmSync(d, { recursive: true, force: true }); });
 
 const call = (name: string, args: object) => tools.find(t => t.name === name)!.handler(args) as Promise<any>;
 const NORMAL = 'data/samples/normal.csv';
@@ -49,7 +58,7 @@ test('a 600-row register: what the model reads and relays stays small, and the s
     const done = finishAudit({ file, banks: [{ bank: 'HDFC', status: 'HELD', reason: 'too many to review today' }] });
     assert.equal(done.accepted, true);
     assert.ok(done.text.length < 40000, `relayed report is ${done.text.length} characters`);
-    assert.match(done.text, new RegExp(`_${400 - MESSAGE_ROWS} more row\\(s\\) are in the full report: \`out/audits/inputs___big_test.csv.md\``));
+    assert.match(done.text, new RegExp(`_${400 - MESSAGE_ROWS} more row\\(s\\) are in the full report: \`[^\`]*audits/inputs___big_test.csv.md\``));
     const full = readFileSync(auditPath(file, 'md'), 'utf8');
     assert.equal((full.match(/^\| B\d+ \|/gm) ?? []).length, 600);
     assert.equal(done.report!.figures[0].sources.length, 400);

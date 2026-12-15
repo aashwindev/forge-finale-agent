@@ -40,13 +40,16 @@ async function followInstructions(c: Case): Promise<Observed & { final: string }
   const args = submitArgsOf(scanned);
   if (scanned.startsWith('STOP')) return finish(args);
   const claims = [...scanned.matchAll(/^\d+\. file_claim (\{.*\})$/gm)].map(m => JSON.parse(m[1]));
+  // Step 5 of the instructions: the ledger call is copied from the last FILED result, never assembled.
   const filed: any[] = [];
-  for (const claim of claims) if (await call('file_claim', claim, true)) filed.push(claim);
-  if (filed.length) {
-    const total = filed.reduce((a, f) => a + Number(f.amount), 0).toFixed(2);
-    const posted = await call('post_ledger_entry', { file: claims[0].file, file_sha256: claims[0].file_sha256, entries: filed.map(f => ({ bank: f.bank, amount: f.amount })), total }, true);
-    if (!posted) args.ledger_held_reason = REASON;
+  let ledger: string | undefined;
+  for (const claim of claims) {
+    const result = await call('file_claim', claim, true);
+    if (!result) continue;
+    filed.push(claim);
+    ledger = /post_ledger_entry (\{.*\})/.exec(result)?.[1] ?? ledger;
   }
+  if (ledger && !(await call('post_ledger_entry', JSON.parse(ledger), true))) args.ledger_held_reason = REASON;
   args.banks = args.banks.map((b: any) => (filed.some(f => f.bank === b.bank) ? { bank: b.bank, status: 'FILED' } : { bank: b.bank, status: 'HELD', reason: REASON }));
   return finish(args);
 }

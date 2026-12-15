@@ -18,6 +18,10 @@ export class Refused extends Error {
 
 export interface ClaimArgs { file: string; file_sha256: string; as_of: string; bank: string; claim_count: number; claim_ids?: string[]; amount: string; already_filed?: string }
 
+/** The post_ledger_entry call for a set of filed banks: one entry per bank, and their total. */
+export const ledgerCall = (file: string, sha: string, banks: [string, number][]) =>
+  `post_ledger_entry ${JSON.stringify({ file, file_sha256: sha, entries: banks.map(([bank, amount]) => ({ bank, amount: formatPaise(amount) })), total: formatPaise(banks.reduce((a, [, x]) => a + x, 0)) })}`;
+
 /** A claim lists its refs for the reviewer when there are few. A long one states the count; the letter lists every row. */
 export const MAX_LISTED_CLAIMS = 10;
 
@@ -63,7 +67,12 @@ export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; fi
   const key = filingKey(s.file, sha, bank);
   const before = filedByBank(reg, s.file, sha).get(bank);
   const claimed = before?.amount ?? 0;
-  const entry = (total: number) => `Ledger entry for post_ledger_entry: ${JSON.stringify({ bank, amount: formatPaise(total) })}`;
+  // Every result carries the whole ledger call for what the register holds so far, so the model copies one line and never adds anything up.
+  const entry = (total: number) => {
+    const banks = new Map([...filedByBank(reg, s.file, sha)].map(([b, x]) => [b, x.amount]));
+    banks.set(bank, total);
+    return `After the last file_claim, call: ${ledgerCall(s.file, sha, [...banks].sort(([x], [y]) => x.localeCompare(y)))}`;
+  };
   // A repeat is answered from the register and files nothing, so a retry or a replayed approval is harmless.
   if (before && row.due <= claimed) {
     const last = before.filings.at(-1)!;

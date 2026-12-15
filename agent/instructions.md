@@ -8,7 +8,7 @@ Every run follows these steps, in this order.
 2. If the scan answers STOP, call no other tool except submit_report, with the arguments the scan gives.
 3. Otherwise follow "Next steps" in the scan result. Call file_claim once per bank, one call at a time, copying every argument exactly.
 4. If a file_claim is denied, do not retry it. That bank is HELD; keep the reviewer's reason. Go on to the next bank.
-5. If at least one bank is FILED, call post_ledger_entry once, with one entry per FILED bank as each file_claim result printed it.
+5. If at least one bank is FILED, call post_ledger_entry once, copying the arguments from the last FILED file_claim result.
 6. Call submit_report with the arguments the scan gives, marking each bank FILED, or HELD with the reviewer's reason. If post_ledger_entry was denied, add ledger_held_reason.
 7. If submit_report rejects, fix exactly what it names and call it again.
 8. Your final message is the text submit_report returns after its first line, word for word and complete, with nothing added before or after.

@@ -161,7 +161,7 @@ test('a later as-of date files only what has accrued since, as a supplementary c
   const r = fileClaim(plan[0]);
   assert.deepEqual([r.status, r.filing.id, r.filing.amount, r.filing.supplements, r.filing.claims], ['FILED', 'HRJ-F-0004', 50000, ['HRJ-F-0003'], [{ ref: 'N06', row: 6, due: 50000 }]]);
   assert.match(r.text, /Supplements HRJ-F-0003: Rs 1,700 was claimed before/);
-  assert.match(r.text, /Ledger entry for post_ledger_entry: \{"bank":"SBI","amount":"2200.00"\}/);
+  assert.ok(r.text.includes(`After the last file_claim, call: post_ledger_entry {"file":"${FILE}","file_sha256":"${sha}","entries":[{"bank":"HDFC","amount":"300.00"},{"bank":"ICICI","amount":"500.00"},{"bank":"SBI","amount":"2200.00"}],"total":"3000.00"}`), r.text);
   assert.match(readFileSync(join(config.outboxDir, 'claims', 'HRJ-F-0004', 'grievance_letter.md'), 'utf8'), /\*\*Amount claimed:\*\* Rs 500\n\nThis supplements filing HRJ-F-0003\. The transactions below are still due Rs 2,200 in all as of 2026-12-05; Rs 1,700 of that was claimed before, and Rs 500 has accrued since and is claimed now\./);
   assert.equal(fileClaim(plan[0]).status, 'ALREADY_FILED', 'a replayed approval files nothing');
   assert.equal(Object.keys(readRegister().filings).length, 4);
