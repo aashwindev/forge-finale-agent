@@ -16,14 +16,21 @@ export class Refused extends Error {
   constructor(public code: string, message: string) { super(`REFUSED: ${code}. ${message} Nothing was filed.`); }
 }
 
-export interface ClaimArgs { file: string; file_sha256: string; as_of: string; bank: string; claim_ids: string[]; amount: string }
+export interface ClaimArgs { file: string; file_sha256: string; as_of: string; bank: string; claim_count: number; claim_ids?: string[]; amount: string }
+
+/** A claim lists its refs for the reviewer when there are few. A long one states the count; the letter lists every row. */
+export const MAX_LISTED_CLAIMS = 10;
 
 const normBank = (s: string) => String(s ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 const sameSet = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join('\u0000') === [...b].sort().join('\u0000');
 
 /** The exact file_claim calls a scan supports: one per bank with an amount due. */
 export function claimCalls(s: Scan, sha: string): ClaimArgs[] {
-  return s.by_bank.filter(b => b.due > 0).map(b => ({ bank: b.bank, amount: formatPaise(b.due), claim_ids: b.claim_ids, as_of: s.as_of, file: s.file, file_sha256: sha }));
+  return s.by_bank.filter(b => b.due > 0).map(b => ({
+    bank: b.bank, amount: formatPaise(b.due), claim_count: b.claim_ids.length,
+    ...(b.claim_ids.length <= MAX_LISTED_CLAIMS ? { claim_ids: b.claim_ids } : {}),
+    as_of: s.as_of, file: s.file, file_sha256: sha,
+  }));
 }
 
 export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; filing: Filing; text: string } {
@@ -40,7 +47,9 @@ export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; fi
   }
   const row = s.by_bank.find(b => b.bank === bank);
   if (!row || row.due <= 0) throw new Refused('NOTHING_DUE', `No shortfall is owed to us at ${bank}.`);
-  if (!sameSet(a.claim_ids ?? [], row.claim_ids)) throw new Refused('CLAIM_IDS_MISMATCH', `The engine's claims for ${bank} are [${row.claim_ids.join(', ')}].`);
+  // The file hash, the as-of date, the bank, the amount and the count fix the claims exactly; listed refs are checked as well.
+  if (Number(a.claim_count) !== row.claim_ids.length) throw new Refused('CLAIM_COUNT_MISMATCH', `The engine finds ${row.claim_ids.length} claim(s) for ${bank}, not ${a.claim_count}.`);
+  if (a.claim_ids && !sameSet(a.claim_ids, row.claim_ids)) throw new Refused('CLAIM_IDS_MISMATCH', `The engine's claims for ${bank} are [${row.claim_ids.slice(0, MAX_LISTED_CLAIMS).join(', ')}${row.claim_ids.length > MAX_LISTED_CLAIMS ? ', …' : ''}].`);
   if (toPaise(a.amount) !== row.due) throw new Refused('AMOUNT_MISMATCH', `Amount ${a.amount} differs from the engine's ${formatPaise(row.due)} for ${bank}.`);
 
   const reg = readRegister();
@@ -65,7 +74,7 @@ export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; fi
   reg.filings[key] = filing;
   writeRegister(reg);
   const rel = relative(ROOT, dir);
-  return { status: 'FILED', filing, text: `FILED: ${filing.id}. ${bank}, ${rs(filing.amount)} for ${filing.claims.map(c => c.ref).join(', ')}, as of ${filing.as_of}. Sent to the mock grievance desk.\nLetter: ${rel}/grievance_letter.md\nEscalation pack: ${rel}/escalation_pack.md\n${entry(filing)}` };
+  return { status: 'FILED', filing, text: `FILED: ${filing.id}. ${bank}, ${rs(filing.amount)} for ${filing.claims.length <= MAX_LISTED_CLAIMS ? filing.claims.map(c => c.ref).join(', ') : `${filing.claims.length} claims`}, as of ${filing.as_of}. Sent to the mock grievance desk.\nLetter: ${rel}/grievance_letter.md\nEscalation pack: ${rel}/escalation_pack.md\n${entry(filing)}` };
 }
 
 export function grievanceLetter(bank: string, claims: OursRow[], f: Filing): string {

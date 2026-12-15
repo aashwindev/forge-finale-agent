@@ -1,12 +1,11 @@
 import { z } from 'zod';
 import { cell, formatPaise, listInputs, loadTable, ref, toPaise } from '../data.ts';
-import { checkReport, saveReport, type Report } from '../report.ts';
 import { StopError, registerFields, showCell } from '../harjana/engine.ts';
 import { scanText } from '../harjana/render.ts';
 import { loadScan } from '../harjana/audit.ts';
 import { claimCalls, fileClaim } from '../harjana/claims.ts';
 import { postLedgerEntry } from '../harjana/ledger.ts';
-import { draftAudit, finishAudit } from '../harjana/final.ts';
+import { finishAudit, submitArgs } from '../harjana/final.ts';
 
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,
@@ -22,7 +21,6 @@ export interface ToolSpec {
 }
 
 const READ = { readOnlyHint: true, openWorldHint: false };
-const sourcesSchema = z.array(z.string()).describe('Source references, e.g. ["data/samples/a.csv#row=3"]');
 
 export const tools: ToolSpec[] = [
   {
@@ -80,74 +78,52 @@ export const tools: ToolSpec[] = [
   },
   {
     name: 'scan_failed_payments',
-    description: 'Audit a payment register for compensation banks owe on failed payments (RBI turnaround-time circular). A rule engine decides every row from the rule card: owed to us (with deadline, days late, earned, received, due), owed to someone else (listed, no amount), not a failed payment, or flagged. Returns every decision with its source row, and the report to pass to submit_report. This is the only source of figures: never compute or change one yourself. Changes nothing.',
+    description: 'Audit a payment register for compensation banks owe on failed payments (RBI turnaround-time circular). A rule engine decides every row from the rule card: owed to us (with deadline, days late, earned, received, due), owed to someone else (listed, no amount), not a failed payment, or flagged. Returns the as-of date used, the totals, what each bank owes, and the exact calls to make next. The row-by-row detail, with sources, is in the report submit_report returns. This is the only source of figures: never compute or change one yourself. Changes nothing.',
     inputSchema: {
       file: z.string().describe('Path from list_inputs, e.g. "inputs/register.csv"'),
       as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('The as-of date the user typed, as YYYY-MM-DD. Omit it when the user typed no date: the latest date in the file is used.'),
     },
     annotations: READ,
     handler: async ({ file, as_of }) => {
+      const done = (args: object) => `When the steps above are done, call submit_report: ${JSON.stringify(args)}`;
       try {
         const { scan: s, sha256 } = loadScan(file, as_of);
         const calls = claimCalls(s, sha256);
         const next = calls.length
-          ? `Call file_claim once per bank, one call at a time, in this order. Each call waits for a human reviewer:\n\n${calls.map((c, i) => `${i + 1}. file_claim ${JSON.stringify(c)}`).join('\n')}`
+          ? `Call file_claim once per bank, one call at a time, in this order. Each call waits for a human reviewer:\n\n${calls.map((c, i) => `${i + 1}. file_claim ${JSON.stringify(c)}`).join('\n')}\n\nThen, if at least one bank is FILED, call post_ledger_entry once with one entry per FILED bank.`
           : 'No bank has a shortfall owed to us. Do not call file_claim or post_ledger_entry.';
-        return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n## Report to pass to submit_report (written by code; copy it exactly)\n\n${JSON.stringify(draftAudit(s, as_of))}`;
+        return `${scanText(s)}\n\n---\n\n## Next steps (written by code; copy every argument exactly)\n\n${next}\n\n${done(submitArgs(s, as_of))}`;
       } catch (e) {
-        // A stop is a final answer about the input, not a tool failure: it is returned as text to relay word for word.
-        if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nReport to pass to submit_report: ${JSON.stringify({ file, ...(as_of ? { as_of } : {}), title: 'Audit stopped', summary: `The file could not be audited: ${e.message}.`, figures: [], flags: [{ severity: 'blocker', message: `STOP: ${e.message}`, sources: [] }] })}`;
+        // A stop is a final answer about the input, not a tool failure: it is returned as text, and the run still ends with submit_report.
+        if (e instanceof StopError) return `STOP: ${e.message}. Nothing was scanned, filed or booked.\n\nCall no other tool. ${done({ file, ...(as_of ? { as_of } : {}) })}`;
         throw e;
       }
     },
   },
   {
     name: 'submit_report',
-    description: 'Submit the final result, last step of every run. Every figure is checked against the inputs in code: op "rule" is recomputed by the rule engine from the cited rows, "value" must equal the cited cell, "sum" the sum of the column over the cited rows, "count" the number of cited rows. For an audit, pass the report from scan_failed_payments with each bank marked FILED or HELD: nothing the engine found may be missing, and every status must agree with the filing register. A rejection lists what to fix. On success it returns the final report text to send to the user word for word.',
+    description: "Last step of every run. Pass the file, the as-of date the user typed (if any), and what happened to each bank's claim: FILED, or HELD with the reviewer's reason. The statuses are checked against the filing register; the report is then built in code from the rule engine, with every figure recomputed from the rows it cites, and saved. Returns the final report text to send to the user word for word. A rejection lists what to fix.",
     inputSchema: {
-      title: z.string(),
-      summary: z.string().describe('Two or three plain sentences for the person who will approve this'),
+      file: z.string().describe('The register audited, exactly as scanned'),
       as_of: z.string().optional().describe('The as-of date the user typed (YYYY-MM-DD), exactly as passed to scan_failed_payments. Omit if none was typed.'),
-      figures: z.array(z.object({
-        label: z.string(),
-        value: z.string(),
-        op: z.enum(['value', 'sum', 'count', 'rule']),
-        column: z.string().optional(),
-        metric: z.enum(['earned', 'received', 'due', 'principal_stuck']).optional().describe('For op "rule": the rule engine amount this figure is'),
-        sources: sourcesSchema,
-      })),
-      file: z.string().optional().describe('The register audited, exactly as scanned'),
       banks: z.array(z.object({
         bank: z.string(),
         status: z.enum(['FILED', 'HELD']).describe('FILED if file_claim returned FILED or ALREADY_FILED; HELD if the reviewer denied it'),
         reason: z.string().max(300).optional().describe("Required when HELD: the reviewer's denial reason, quoted"),
-      })).optional().describe('One entry for every bank with an amount due'),
+      })).optional().describe('One entry for every bank with an amount due. Leave out when no bank has one, or after a STOP.'),
       ledger_held_reason: z.string().max(300).optional().describe("Only when post_ledger_entry was denied: the reviewer's reason, quoted"),
-      flags: z.array(z.object({
-        severity: z.enum(['info', 'warning', 'blocker']),
-        message: z.string(),
-        sources: sourcesSchema,
-      })).describe('Problems in the input (missing fields, duplicates, suspicious entries). Empty if none.'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    handler: async (report: Report & { file?: string }) => {
-      if (report.file) {
-        const done = finishAudit({ ...report, file: report.file });
-        if (done.accepted) saveReport(report);
-        return done.text;
-      }
-      const check = checkReport(report);
-      if (!check.ok) return { accepted: false, errors: check.errors };
-      return { accepted: true, saved_to: saveReport(report) };
-    },
+    handler: async (args) => finishAudit(args).text,
   },
   {
     name: 'file_claim',
-    description: "File one bank's compensation claim with the grievance desk (mock: a letter and an escalation pack are written under outbox/claims/ and the filing is recorded). Sends a message, so it requires human approval. Copy the arguments exactly from scan_failed_payments. The file is hashed and the rule engine run again here: a changed file, a different amount, or a claim that is not owed to us is refused. A repeat returns ALREADY_FILED and files nothing.",
+    description: "File one bank's compensation claim with the grievance desk (mock: a letter and an escalation pack are written under outbox/claims/ and the filing is recorded). Sends a message, so it requires human approval. Copy the arguments exactly from scan_failed_payments. The file is hashed and the rule engine run again here: a changed file, a different amount or count, or a claim that is not owed to us is refused. A repeat returns ALREADY_FILED and files nothing.",
     inputSchema: {
       bank: z.string().max(40).describe('The bank the claim goes to'),
       amount: z.string().describe('Total rupees due from this bank, exactly as scanned, e.g. "300.00"'),
-      claim_ids: z.array(z.string().max(40)).min(1).describe('Refs of the claims at this bank, exactly as scanned'),
+      claim_count: z.number().int().min(1).describe('Number of claims at this bank, exactly as scanned'),
+      claim_ids: z.array(z.string().max(40)).optional().describe('Refs of the claims at this bank, when the scan lists them'),
       as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('The as-of date on line 1 of the scan'),
       file: z.string().describe('The register, exactly as scanned'),
       file_sha256: z.string().length(64).describe('The file hash from the scan'),

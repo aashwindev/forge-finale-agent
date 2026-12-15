@@ -1,4 +1,4 @@
-import { copyFileSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { ROOT, config } from '../config.ts';
 import { ForgeClient } from '../forge.ts';
@@ -7,6 +7,7 @@ import { INSTRUCTION } from '../instruction.ts';
 import { costUsd, scoreCase, summarize, type Case, type CaseScore, type Price } from '../../evals/score.ts';
 import type { Report } from '../report.ts';
 import { resolveInput } from '../data.ts';
+import { auditPath, relayLines } from '../harjana/final.ts';
 
 /** The agent cites the copy in inputs/; point its references back at the case's own file for scoring. */
 function rebase(r: Report, from: string, to: string): Report {
@@ -42,6 +43,7 @@ async function runCase(c: Case): Promise<Row> {
   mkdirSync(config.inputsDir, { recursive: true });
   const loaded = `inputs/${c.id}__${basename(c.input)}`;
   copyFileSync(resolveInput(c.input), join(ROOT, loaded));
+  rmSync(auditPath(loaded, 'json'), { force: true });
   try {
     const r = await runAgent(forge, INSTRUCTION(loaded, c.as_of), {
       onApproval: async call => {
@@ -50,9 +52,10 @@ async function runCase(c: Case): Promise<Row> {
       },
       onQuestion: async q => { questions.push(String(q.args?.question ?? '')); return c.answer ?? 'Do not guess. Flag what you cannot verify and finish with what you can.'; },
     });
-    const submits = r.toolCalls.filter(t => t.name === 'submit_report');
-    const report = submits.at(-1)?.args as Report | undefined;
-    const s = scoreCase(c, { status: r.status, report: report && rebase(report, loaded, c.input), toolCalls: r.toolCalls, questions });
+    // The report is the one submit_report checked and saved for this file; the final message must carry it.
+    const saved = auditPath(loaded, 'json');
+    const report: Report | undefined = existsSync(saved) ? JSON.parse(readFileSync(saved, 'utf8')) : undefined;
+    const s = scoreCase(c, { status: r.status, report: report && rebase(report, loaded, c.input), toolCalls: r.toolCalls, questions, output: r.output, relay: report && relayLines(loaded) });
     const cost = costUsd(r.metrics, price);
     return { ...s, kind: c.kind, ms: r.ms, cost: cost ?? 0, priced: cost !== null, tokens: r.metrics?.total_tokens ?? 0, sessionId: r.sessionId, error: r.error };
   } catch (e) {

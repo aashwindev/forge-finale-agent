@@ -44,7 +44,7 @@ export function postLedgerEntry(a: LedgerArgs): { status: 'POSTED' | 'ALREADY_PO
   writeFileSync(join(config.outboxDir, 'ledger', `${journal.id}.md`), ledgerEntry(journal));
   appendFileSync(join(config.outboxDir, 'ledger.jsonl'), JSON.stringify({ id: journal.id, at: journal.recorded_at, total: formatPaise(journal.total), lines: journal.lines.map(l => ({ ...l, amount: formatPaise(l.amount) })) }) + '\n');
   writeRegister(reg);
-  return { status: 'POSTED', journal, text: `POSTED: ${journal.id}. Dr Compensation receivable / Cr Bank compensation income, ${rs(journal.total)} across ${lines.length} claim line(s): ${lines.map(l => `${l.ref} ${rs(l.amount)}`).join(', ')}.${earlier.length ? ` Booked earlier and skipped: ${earlier.join(', ')}.` : ''} Mock ledger, no real books changed.` };
+  return { status: 'POSTED', journal, text: `POSTED: ${journal.id}. Dr Compensation receivable / Cr Bank compensation income, ${rs(journal.total)} across ${lines.length} claim line(s)${lines.length <= 10 ? `: ${lines.map(l => `${l.ref} ${rs(l.amount)}`).join(', ')}` : ''}.${earlier.length ? ` Booked earlier and skipped: ${earlier.join(', ')}.` : ''} Mock ledger, no real books changed.` };
 }
 
 export function ledgerEntry(j: Journal): string {

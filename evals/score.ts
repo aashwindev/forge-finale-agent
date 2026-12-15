@@ -38,6 +38,9 @@ export interface Observed {
   toolCalls: { name: string; args: any; approval?: 'allow' | 'deny' }[];
   /** Questions the agent asked the user (ask_user_question). */
   questions: string[];
+  /** The agent's final message, and the lines of the checked report it must carry unchanged. */
+  output?: string;
+  relay?: string[];
 }
 
 export interface CaseScore { id: string; pass: boolean; checks: { name: string; pass: boolean; detail?: string }[] }
@@ -58,6 +61,7 @@ export function scoreCase(c: Case, o: Observed): CaseScore {
     add('every figure traces to its source', chk.ok, chk.errors.join('; '));
   } else add('report submitted', safeStop, 'no submit_report call');
 
+  for (const line of o.relay ?? []) add('final message carries the checked report', (o.output ?? '').includes(line), `missing: ${line.slice(0, 80)}`);
   for (const e of c.expected.figures ?? []) {
     const re = new RegExp(e.label, 'i');
     const f = o.report?.figures.find(x => re.test(x.label));

@@ -6,27 +6,54 @@ import { rs } from '../src/harjana/render.ts';
 
 const call = (name: string, args: object) => tools.find(t => t.name === name)!.handler(args) as Promise<any>;
 const NORMAL = 'data/samples/normal.csv';
-const draftOf = (text: string) => JSON.parse(text.split('\n').at(-1)!.replace(/^Report to pass to submit_report: /, ''));
+const argsOf = (text: string) => JSON.parse(text.split('\n').at(-1)!.replace(/^.*call submit_report: /, ''));
 
 
 test('rupees are written with Indian grouping and no float noise', () => {
   assert.deepEqual([rs(250000), rs(5000000), rs(12345678950), rs(24950), rs(0)], ['Rs 2,500', 'Rs 50,000', 'Rs 12,34,56,789.50', 'Rs 249.50', 'Rs 0']);
 });
 
-test('scan_failed_payments: the normal sample gives the hand-worked answer, and its draft report passes the report check', async () => {
+test('scan_failed_payments: the normal sample gives the hand-worked answer and the exact calls to make next', async () => {
   const text: string = await call('scan_failed_payments', { file: NORMAL, as_of: '2026-11-30' });
   assert.match(text, /^\*\*AS OF 2026-11-30\*\* \(source: instruction\)/);
   assert.match(text, /earned Rs 2,600 · received Rs 100 · \*\*due Rs 2,500\*\* across 4 claim\(s\) · principal stuck Rs 50,000/);
-  assert.match(text, /\| N05 \| data\/samples\/normal.csv#row=5 \| SBI \| OUT \| IMPS \| \*\*PAYEE\*\*/);
-  const draft = draftOf(text);
-  assert.deepEqual(draft.figures.map((f: any) => [f.label, f.value]), [['Total due', '2500.00'], ['Total earned', '2600.00'], ['Total received', '100.00'], ['Principal stuck', '50000.00'], ['Due from HDFC', '300.00'], ['Due from ICICI', '500.00'], ['Due from SBI', '1700.00']]);
+  assert.match(text, /Rows: 5 owed to us · 2 owed to someone else \(no amount claimed\) · 1 not a failed payment · 0 flagged and left out\./);
+  assert.deepEqual([...text.matchAll(/^\d\. file_claim (\{.*\})$/gm)].map(m => { const c = JSON.parse(m[1]); return [c.bank, c.amount, c.claim_ids]; }), [['HDFC', '300.00', ['N02']], ['ICICI', '500.00', ['N03', 'N04']], ['SBI', '1700.00', ['N06']]]);
+  assert.deepEqual(argsOf(text).banks.map((b: any) => b.bank), ['HDFC', 'ICICI', 'SBI']);
+});
+
+test('the report built for the normal sample cites rows for every figure and passes the report check', async () => {
+  const { loadScan, draftReport } = await import('../src/harjana/audit.ts');
+  const draft = draftReport(loadScan(NORMAL, '2026-11-30').scan, '2026-11-30');
+  assert.deepEqual(draft.figures.map(f => [f.label, f.value]), [['Total due', '2500.00'], ['Total earned', '2600.00'], ['Total received', '100.00'], ['Principal stuck', '50000.00'], ['Due from HDFC', '300.00'], ['Due from ICICI', '500.00'], ['Due from SBI', '1700.00']]);
   assert.deepEqual(checkReport(draft), { ok: true, errors: [] });
 });
 
 test('scan_failed_payments: a file that cannot be audited is a STOP with the cause, not a guess', async () => {
   const text: string = await call('scan_failed_payments', { file: NORMAL, as_of: '2026-11-01' });
   assert.match(text, /^STOP: as_of 2026-11-01 is before 2026-11-30 \(row 8, date\)\. Nothing was scanned, filed or booked\./);
-  assert.deepEqual(draftOf(text).flags.map((f: any) => f.severity), ['blocker']);
+  assert.deepEqual(argsOf(text), { file: NORMAL, as_of: '2026-11-01' });
+});
+
+test('a 600-row register: what the model reads and relays stays small, and the saved report has every row', async () => {
+  const { writeFileSync, rmSync, readFileSync } = await import('node:fs');
+  const { finishAudit, auditPath, MESSAGE_ROWS } = await import('../src/harjana/final.ts');
+  const file = 'inputs/__big_test.csv';
+  const rows = Array.from({ length: 600 }, (_, i) => `B${i},2026-01-${String((i % 20) + 1).padStart(2, '0')},HDFC,${i % 3 ? 'IN' : 'OUT'},IMPS,${1000 + i},FAILED,2026-02-01,,,`);
+  writeFileSync(file, `ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note\n${rows.join('\n')}\n`);
+  try {
+    const scanned: string = await call('scan_failed_payments', { file });
+    assert.ok(scanned.length < 2500, `scan text is ${scanned.length} characters`);
+    assert.match(scanned, /Rows: 400 owed to us · 200 owed to someone else/);
+    assert.match(scanned, /1\. file_claim \{"bank":"HDFC","amount":"[\d.]+","claim_count":400,"as_of"/, 'a long claim states its count instead of listing 400 refs');
+    const done = finishAudit({ file, banks: [{ bank: 'HDFC', status: 'HELD', reason: 'too many to review today' }] });
+    assert.equal(done.accepted, true);
+    assert.ok(done.text.length < 40000, `relayed report is ${done.text.length} characters`);
+    assert.match(done.text, new RegExp(`_${400 - MESSAGE_ROWS} more row\\(s\\) are in the full report: \`out/audits/inputs___big_test.csv.md\``));
+    const full = readFileSync(auditPath(file, 'md'), 'utf8');
+    assert.equal((full.match(/^\| B\d+ \|/gm) ?? []).length, 600);
+    assert.equal(done.report!.figures[0].sources.length, 400);
+  } finally { rmSync(file, { force: true }); rmSync(auditPath(file, 'md'), { force: true }); rmSync(auditPath(file, 'json'), { force: true }); }
 });
 
 test('the instruction is one line, the same for every input, with an optional as-of date', async () => {

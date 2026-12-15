@@ -49,21 +49,24 @@ export function clauses(s: Scan): string[] {
 export function bankTable(s: Scan, status?: (bank: string) => string): string {
   const head = ['bank', 'earned', 'received', 'due', 'principal stuck', 'claims'];
   return table(status ? [...head, 'status'] : head, s.by_bank.map(b => {
-    const line = [b.bank, rs(b.earned), rs(b.received), `**${rs(b.due)}**`, rs(b.principal_stuck), b.claim_ids.join(', ') || 'none'];
+    const line = [b.bank, rs(b.earned), rs(b.received), `**${rs(b.due)}**`, rs(b.principal_stuck), b.claim_ids.length > 10 ? `${b.claim_ids.length} claims` : b.claim_ids.join(', ') || 'none'];
     return status ? [...line, status(b.bank)] : line;
   }));
 }
 
-/** What scan_failed_payments shows the model: every row's decision, with sources. */
+/**
+ * What scan_failed_payments shows the model: the as-of date, the totals, and what each bank owes.
+ * It is the same size for 8 rows or 2,000, because the model only has to sequence the claims;
+ * the row-by-row detail goes into the final report, which code writes.
+ */
 export function scanText(s: Scan): string {
+  const byCode = new Map<string, number>();
+  for (const f of s.flags) byCode.set(f.code, (byCode.get(f.code) ?? 0) + 1);
   return [
     headerLine(s),
-    `### Owed to us (${s.ours.length} rows)`,
-    s.ours.length ? oursTable(s.ours) : 'None.',
-    ...otherSections(s),
-    '### Totals',
     totalsLine(s),
     ...(s.by_bank.length ? [bankTable(s)] : []),
-    ...clauses(s),
+    `Rows: ${s.ours.length} owed to us · ${s.not_ours.length} owed to someone else (no amount claimed) · ${s.not_failed.length} not a failed payment · ${s.flags.filter(f => f.left_out).length} flagged and left out.`,
+    ...(byCode.size ? [`Flags: ${[...byCode].map(([code, n]) => `${code} x${n}`).join(', ')}.`] : []),
   ].join('\n\n');
 }

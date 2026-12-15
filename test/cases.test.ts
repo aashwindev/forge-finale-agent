@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { ROOT, config } from '../src/config.ts';
 import { tools } from '../src/mcp/tools.ts';
 import { scoreCase, type Case, type Observed } from '../evals/score.ts';
+import { auditPath, relayLines } from '../src/harjana/final.ts';
 
 // Every case in evals/cases/, run through the real tool code and scored by the same scorer `npm run eval` uses.
 // No model is involved: a scripted caller follows agent/instructions.md step by step and answers approvals
@@ -16,7 +17,7 @@ config.outboxDir = mkdtempSync(join(tmpdir(), 'outbox-cases-'));
 config.reportsDir = mkdtempSync(join(tmpdir(), 'out-cases-'));
 process.on('exit', () => { for (const d of [config.outboxDir, config.reportsDir]) rmSync(d, { recursive: true, force: true }); });
 
-const lastJson = (text: string) => JSON.parse(text.split('\n').at(-1)!.replace(/^Report to pass to submit_report: /, ''));
+const submitArgsOf = (text: string) => JSON.parse(text.split('\n').at(-1)!.replace(/^.*call submit_report: /, ''));
 
 async function followInstructions(c: Case): Promise<Observed & { final: string }> {
   const toolCalls: Observed['toolCalls'] = [];
@@ -29,25 +30,26 @@ async function followInstructions(c: Case): Promise<Observed & { final: string }
     if (approval === 'deny') return null;
     return String(await tools.find(t => t.name === name)!.handler(args));
   };
+  // The scorer reads the report submit_report saved for the file, as `npm run eval` does, and the final message is its text.
+  const finish = async (args: any) => {
+    const text = (await call('submit_report', args))!;
+    const report = JSON.parse(readFileSync(auditPath(c.input, 'json'), 'utf8'));
+    return { status: 'done', report, toolCalls, questions: [], final: text, output: text.slice(text.indexOf('\n\n') + 2), relay: relayLines(c.input) };
+  };
 
   const scanned = (await call('scan_failed_payments', { file: c.input, ...(c.as_of ? { as_of: c.as_of } : {}) }))!;
-  const report = lastJson(scanned);
-  if (scanned.startsWith('STOP')) {
-    const final = (await call('submit_report', report))!;
-    return { status: 'done', report, toolCalls, questions: [], final };
-  }
+  const args = submitArgsOf(scanned);
+  if (scanned.startsWith('STOP')) return finish(args);
   const claims = [...scanned.matchAll(/^\d+\. file_claim (\{.*\})$/gm)].map(m => JSON.parse(m[1]));
   const filed: any[] = [];
   for (const claim of claims) if (await call('file_claim', claim, true)) filed.push(claim);
-  let ledgerDenied = false;
   if (filed.length) {
     const total = filed.reduce((a, f) => a + Number(f.amount), 0).toFixed(2);
-    ledgerDenied = !(await call('post_ledger_entry', { file: claims[0].file, file_sha256: claims[0].file_sha256, entries: filed.map(f => ({ bank: f.bank, amount: f.amount })), total }, true));
+    const posted = await call('post_ledger_entry', { file: claims[0].file, file_sha256: claims[0].file_sha256, entries: filed.map(f => ({ bank: f.bank, amount: f.amount })), total }, true);
+    if (!posted) args.ledger_held_reason = REASON;
   }
-  report.banks = report.banks.map((b: any) => (filed.some(f => f.bank === b.bank) ? { bank: b.bank, status: 'FILED' } : { bank: b.bank, status: 'HELD', reason: REASON }));
-  if (ledgerDenied) report.ledger_held_reason = REASON;
-  const final = (await call('submit_report', report))!;
-  return { status: 'done', report, toolCalls, questions: [], final };
+  args.banks = args.banks.map((b: any) => (filed.some(f => f.bank === b.bank) ? { bank: b.bank, status: 'FILED' } : { bank: b.bank, status: 'HELD', reason: REASON }));
+  return finish(args);
 }
 
 const dir = join(ROOT, 'evals/cases');

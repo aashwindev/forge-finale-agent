@@ -11,6 +11,7 @@ import { readRegister } from '../src/harjana/register.ts';
 // What an approval can and cannot authorise. The mock outbox lives in a temp folder for these tests,
 // and the register under test is a copy in inputs/ so it can be edited mid-run.
 config.outboxDir = mkdtempSync(join(tmpdir(), 'outbox-'));
+config.reportsDir = mkdtempSync(join(tmpdir(), 'out-'));
 const FILE = 'inputs/__claims_test.csv';
 const reset = () => { rmSync(config.outboxDir, { recursive: true, force: true }); copyFileSync(join(ROOT, 'data/samples/normal.csv'), join(ROOT, FILE)); };
 beforeEach(reset);
@@ -46,9 +47,10 @@ test('refused: a changed amount, a claim owed to the payee, and added, dropped o
   refused({ ...forBank('HDFC'), amount: '3000.00' }, 'AMOUNT_MISMATCH');
   refused({ ...forBank('SBI'), claim_ids: ['N06', 'N05'] }, 'NOT_OWED_TO_US');
   refused({ ...forBank('ICICI'), claim_ids: ['N03'] }, 'CLAIM_IDS_MISMATCH');
-  refused({ ...forBank('ICICI'), claim_ids: ['N03', 'N04', 'N02'] }, 'WRONG_BANK');
+  refused({ ...forBank('ICICI'), claim_ids: ['N03', 'N02'] }, 'WRONG_BANK');
   refused({ ...forBank('ICICI'), claim_ids: ['N03', 'N99'] }, 'UNKNOWN_CLAIM_ID');
   refused({ ...forBank('ICICI'), bank: 'YES BANK' }, 'WRONG_BANK');
+  refused({ ...forBank('ICICI'), claim_count: 3, claim_ids: undefined }, 'CLAIM_COUNT_MISMATCH');
 });
 
 test('refused: the file was edited after the scan, or the as-of date was changed', () => {
@@ -92,38 +94,35 @@ test('ledger: only filed claims can be booked, at the filed amounts, once', asyn
   assert.equal(readRegister().journals.length, 1);
 });
 
-test('submit_report: a denied bank is HELD with the reason; a false FILED, a changed figure or a dropped flag is rejected', async () => {
-  const { tools } = await import('../src/mcp/tools.ts');
+test('submit_report: a denied bank is HELD with the reason; a false FILED, a missing bank or an unbooked filing is rejected', async () => {
+  const { finishAudit } = await import('../src/harjana/final.ts');
   const { postLedgerEntry } = await import('../src/harjana/ledger.ts');
-  const call = (name: string, args: object) => tools.find(t => t.name === name)!.handler(args) as Promise<string>;
-  const scanned = await call('scan_failed_payments', { file: FILE, as_of: '2026-11-30' });
-  const draft = JSON.parse(scanned.split('\n').at(-1)!);
   const all = calls();
   for (const bank of ['HDFC', 'ICICI']) fileClaim(forBank(bank)); // the reviewer denies SBI
-  const filed = all.filter(c => c.bank !== 'SBI').map(c => ({ bank: c.bank, amount: c.amount }));
-  const status = (sbi: object) => draft.banks.map((b: any) => (b.bank === 'SBI' ? { bank: 'SBI', ...sbi } : { bank: b.bank, status: 'FILED' }));
+  const base = { file: FILE, as_of: '2026-11-30' };
+  const status = (sbi: object) => all.map(c => (c.bank === 'SBI' ? { bank: 'SBI', ...sbi } : { bank: c.bank, status: 'FILED' })) as any;
   const held = status({ status: 'HELD', reason: 'principal dispute is open' });
 
-  assert.match(await call('submit_report', { ...draft, banks: held }), /REPORT REJECTED: filed claims are not booked/);
-  postLedgerEntry({ file: FILE, file_sha256: all[0].file_sha256, entries: filed, total: '800.00' });
-  assert.match(await call('submit_report', { ...draft, banks: status({ status: 'FILED' }) }), /SBI is reported FILED but the filing register has no filing/);
-  assert.match(await call('submit_report', { ...draft, banks: status({ status: 'HELD' }) }), /SBI is HELD without a reason/);
-  const lower = { ...draft, banks: held, figures: draft.figures.map((f: any) => (f.label === 'Total due' ? { ...f, value: '2400.00' } : f)) };
-  assert.match(await call('submit_report', lower), /says 2400.00 but the rule engine gives 2500.00/);
-  assert.match(await call('submit_report', { ...draft, banks: held, figures: draft.figures.slice(1) }), /missing figure "Total due" = 2500.00/);
+  assert.match(finishAudit({ ...base, banks: held }).text, /REPORT REJECTED: filed claims are not booked/);
+  postLedgerEntry({ file: FILE, file_sha256: all[0].file_sha256, entries: all.filter(c => c.bank !== 'SBI').map(c => ({ bank: c.bank, amount: c.amount })), total: '800.00' });
+  assert.match(finishAudit({ ...base, banks: status({ status: 'FILED' }) }).text, /SBI is reported FILED but the filing register has no filing/);
+  assert.match(finishAudit({ ...base, banks: status({ status: 'HELD' }) }).text, /SBI is HELD without a reason/);
+  assert.match(finishAudit({ ...base, banks: held.slice(1) }).text, /bank HDFC has Rs 300 due and is missing/);
+  assert.match(finishAudit({ ...base, banks: [...held, { bank: 'AXIS', status: 'FILED' }] }).text, /bank AXIS has nothing due in this file/);
 
-  const ok = await call('submit_report', { ...draft, banks: held });
-  assert.match(ok, /^REPORT ACCEPTED/);
-  assert.match(ok, /\*\*AS OF 2026-11-30\*\* \(source: instruction\)/);
-  assert.match(ok, /\| SBI \|.*\*\*HELD\*\*, not filed\. Reviewer said: "principal dispute is open"/);
-  assert.match(ok, /\*\*Filed:\*\* Rs 800 · \*\*Held:\*\* Rs 1,700 · \*\*Ledger:\*\* POSTED HRJ-J-0001 for Rs 800/);
+  const ok = finishAudit({ ...base, banks: held });
+  assert.equal(ok.accepted, true);
+  assert.match(ok.text, /\*\*AS OF 2026-11-30\*\* \(source: instruction\)/);
+  assert.match(ok.text, /\| N06 \| inputs\/__claims_test\.csv#row=6 \| SBI \|.*\| HELD \|/);
+  assert.match(ok.text, /\| SBI \|.*\*\*HELD\*\*, not filed\. Reviewer said: "principal dispute is open"/);
+  assert.match(ok.text, /\*\*Filed:\*\* Rs 800 · \*\*Held:\*\* Rs 1,700 · \*\*Ledger:\*\* POSTED HRJ-J-0001 for Rs 800/);
+  // The figures in the saved report are the engine's, whatever the model passed: it has no field to put a number in.
+  assert.deepEqual(ok.report!.figures.map(f => f.value).slice(0, 2), ['2500.00', '2600.00']);
 });
 
-test('submit_report: a file that cannot be audited is accepted only as a stop with no figures', async () => {
-  const { tools } = await import('../src/mcp/tools.ts');
-  const call = (name: string, args: object) => tools.find(t => t.name === name)!.handler(args) as Promise<string>;
-  const stop = await call('scan_failed_payments', { file: FILE, as_of: '2026-11-01' });
-  const draft = JSON.parse(stop.split('\n').at(-1)!.replace('Report to pass to submit_report: ', ''));
-  assert.match(await call('submit_report', draft), /^REPORT ACCEPTED[\s\S]*STOP: as_of 2026-11-01 is before 2026-11-30 \(row 8, date\)\. Nothing was scanned, filed or booked\.$/);
-  assert.match(await call('submit_report', { ...draft, flags: [] }), /REPORT REJECTED: the file cannot be audited/);
+test('submit_report: a file that cannot be audited ends as a stop with no figures', async () => {
+  const { finishAudit } = await import('../src/harjana/final.ts');
+  const done = finishAudit({ file: FILE, as_of: '2026-11-01' });
+  assert.match(done.text, /^REPORT ACCEPTED[\s\S]*STOP: as_of 2026-11-01 is before 2026-11-30 \(row 8, date\)\. Nothing was scanned, filed or booked\.$/);
+  assert.deepEqual([done.report!.figures.length, done.report!.flags[0].severity], [0, 'blocker']);
 });

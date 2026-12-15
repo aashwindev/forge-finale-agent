@@ -1,51 +1,60 @@
-import { toPaise } from '../data.ts';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { ROOT, config } from '../config.ts';
 import { checkReport, type Report } from '../report.ts';
-import { draftReport, loadScan, requiredFigures, requiredFlags } from './audit.ts';
+import { draftReport, loadScan } from './audit.ts';
 import { StopError, type Scan } from './engine.ts';
 import { bookedKey, filingsFor, readRegister, type Filing } from './register.ts';
 import { bankTable, clauses, headerLine, otherSections, oursTable, rs, totalsLine } from './render.ts';
 
-// The last step of an audit. The report the model submits is checked three ways before anyone sees it:
-// every figure is recomputed from its cited rows (report.ts), nothing the engine found is missing,
-// and every FILED or HELD status agrees with the filing register. Then the final text is written by code.
+// The last step of an audit. The model says only what happened to each bank's claim (FILED, or HELD with the
+// reviewer's reason); that is checked against the filing register. The report itself, every figure with the rows
+// it cites, is built here from the engine and put through the report check, and the final text is written by code.
 
 export interface BankStatus { bank: string; status: 'FILED' | 'HELD'; reason?: string }
-export interface AuditReport extends Report { file: string; banks?: BankStatus[]; ledger_held_reason?: string }
+export interface AuditArgs { file: string; as_of?: string; banks?: BankStatus[]; ledger_held_reason?: string }
+export interface Finished {
+  accepted: boolean; errors: string[];
+  /** What the tool returns to the model. */
+  text: string;
+  /** The checked report, with every figure citing its rows. Saved under out/audits/. */
+  report?: Report;
+  /** The lines the final message to the user must carry. */
+  relay?: string[];
+}
 
 const clean = (s?: string) => String(s ?? '').replace(/[|\r\n`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
 const up = (s: string) => s.trim().replace(/\s+/g, ' ').toUpperCase();
+/** One saved report per audited file, so a run can be found by the file it was given. */
+export const auditPath = (file: string, ext: 'json' | 'md') => join(config.reportsDir, 'audits', `${file.replace(/[^A-Za-z0-9._-]+/g, '_')}.${ext}`);
 
-export function finishAudit(report: AuditReport): { accepted: boolean; errors: string[]; text: string } {
-  const reject = (errors: string[]) => ({ accepted: false, errors, text: `REPORT REJECTED: ${errors.join('; ')}. Fix exactly these and call submit_report again.` });
+function save(file: string, report: Report, text: string): void {
+  mkdirSync(join(config.reportsDir, 'audits'), { recursive: true });
+  writeFileSync(auditPath(file, 'json'), JSON.stringify(report, null, 2));
+  writeFileSync(auditPath(file, 'md'), text + '\n');
+}
+
+export function finishAudit(a: AuditArgs): Finished {
+  const reject = (errors: string[]): Finished => ({ accepted: false, errors, text: `REPORT REJECTED: ${errors.join('; ')}. Fix exactly these and call submit_report again.` });
   let s: Scan;
   let sha: string;
   try {
-    ({ scan: s, sha256: sha } = loadScan(report.file, report.as_of));
+    ({ scan: s, sha256: sha } = loadScan(a.file, a.as_of));
   } catch (e) {
     if (!(e instanceof StopError)) throw e;
-    // The file cannot be audited. The only acceptable report says so and claims nothing.
-    const said = (report.flags ?? []).some(f => f.severity === 'blocker');
-    if (report.figures?.length || !said) return reject([`the file cannot be audited (${e.message}): submit no figures and one blocker flag with this message`]);
-    return { accepted: true, errors: [], text: `REPORT ACCEPTED. Send this to the user as your final message, word for word:\n\nSTOP: ${e.message}. Nothing was scanned, filed or booked.` };
-  }
-
-  const traced = checkReport(report);
-  const errors = [...traced.errors];
-  for (const want of requiredFigures(s)) {
-    const got = (report.figures ?? []).find(f => up(f.label) === up(want.label));
-    if (!got) errors.push(`missing figure "${want.label}" = ${want.value}`);
-    else if (toPaise(got.value) !== toPaise(want.value)) errors.push(`figure "${want.label}" is ${got.value} but the engine gives ${want.value}`);
-  }
-  for (const want of requiredFlags(s)) {
-    const code = want.message.split(':')[0];
-    if (!(report.flags ?? []).some(f => f.message.includes(code) && (f.sources ?? []).includes(want.sources[0]))) errors.push(`missing flag ${code} on ${want.sources[0]}`);
+    // The file cannot be audited. The report says so and claims nothing.
+    const stop = `STOP: ${e.message}. Nothing was scanned, filed or booked.`;
+    const report: Report = { title: 'Audit stopped', summary: `The file could not be audited: ${e.message}.`, ...(a.as_of ? { as_of: a.as_of } : {}), figures: [], flags: [{ severity: 'blocker', message: `STOP: ${e.message}`, sources: [] }] };
+    save(a.file, report, stop);
+    return { accepted: true, errors: [], report, relay: [stop], text: `REPORT ACCEPTED. Send this to the user as your final message, word for word:\n\n${stop}` };
   }
 
   // Statuses come from the filing register, never from the model's say-so.
+  const errors: string[] = [];
   const reg = readRegister();
   const filings = filingsFor(reg, s.file, sha);
   const filed = new Map(filings.map(f => [f.bank, f]));
-  const stated = new Map((report.banks ?? []).map(b => [up(b.bank), b]));
+  const stated = new Map((a.banks ?? []).map(b => [up(b.bank), b]));
   const held = new Map<string, string>();
   for (const b of s.by_bank.filter(x => x.due > 0)) {
     const st = stated.get(b.bank);
@@ -62,27 +71,55 @@ export function finishAudit(report: AuditReport): { accepted: boolean; errors: s
   if (filings.length) {
     const refs = filings.flatMap(f => f.claims.map(c => c.ref));
     const journals = [...new Set(refs.map(r => reg.booked[bookedKey(s.file, sha, r)]).filter(Boolean))];
-    const bookedAll = refs.every(r => reg.booked[bookedKey(s.file, sha, r)]);
-    if (bookedAll) ledger = `POSTED ${journals.join(', ')} for ${rs(filings.reduce((a, f) => a + f.amount, 0))}`;
-    else if (!clean(report.ledger_held_reason)) errors.push("filed claims are not booked: call post_ledger_entry, or if it was denied pass ledger_held_reason with the reviewer's words");
-    else ledger = `NOT POSTED. Reviewer said: "${clean(report.ledger_held_reason)}"`;
+    if (refs.every(r => reg.booked[bookedKey(s.file, sha, r)])) ledger = `POSTED ${journals.join(', ')} for ${rs(filings.reduce((x, f) => x + f.amount, 0))}`;
+    else if (!clean(a.ledger_held_reason)) errors.push("filed claims are not booked: call post_ledger_entry, or if it was denied pass ledger_held_reason with the reviewer's words");
+    else ledger = `NOT POSTED. Reviewer said: "${clean(a.ledger_held_reason)}"`;
   }
   if (errors.length) return reject(errors);
-  return { accepted: true, errors: [], text: `REPORT ACCEPTED: every figure matches its cited rows, every recipient matches the rule card, every status matches the filing register.\nSend the report below to the user as your final message, word for word and complete.\n\n${finalText(s, filings, held, ledger)}` };
+
+  // The report is built here from the engine, then put through the same check as any report:
+  // every figure recomputed from the rows it cites. A figure that failed would be a bug, and is refused, not shown.
+  const report = draftReport(s, a.as_of);
+  const traced = checkReport(report);
+  if (!traced.ok) return reject(traced.errors);
+  const full = finalText(s, filings, held, ledger);
+  save(s.file, report, full);
+  const shown = finalText(s, filings, held, ledger, MESSAGE_ROWS, relative(ROOT, auditPath(s.file, 'md')));
+  return { accepted: true, errors: [], report, relay: [headerLine(s), totalsLine(s)], text: `REPORT ACCEPTED: every figure matches its cited rows, every recipient matches the rule card, every status matches the filing register.\nSend the report below to the user as your final message, word for word and complete.\n\n${shown}` };
 }
 
-export function finalText(s: Scan, filings: Filing[], held: Map<string, string>, ledger: string): string {
+/** The lines of a saved report that the final message must carry: the as-of line and the totals, or the stop. */
+export function relayLines(file: string): string[] {
+  const text = readFileSync(auditPath(file, 'md'), 'utf8');
+  if (text.startsWith('STOP')) return [text.trim()];
+  return text.split('\n').filter(l => l.startsWith('**AS OF ') || l.startsWith('**Totals:**'));
+}
+
+/** Rows shown per table in the message the model relays. The saved report always has every row. */
+export const MESSAGE_ROWS = 30;
+
+export function finalText(s: Scan, filings: Filing[], held: Map<string, string>, ledger: string, maxRows = Infinity, fullReport = ''): string {
   const filed = new Map(filings.map(f => [f.bank, f]));
   const claims = s.ours.filter(c => c.due > 0);
   const rest = s.ours.filter(c => c.due <= 0);
-  const heldTotal = s.by_bank.filter(b => b.due > 0 && !filed.has(b.bank)).reduce((a, b) => a + b.due, 0);
+  const heldTotal = s.by_bank.filter(b => b.due > 0 && !filed.has(b.bank)).reduce((x, b) => x + b.due, 0);
+  // A long register is shown in part, largest amounts first, with the count left over and where the rest is.
+  const cut = <T>(xs: T[]) => xs.slice(0, maxRows);
+  const more = (n: number) => (n > maxRows ? [`_${n - maxRows} more row(s) are in the full report: \`${fullReport}\`. Every row is counted in the totals._`] : []);
+  const biggest = [...claims].sort((x, y) => y.due - x.due || x.row - y.row);
+  const shown: Scan = { ...s, not_ours: cut(s.not_ours), not_failed: cut(s.not_failed), flags: cut(s.flags) };
+  const [notOursHead, notOursBody, notFailedHead, notFailedBody, flagsHead, flagsBody] = otherSections(shown);
   return [
     headerLine(s),
     `### Claims: compensation owed to us and not received (${claims.length})`,
-    claims.length ? oursTable(claims, c => (filed.has(c.bank) ? `FILED ${filed.get(c.bank)!.id}` : 'HELD')) : 'None. Nothing is owed to us that has not already arrived.',
+    claims.length ? oursTable(cut(biggest), c => (filed.has(c.bank) ? `FILED ${filed.get(c.bank)!.id}` : 'HELD')) : 'None. Nothing is owed to us that has not already arrived.',
+    ...more(claims.length),
     `### Other rows owed to us, nothing to claim (${rest.length})`,
-    rest.length ? oursTable(rest) : 'None.',
-    ...otherSections(s),
+    rest.length ? oursTable(cut(rest)) : 'None.',
+    ...more(rest.length),
+    notOursHead.replace(`(${shown.not_ours.length})`, `(${s.not_ours.length})`), notOursBody, ...more(s.not_ours.length),
+    notFailedHead.replace(`(${shown.not_failed.length})`, `(${s.not_failed.length})`), notFailedBody, ...more(s.not_failed.length),
+    `### Flags (${s.flags.length}; ${s.flags.filter(f => f.left_out).length} rows left out)`, flagsBody, ...more(s.flags.length),
     '### Totals and filings',
     totalsLine(s),
     ...(s.by_bank.length ? [bankTable(s, bank => {
@@ -91,17 +128,17 @@ export function finalText(s: Scan, filings: Filing[], held: Map<string, string>,
       if (b.due <= 0) return 'no claim';
       return f ? `**FILED** ${f.id} for ${rs(f.amount)} (as of ${f.as_of})` : `**HELD**, not filed. Reviewer said: "${held.get(bank) ?? ''}"`;
     })] : []),
-    `**Filed:** ${rs(filings.reduce((a, f) => a + f.amount, 0))} · **Held:** ${rs(heldTotal)} · **Ledger:** ${ledger}`,
+    `**Filed:** ${rs(filings.reduce((x, f) => x + f.amount, 0))} · **Held:** ${rs(heldTotal)} · **Ledger:** ${ledger}`,
     ...(filings.length ? [`**Documents:** ${filings.map(f => `\`outbox/claims/${f.id}/\``).join(', ')} (grievance letter and escalation pack for each).`] : []),
     ...clauses(s),
     '_Mock grievance desk and mock ledger; synthetic data. Not legal or accounting advice._',
   ].join('\n\n');
 }
 
-/** The report for scan_failed_payments to hand the model: the engine's figures and flags, with the statuses left for it to fill in. */
-export function draftAudit(s: Scan, asOfTyped?: string | null): object {
+/** The submit_report arguments a scan leads to: the file, the typed as-of date, and each bank's status for the model to fill in. */
+export function submitArgs(s: Scan, asOfTyped?: string | null): object {
   return {
-    ...draftReport(s, asOfTyped), file: s.file,
+    file: s.file, ...(asOfTyped ? { as_of: asOfTyped } : {}),
     banks: s.by_bank.filter(b => b.due > 0).map(b => ({ bank: b.bank, status: 'FILED or HELD', reason: "only when HELD: the reviewer's words" })),
   };
 }
