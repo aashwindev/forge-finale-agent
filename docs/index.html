@@ -11,143 +11,97 @@
 <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-<nav class="nav"><a class="brand" href="/"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#141615"/><path fill="#c4fa4f" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</a><a href="#how">How it works</a><a href="#trust">Trust</a><a href="#results">Results</a><a href="#try">Try it</a><span class="sp"></span><a href="/check/">Phone check</a><a href="/me/">My money</a><a data-local href="/app">Reviewer app</a><a class="btn" href="/check/">Check in 30 s</a></nav>
-
+<nav class="nav"><a class="brand" href="/"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#141615"/><path fill="#c4fa4f" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</a><a href="#how">How it works</a><a href="#trust">Trust</a><a href="#results">Results</a><span class="sp"></span><a href="/check/">Quick check</a><a data-local href="/app">Reviewer app</a><a class="btn" href="/me/" data-sound="coin">Find my money</a></nav>
 <header class="hero"><div class="wrap lp-hero">
-  <div>
-    <div class="over" style="color:var(--lime)">Copeybara · the claims agent for everyone in India</div>
+  <div class="lp-intro">
+    <div class="over" style="color:var(--lime)">Copeybara</div>
     <h1>The law already owes you money. Copey collects it.</h1>
-    <p>RBI makes banks and lenders pay you for every day they are late: ₹100 a day for a stuck payment, ₹5,000 a day for property papers held back. It is owed whether you ask or not, and almost nobody collects. Copey finds every rupee in your records, proves it to the row, files the claim when you say yes, and chases it until it lands.</p>
-    <div class="row"><a class="btn" href="/check/">Check in 30 seconds →</a><a class="btn alt" href="/me/">See all my money</a></div>
-    <small>Finale build: synthetic data, a mock grievance desk and a mock ledger. Nothing is sent to a real bank. Not legal or accounting advice.</small>
+    <p>Banks pay you for every day they are late. Connect your accounts, see what you are owed, approve the claim.</p>
+    <div class="row"><a class="btn lp-cta" href="/me/" data-sound="coin">Find my money →</a><a class="btn alt" href="/check/">One problem? Quick check</a></div>
+    <small>Demo build: synthetic data, mock grievance desk. Not legal advice.</small>
   </div>
   <div class="lp-phone" aria-hidden="true">
     <div class="lp-card">
-      <div class="lp-k">The law says you are owed</div>
-      <div class="lp-big">₹1,000</div>
-      <div class="lp-sub">HDFC BANK · 2 late ATM reversals</div>
-      <div class="lp-row"><span>S000411552210 · 3 days × ₹100</span><b>₹300</b></div>
-      <div class="lp-row"><span>S001122665544 · 12 days × ₹100, less ₹500 paid</span><b>₹700</b></div>
-      <div class="lp-src">source: statement.csv#row=1, #row=6 · RBI/2019-20/67 Annex 1a</div>
-      <div class="lp-ask"><span>Needs approval</span><b>file_claim · HDFC BANK · ₹1,000</b><i>Allow</i><i class="d">Deny</i></div>
+      <div class="lp-k"><span class="lp-scan"></span>Scanning your statement</div>
+      <div class="lp-big" data-count="1000" data-prefix="₹" data-ms="1600">₹0</div>
+      <div class="lp-sub">HDFC BANK owes you</div>
+      <div class="lp-row" style="--i:0"><span>ATM, reversed 3 days late</span><b>₹300</b></div>
+      <div class="lp-row" style="--i:1"><span>ATM, 12 days late, ₹500 paid</span><b>₹700</b></div>
+      <div class="lp-src">statement.csv#row=1, #row=6 · RBI/2019-20/67</div>
+      <div class="lp-ask"><span>Waiting for you</span><b>file_claim · HDFC BANK · ₹1,000</b><i>Allow</i><i class="d">Deny</i></div>
     </div>
-    <img src="/assets/brand/copey-done.webp" alt="" width="200" height="266">
+    <img class="lp-float" src="/assets/brand/copey-done.webp" alt="" width="200" height="266">
   </div>
 </div></header>
 
 <section class="sec"><div class="wrap">
-  <div class="over">Four laws, one rule card each</div>
-  <h2>What the law already pays you</h2>
-  <p class="lead">Each law is one entry in <code>data/rule-card.json</code>: clause, deadline, amount per day, who is owed, and the date it came into force. The engine holds no law-specific number, so a new law is a new card, not new code.</p>
-  <div class="grid g4 lp-laws">
-    <div class="card"><div class="lp-rate">₹100<small>/day</small></div><h3>Failed payments</h3><p>ATM, UPI, IMPS, card, NACH, AePS, wallets. T+1 or T+5. RBI/2019-20/67.</p></div>
-    <div class="card"><div class="lp-rate">₹5,000<small>/day</small></div><h3>Property papers</h3><p>Not returned 30 days after a loan is closed (60 if lost). RBI/2023-24/60.</p></div>
-    <div class="card"><div class="lp-rate">₹100<small>/day</small></div><h3>Credit report</h3><p>Not corrected 30 days after the complaint. RBI/2023-24/72.</p></div>
-    <div class="card"><div class="lp-rate">₹500<small>/day</small></div><h3>Card not closed</h3><p>Not closed 7 working days after you asked. RBI/2022-23/92 para 8(a).</p></div>
+  <h2 data-reveal>Four laws. Paid by the day.</h2>
+  <div class="grid g4 lp-laws" data-reveal-group>
+    <div class="card"><div class="lp-rate"><span data-count="100" data-prefix="₹">₹100</span><small>/day</small></div><h3>Failed payment</h3><p>ATM, UPI, IMPS, card. Not reversed in time.</p></div>
+    <div class="card"><div class="lp-rate"><span data-count="5000" data-prefix="₹">₹5,000</span><small>/day</small></div><h3>Property papers</h3><p>Not returned 30 days after your loan closed.</p></div>
+    <div class="card"><div class="lp-rate"><span data-count="100" data-prefix="₹">₹100</span><small>/day</small></div><h3>Credit report</h3><p>Not fixed 30 days after you complained.</p></div>
+    <div class="card"><div class="lp-rate"><span data-count="500" data-prefix="₹">₹500</span><small>/day</small></div><h3>Card not closed</h3><p>Still open 7 working days after you asked.</p></div>
   </div>
 </div></section>
 
-<section class="sec band"><div class="wrap">
-  <div class="over">The hard part</div>
-  <h2>Counting late days is easy. Knowing who is owed is not.</h2>
-  <p class="lead">The mistake that gets a claim thrown out is claiming money that belongs to someone else. For a failed transfer the circular pays the beneficiary; for a merchant payment it names nobody. Copey claims only the rows owed to you and lists the rest with no amount.</p>
-  <div class="sample"><table>
-    <thead><tr><th>ref</th><th>what happened</th><th>rule</th><th>days late</th><th class="r">compensation</th><th>owed to</th></tr></thead>
-    <tbody>
-      <tr><td>N02</td><td>IMPS to us failed on 4 Nov, credited 9 Nov</td><td>Annex 3a · T+1</td><td class="r">4</td><td class="r">₹400, ₹100 already paid</td><td><span class="tag us">US · claim ₹300</span></td></tr>
-      <tr><td>N04</td><td>ATM debit without cash on 6 Nov, reversed 14 Nov</td><td>Annex 1a · T+5</td><td class="r">3</td><td class="r">₹300</td><td><span class="tag us">US · claim ₹300</span></td></tr>
-      <tr><td>N05</td><td>IMPS we sent failed</td><td>Annex 3a · T+1</td><td class="r"></td><td class="r">no amount</td><td><span class="tag no">PAYEE · not ours</span></td></tr>
-      <tr><td>N06</td><td>NACH debit after the mandate was revoked, still not reversed</td><td>Annex 7b · T+1</td><td class="r">17 and counting</td><td class="r">₹1,700</td><td><span class="tag us">US · claim ₹1,700</span></td></tr>
-      <tr><td>N07</td><td>Card payment at a shop failed</td><td>Annex 2b · T+5</td><td class="r"></td><td class="r">no amount</td><td><span class="tag no">NOT NAMED · not ours</span></td></tr>
-    </tbody>
-  </table></div>
-  <p class="hint" style="margin-top:10px">From <code>data/samples/normal.csv</code>, as of 30 Nov 2026.</p>
+<section class="sec band" id="how"><div class="wrap">
+  <h2 data-reveal>Connect. Check. Approve.</h2>
+  <div class="grid g3 lp-steps" data-reveal-group>
+    <a class="card lp-step" href="/me/"><div class="num">1</div><h3>Connect what you have</h3><div class="lp-src-icons"><span>🔗 Account Aggregator</span><span>🏦 Statement</span><span>✉️ Email</span><span>📄 Papers</span></div></a>
+    <div class="card lp-step"><div class="num">2</div><h3>Copey checks every row</h3><p>A rule engine, not the model, works out each rupee and cites the row it came from.</p></div>
+    <div class="card lp-step gate"><div class="num">3</div><h3>You approve, Copey files</h3><p>Nothing is sent until you tap Allow. Then it tracks the claim until it is paid.</p></div>
+  </div>
 </div></section>
 
-<section class="sec" id="how"><div class="wrap">
-  <div class="over">How it works</div>
-  <h2>One file in, one checked claim out</h2>
-  <p class="lead">The agent loop runs in a TrueForge session. The arithmetic never touches the model: code computes, Copey relays.</p>
-  <div class="grid g4">
-    <div class="card"><div class="num">1 · Scan</div><h3>The rule engine decides every row</h3><p>Deadline, days late, amount, received and due, in integer paise, each with its <code>file#row=N</code> and clause.</p></div>
-    <div class="card gate"><div class="num" style="color:var(--held)">2 · File · you approve</div><h3>One claim per bank</h3><p>TrueForge pauses the run. You see the bank, the amount and the rows, then Allow or Deny. A grievance letter and an Ombudsman pack are written.</p></div>
-    <div class="card gate"><div class="num" style="color:var(--held)">3 · Book · you approve</div><h3>The receivable</h3><p>Only banks whose claim was filed are booked. A bank you denied cannot be.</p></div>
-    <div class="card"><div class="num">4 · Report</div><h3>Built and checked in code</h3><p>Every figure is recomputed from the rows it cites before you see it. On the 1st of each month a read-only watch agent checks what was paid.</p></div>
+<section class="sec" id="trust"><div class="wrap lp-split">
+  <div data-reveal>
+    <h2>Boring in the right places</h2>
+    <img class="lp-copey lp-float" src="/assets/brand/copey-protected.webp" alt="" width="220" height="292">
   </div>
+  <div class="grid g2 lp-trust" data-reveal-group>
+    <div class="card"><h3>The model never does maths</h3><p>Code computes every figure and re-checks the report.</p></div>
+    <div class="card"><h3>Your Allow means what you saw</h3><p>Change the file or the amount and the claim is refused.</p></div>
+    <div class="card"><h3>Never someone else's money</h3><p>A transfer you sent belongs to the payee. Listed, not claimed.</p></div>
+    <div class="card"><h3>Never guesses</h3><p>Odd rows are flagged. Hidden instructions do nothing.</p></div>
+  </div>
+</div></section>
+
+<section class="sec band" id="results"><div class="wrap">
+  <h2 data-reveal>Measured, not claimed</h2>
+  <div class="grid g4 lp-stats" data-reveal-group>
+    <div class="card"><b><span data-count="35">35</span>/35</b><span>live on TrueForge, twice</span></div>
+    <div class="card"><b><span data-count="600">600</span>/600</b><span>random files agree with a second implementation</span></div>
+    <div class="card"><b>$0.003</b><span>per run · 9.8 s · 86% cached</span></div>
+    <div class="card"><b>0</b><span>claims ever filed for someone else's money</span></div>
+  </div>
+  <p class="hint" style="margin-top:14px"><a href="https://github.com/aashwindev/forge-finale-agent/blob/main/docs/RESULTS.md">Every number, with the raw files →</a></p>
 </div></section>
 
 <section class="sec lp-vision"><div class="wrap">
-  <div class="over" style="color:var(--lime)">Where this goes</div>
-  <h2>Every late-penalty law in India, one rule card at a time</h2>
-  <p class="lead">Indian law is full of promises with a per-day price on them, and almost none of them get collected. Copey's engine holds no law-specific number: a law is a card with a deadline, a rate and who is owed. Four cards are live today. Each one after that is data, not a rewrite.</p>
-  <div class="lp-cards">
-    <div class="lp-c live"><i>Live</i><b>Failed payments</b><span>RBI · ₹100/day</span></div>
-    <div class="lp-c live"><i>Live</i><b>Property papers</b><span>RBI · ₹5,000/day</span></div>
-    <div class="lp-c live"><i>Live</i><b>Credit report fixes</b><span>RBI · ₹100/day</span></div>
-    <div class="lp-c live"><i>Live</i><b>Card closure</b><span>RBI · ₹500/day</span></div>
-    <div class="lp-c"><i>Next card</i><b>Flight cancelled or boarding denied</b><span>DGCA passenger charter</span></div>
-    <div class="lp-c"><i>Next card</i><b>Insurance claim paid late</b><span>IRDAI interest on delay</span></div>
-    <div class="lp-c"><i>Next card</i><b>Home handed over late</b><span>RERA section 18 interest</span></div>
-    <div class="lp-c"><i>Next card</i><b>Tax refund paid late</b><span>Income-tax section 244A interest</span></div>
+  <h2 data-reveal>Every late-penalty law in India. One card at a time.</h2>
+  <p class="lead" data-reveal>A law is data: a deadline, a rate, who is owed. Four are live.</p>
+  <div class="lp-cards" data-reveal-group>
+    <div class="lp-c live"><i>Live</i><b>Failed payments</b><span>RBI</span></div>
+    <div class="lp-c live"><i>Live</i><b>Property papers</b><span>RBI</span></div>
+    <div class="lp-c live"><i>Live</i><b>Credit report fixes</b><span>RBI</span></div>
+    <div class="lp-c live"><i>Live</i><b>Card closure</b><span>RBI</span></div>
+    <div class="lp-c"><i>Next</i><b>Flights cancelled</b><span>DGCA</span></div>
+    <div class="lp-c"><i>Next</i><b>Insurance paid late</b><span>IRDAI</span></div>
+    <div class="lp-c"><i>Next</i><b>Homes handed over late</b><span>RERA s.18</span></div>
+    <div class="lp-c"><i>Next</i><b>Tax refunds paid late</b><span>s.244A</span></div>
   </div>
-  <div class="grid g3" style="margin-top:22px">
-    <div class="card"><h3>For every person</h3><p>One place for every rupee the system owes you, found from the records you already have, claimed with one tap, tracked to the bank's deadline and the Ombudsman.</p></div>
-    <div class="card"><h3>For every business</h3><p>A month's payment register audited in seconds: every failed UPI, NACH and card payment, who is owed, the letter and the ledger entry, each waiting for approval.</p></div>
-    <div class="card"><h3>For every CA firm</h3><p>Two hundred clients, one engine. The monthly watch re-checks every open claim on the 1st, so money stops slipping away quietly.</p></div>
-  </div>
+  <p style="margin-top:28px" data-reveal><a class="btn lime" href="/me/" data-sound="coin">Find my money →</a></p>
 </div></section>
 
-<section class="sec band" id="trust"><div class="wrap lp-split">
-  <div>
-    <div class="over">Trust and safety</div>
-    <h2>Boring in the right places</h2>
-    <p class="lead">An agent that files money-shaped things has to fail safe. These are enforced in code and covered by tests.</p>
-    <img class="lp-copey" src="/assets/brand/copey-protected.webp" alt="" width="220" height="292">
-  </div>
-  <div class="grid g2">
-    <div class="card"><h3>The model has no field for a number</h3><p>No tool takes a figure from the model. The report is written by code and checked against the rows it cites.</p></div>
-    <div class="card"><h3>An approval means what you saw</h3><p>When an approved call runs, the file is hashed and the engine runs again. A changed file, amount or claim is refused.</p></div>
-    <div class="card"><h3>Denial is an outcome</h3><p>A bank you deny is reported HELD with your reason. It is never retried and never booked.</p></div>
-    <div class="card"><h3>Hidden instructions do nothing</h3><p>Free-text notes never reach the model. A note that says "ignore the rules" is flagged and changes nothing.</p></div>
-    <div class="card"><h3>It never guesses</h3><p>Unknown channel, impossible date, duplicate reference: flagged and left out. A file that cannot be audited stops and says why.</p></div>
-    <div class="card"><h3>Nothing is filed twice</h3><p>Run the same file again and nothing is duplicated. A week later, only what accrued since is claimed.</p></div>
-  </div>
-</div></section>
-
-<section class="sec" id="results"><div class="wrap">
-  <div class="over">Measured, not claimed</div>
-  <h2>Results</h2>
-  <p class="lead">Every number below comes from a file in the repo: <code>npm test</code>, <code>npm run eval</code> and <a href="https://github.com/aashwindev/forge-finale-agent/blob/main/docs/RESULTS.md">docs/RESULTS.md</a>.</p>
-  <div class="grid g4 lp-stats">
-    <div class="card"><b>35 / 35</b><span>hand-worked cases through the tool code (9 normal, 26 hard)</span></div>
-    <div class="card"><b>600 / 600</b><span>random registers agree row by row with an independent second implementation. 0 claims ever filed for someone else's money</span></div>
-    <div class="card"><b>35 / 35 ×2</b><span>live on TrueForge with DeepSeek V4.1 Flash, the default model: same score as Claude Sonnet 5.5</span></div>
-    <div class="card"><b>$0.003</b><span>per run, 9.8 s, 86% of input from cache. 26× cheaper than Sonnet, because the model does no maths: about 5 calls a run, flat at 8 rows or 2,000</span></div>
-  </div>
-</div></section>
-
-<section class="sec band" id="try"><div class="wrap">
-  <div class="over">Try it</div>
-  <h2>On your phone, or on your laptop</h2>
-  <p class="lead">The phone check and the dashboard run the same rule engine in the browser: nothing you type leaves the page. The reviewer app, the agent and the monthly watch run on your laptop through TrueForge.</p>
-  <div class="grid g2">
-    <pre><span class="c"># the agent, through TrueForge</span>
-git clone https://github.com/aashwindev/forge-finale-agent
+<footer class="foot"><div class="wrap">
+  <details class="lp-dev"><summary>Run it yourself</summary><pre>git clone https://github.com/aashwindev/forge-finale-agent
 cd forge-finale-agent && npm install
-cp .env.example .env <span class="c"># gateway key and model ids</span>
-npm start            <span class="c"># TrueForge, MCP server, both agents, web app</span>
-npm run agent -- data/samples/normal.csv 2026-11-30
-npm run eval         <span class="c"># every case, score, cost and time</span></pre>
-    <pre><span class="c"># no key needed: the tools, with you as the reviewer</span>
-npm install
-npm run web          <span class="c"># http://localhost:8800/app</span>
-npm run demo         <span class="c"># the whole flow on tool code alone</span>
-npm test             <span class="c"># 121 tests, 35 cases, the oracle</span></pre>
-  </div>
-  <p style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="/check/">Phone check</a><a class="btn alt" href="/me/">Dashboard</a><a class="btn alt" data-local href="/app">Reviewer app</a><a class="btn alt" href="https://github.com/aashwindev/forge-finale-agent">GitHub</a></p>
-</div></section>
-
-<footer class="foot"><div class="wrap">Team Incept: Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni. Every model call goes through TrueForge. Rules: RBI/2019-20/67, RBI/2023-24/60, RBI/2023-24/72, RBI/2022-23/92 para 8(a). Calendar days, no bank-holiday calendar. Synthetic data only.</div></footer>
+cp .env.example .env   <span class="c"># gateway key</span>
+npm start              <span class="c"># TrueForge, MCP server, agents, web app</span>
+npm run eval           <span class="c"># every case: score, cost, time</span></pre></details>
+  <p>Team Incept · <a data-local href="/app">Reviewer app</a> · <a href="https://github.com/aashwindev/forge-finale-agent">GitHub</a> · Every model call goes through TrueForge. Synthetic data only.</p>
+</div></footer>
 <script src="/assets/landing.js"></script>
+<script src="/assets/fx.js"></script>
 </body>
 </html>

@@ -223,3 +223,30 @@ svg.curve .mark{stroke:#1c2430;stroke-width:1.5;stroke-dasharray:4 3}
 .lp-c.live{border:1px solid #c4fa4f66;background:#c4fa4f14}.lp-c.live i{color:var(--lime)}
 .lp-vision .card{background:#ffffff0d;border-color:#ffffff1f;box-shadow:none}.lp-vision .card h3{color:#fff}.lp-vision .card p{color:#cfe0d4}
 @media(max-width:900px){.lp-cards{grid-template-columns:1fr 1fr}.lp-vision{margin:0 8px;border-radius:30px}}
+/* Motion: the hero card fills in like a live scan, Copey floats, the Allow button breathes. Off for reduced motion. */
+.lp-row{opacity:0;transform:translateX(-10px);animation:lp-in .5s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(.5s + var(--i) * .45s)}
+.lp-src{opacity:0;animation:lp-in .5s ease forwards;animation-delay:1.5s}
+.lp-ask{opacity:0;transform:translateY(12px);animation:lp-in .6s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:1.9s}
+.lp-ask i:not(.d){animation:lp-breathe 2.2s ease-in-out 2.6s infinite}
+@keyframes lp-in{to{opacity:1;transform:none}}
+@keyframes lp-breathe{0%,100%{box-shadow:0 0 0 0 #15553a66}50%{box-shadow:0 0 0 7px #15553a00}}
+.lp-scan{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2f9e5f;margin-right:8px;vertical-align:1px;animation:lp-pulse 1.2s ease-in-out infinite}
+@keyframes lp-pulse{50%{opacity:.25}}
+.lp-float{animation:lp-float 5s ease-in-out infinite}
+@keyframes lp-float{50%{transform:translateY(-10px) rotate(-1.5deg)}}
+.lp-card{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.lp-phone:hover .lp-card{transform:rotate(-1deg) translateY(-4px)}
+.lp-cta{position:relative;box-shadow:0 10px 30px -8px #c4fa4f88}
+.lp-cta:hover{transform:translateY(-1px)}
+.lp-intro>*{opacity:0;transform:translateY(14px);animation:lp-in .7s cubic-bezier(.2,.7,.2,1) forwards}
+.lp-intro>*:nth-child(2){animation-delay:.08s}.lp-intro>*:nth-child(3){animation-delay:.16s}.lp-intro>*:nth-child(4){animation-delay:.24s}.lp-intro>*:nth-child(5){animation-delay:.32s}
+.card{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s}
+.lp-laws .card:hover,.lp-steps .card:hover,.lp-trust .card:hover,.lp-stats .card:hover{transform:translateY(-4px);box-shadow:0 2px 4px #12281e0d,0 22px 40px -18px #15553a55}
+.lp-step{text-decoration:none;color:inherit;display:block}
+.lp-step .num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--night);color:var(--lime);font-weight:760;margin-bottom:12px}
+.lp-step.gate .num{background:var(--accent);color:#0b1a12}
+.lp-src-icons{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lp-src-icons span{font-size:12.5px;font-weight:600;background:var(--mint);color:var(--brand);border-radius:999px;padding:4px 10px}
+.lp-c{transition:transform .3s,border-color .3s}.lp-c:hover{transform:translateY(-3px);border-color:#c4fa4f66}
+.lp-dev summary{cursor:pointer;font-weight:650;color:var(--brand);margin-bottom:8px}.lp-dev pre{max-width:640px}
+.hint{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){.lp-row,.lp-src,.lp-ask,.lp-intro>*{opacity:1;transform:none;animation:none}.lp-float,.lp-scan,.lp-ask i{animation:none}}

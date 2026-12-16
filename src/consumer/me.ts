@@ -2,15 +2,21 @@ import { tableFrom } from '../data.ts';
 import { RULE_CARD, StopError, scan, type OursRow, type Scan } from '../copeybara/engine.ts';
 import { caseCsv, kindOf, letter } from './check.ts';
 import { importStatement } from './statement.ts';
+import { importAa } from './aa.ts';
 import { h, post, streamRun } from './runview.ts';
 import sampleStatement from '../../data/samples/statement.csv';
 import laterStatement from '../../data/demo/statement-later.csv';
+import aaSandbox from '../../data/demo/aa-sbi.json' with { type: 'json' };
 
 // The dashboard: everything banks and lenders owe one person, found from what they connect, claimed with their
 // approval, and tracked until it is paid. Sources become one register; the rule engine decides every row, in the
 // browser. Filing and tracking go through the server (`npm run web`), where the agent runs on TrueForge.
 
-interface Source { id: string; type: 'statement' | 'loan' | 'credit'; label: string; rows: string }
+type SourceType = 'statement' | 'aa' | 'loan' | 'credit' | 'card';
+interface Source { id: string; type: SourceType; label: string; rows: string }
+const ICON: Record<SourceType, string> = { statement: '🏦', aa: '🔗', loan: '🏠', credit: '📊', card: '💳' };
+/** Motion and sound from /assets/fx.js, when it loaded. */
+const fx = () => (window as any).fx as { play(n: string): void; count(el: HTMLElement): void } | undefined;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const inr = (p: number) => '₹' + (p / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -23,7 +29,7 @@ let filed: string[] = JSON.parse(store.get('copeybara.filed') ?? '[]');
 const save = () => { store.set('copeybara.sources', JSON.stringify(sources)); store.set('copeybara.filed', JSON.stringify(filed)); };
 
 const register = () => `${HEADER}\n${sources.map(s => s.rows.trim()).filter(Boolean).join('\n')}\n`;
-const LAW_ICON: Record<string, string> = { FAILED_PAYMENTS: '💳', PROPERTY_DOCS: '🏠', CREDIT_REPORT: '📊' };
+const LAW_ICON: Record<string, string> = { FAILED_PAYMENTS: '🏧', PROPERTY_DOCS: '🏠', CREDIT_REPORT: '📊', CREDIT_CARD: '💳' };
 
 function addStatement(text: string, bank: string, label: string) {
   const r = importStatement(text, bank);
@@ -32,11 +38,21 @@ function addStatement(text: string, bank: string, label: string) {
   save(); render();
 }
 
-function addCase(type: 'loan' | 'credit', bank: string, date: string, resolved: string, lost: boolean) {
-  const id = `${type === 'loan' ? 'LN' : 'CR'}${Date.now().toString(36).toUpperCase()}`;
-  const csv = caseCsv({ kind: type === 'loan' ? 'PROPERTY' : 'CREDIT', bank, date, resolved, lost, today: today() });
+/** Account Aggregator FI data (ReBIT deposit schema): each account becomes a source, read by the same statement pairing. */
+function addAa(text: string, bank: string, label: string) {
+  for (const r of importAa(text, bank)) {
+    const acct = r.account.masked || 'account';
+    sources = sources.filter(s => !(s.type === 'aa' && s.label.startsWith(`${bank} ${acct}`)));
+    sources.push({ id: `aa${Date.now().toString(36)}`, type: 'aa', label: `${bank} ${acct} · ${label} · ${r.lines} transactions, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n') });
+  }
+  save(); render();
+}
+
+function addCase(type: 'loan' | 'credit' | 'card', bank: string, date: string, resolved: string, lost: boolean) {
+  const id = `${type === 'loan' ? 'LN' : type === 'card' ? 'CC' : 'CR'}${Date.now().toString(36).toUpperCase()}`;
+  const csv = caseCsv({ kind: type === 'loan' ? 'PROPERTY' : type === 'card' ? 'CARD' : 'CREDIT', bank, date, resolved, lost, today: today() });
   $<HTMLFormElement>(type).reset();
-  sources.push({ id, type, label: `${bank} · ${type === 'loan' ? (lost ? 'loan closed, papers lost' : 'loan closed') : 'credit report complaint'} ${date}${resolved ? `, put right ${resolved}` : ', not put right yet'}`, rows: csv.split('\n')[1].replace('"CHECK-1"', `"${id}"`) });
+  sources.push({ id, type, label: `${bank} · ${type === 'loan' ? (lost ? 'loan closed, papers lost' : 'loan closed') : type === 'card' ? 'card closure asked' : 'credit report complaint'} ${date}${resolved ? `, put right ${resolved}` : ', not put right yet'}`, rows: csv.split('\n')[1].replace('"CHECK-1"', `"${id}"`) });
   save(); render();
 }
 
@@ -55,17 +71,19 @@ function render() {
     const li = h('li');
     const x = h('button', 'x', 'Remove');
     x.onclick = () => { sources = sources.filter(y => y.id !== s.id); save(); render(); };
-    li.append(h('span', 'ic', s.type === 'statement' ? '🏦' : s.type === 'loan' ? '🏠' : '📊'), h('span', '', s.label), x);
+    li.append(h('span', 'ic', ICON[s.type] ?? '•'), h('span', '', s.label), x);
     return li;
   }));
   $('nosources').hidden = sources.length > 0;
+  const has = (t: SourceType[]) => sources.some(s => t.includes(s.type));
+  for (const [tile, types] of [['p-aa', ['aa']], ['p-st', ['statement']], ['p-docs', ['loan', 'credit', 'card']]] as [string, SourceType[]][]) document.querySelector(`[data-open="${tile}"]`)?.classList.toggle('got', has(types));
 
   const s = audit();
   const found = $('found');
-  if (typeof s === 'string') { $('total').textContent = '₹0'; $('totalsub').textContent = s; found.replaceChildren(); $('file').hidden = true; $('others').replaceChildren(); return; }
+  if (typeof s === 'string') { showTotal(0); stage(sources.length ? 2 : 1); $('totalsub').textContent = s; found.replaceChildren(); $('file').hidden = true; $('others').replaceChildren(); return; }
   const owed = s.ours.filter(o => o.due > 0);
   const growing = owed.filter(o => o.settled_date === null).reduce((a, o) => a + o.per_day, 0);
-  $('total').textContent = inr(s.totals.due);
+  showTotal(s.totals.due);
   $('totalsub').textContent = owed.length
     ? `${owed.length} claim${owed.length === 1 ? '' : 's'} on ${new Set(owed.map(o => o.bank)).size === 1 ? 'one bank or lender' : `${new Set(owed.map(o => o.bank)).size} banks and lenders`}${growing ? `, growing by ${inr(growing)} every day` : ''}. Worked out on this device by the rule engine.`
     : 'Nothing owed to you in what you connected. Copeybara never claims money that is someone else\'s.';
@@ -87,12 +105,31 @@ function render() {
   others.replaceChildren(...[...notOurs, ...flags, ...fine].map(t => h('li', '', t)));
   $('others-w').hidden = !others.children.length;
   $('file').hidden = !owed.length;
+  stage(filed.length ? 3 : owed.length ? 2 : sources.length ? 2 : 1);
   $('file-go').textContent = server ? `File ${owed.length} claim${owed.length === 1 ? '' : 's'} with Copeybara` : 'Filing runs on the Copeybara server';
   $('file-go').toggleAttribute('disabled', !server);
   $('file-note').textContent = server
     ? `${server.model ? `The agent runs on TrueForge (${server.model}).` : 'TrueForge is not running, so the tools run in order with no model.'} Each claim waits for you to allow it. Nothing is sent to a real bank: this is a demo with a mock grievance desk.`
     : 'This page is the static version: every figure is real, and each claim has a letter you can send yourself. Run `npm run web` to have the agent file and track them.';
   renderTracker();
+}
+
+/** The three steps in the header: connect, see what is owed, approve and file. */
+function stage(n: number) {
+  ['fl1', 'fl2', 'fl3'].forEach((id, i) => { const el = document.getElementById(id); if (!el) return; el.classList.toggle('on', i === n - 1); el.classList.toggle('done', i < n - 1); });
+}
+
+/** The total counts up from where it was, with a coin sound when it grows. */
+let shown = 0;
+function showTotal(p: number) {
+  const el = $('total');
+  if (p === shown) { el.textContent = inr(p); return; }
+  const from = shown, t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (p > from) fx()?.play('coin');
+  shown = p;
+  if (still) { el.textContent = inr(p); return; }
+  const step = (now: number) => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = inr(Math.round((from + (p - from) * e) / 100) * 100); if (k < 1) requestAnimationFrame(step); else el.textContent = inr(p); };
+  requestAnimationFrame(step);
 }
 
 function claimRow(o: OursRow): HTMLElement {
@@ -175,10 +212,49 @@ function readFile(input: HTMLInputElement, then: (text: string) => void) {
   input.value = '';
 }
 
+/** The Account Aggregator consent journey, against the sandbox account: bank and mobile, OTP, consent, fetch. */
+function aaFlow() {
+  const show = (n: number) => { for (let i = 1; i <= 4; i++) $(`aa-${i}`).hidden = i !== n; };
+  $('aa-otp').onclick = () => {
+    if (!/^\d{10}$/.test($<HTMLInputElement>('aa-phone').value.trim())) { fx()?.play('low'); $<HTMLInputElement>('aa-phone').focus(); return; }
+    show(2); $<HTMLInputElement>('aa-code').focus();
+  };
+  $('aa-verify').onclick = () => {
+    if (!/^\d{6}$/.test($<HTMLInputElement>('aa-code').value.trim())) { fx()?.play('low'); $<HTMLInputElement>('aa-code').focus(); return; }
+    show(3);
+  };
+  $('aa-deny').onclick = () => { show(1); $<HTMLInputElement>('aa-code').value = ''; };
+  $('aa-allow').onclick = () => {
+    show(4);
+    const list = $('aa-4');
+    const steps = ['Consent approved', 'Statement requested from SBI', 'Received and read on this device', 'Checked against the RBI rule card'];
+    list.replaceChildren();
+    steps.forEach((t, i) => setTimeout(() => {
+      list.lastElementChild?.classList.add('done');
+      list.append(h('li', '', t));
+      fx()?.play('tick');
+      if (i === steps.length - 1) setTimeout(() => {
+        list.lastElementChild?.classList.add('done');
+        addAa(JSON.stringify(aaSandbox), 'SBI', 'Account Aggregator, sandbox');
+        setTimeout(() => { show(1); $<HTMLInputElement>('aa-code').value = ''; document.querySelector('#found')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 900);
+      }, 600);
+    }, i * 550));
+  };
+}
+
 function init() {
   $('st-file').onchange = e => readFile(e.target as HTMLInputElement, t => { try { addStatement(t, $<HTMLInputElement>('st-bank').value || 'My bank', 'uploaded statement'); } catch (err) { alert((err as Error).message); } });
   $('st-sample').onclick = () => addStatement(sampleStatement, 'HDFC Bank', 'sample statement, Nov to Dec 2026');
   $<HTMLFormElement>('loan').onsubmit = e => { e.preventDefault(); const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('loan', v('ln-bank'), v('ln-date'), $<HTMLInputElement>('ln-open').checked ? '' : v('ln-done'), $<HTMLInputElement>('ln-lost').checked); };
+  $<HTMLFormElement>('card').onsubmit = e => { e.preventDefault(); const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('card', v('cc-bank'), v('cc-date'), $<HTMLInputElement>('cc-open').checked ? '' : v('cc-done'), false); };
+  for (const t of document.querySelectorAll<HTMLButtonElement>('.tile')) t.onclick = () => {
+    const id = t.dataset.open!, open = !$(id).hidden;
+    for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = true;
+    for (const x of document.querySelectorAll('.tile')) x.classList.remove('on');
+    if (!open) { $(id).hidden = false; t.classList.add('on'); }
+  };
+  aaFlow();
+  $('aa-file').onchange = e => readFile(e.target as HTMLInputElement, t => { try { addAa(t, 'My bank', 'Account Aggregator file'); } catch (err) { alert((err as Error).message); } });
   $<HTMLFormElement>('credit').onsubmit = e => { e.preventDefault(); const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('credit', v('cr-bank'), v('cr-date'), $<HTMLInputElement>('cr-open').checked ? '' : v('cr-done'), false); };
   $('file-go').onclick = fileAll;
   $('later-file').onchange = e => readFile(e.target as HTMLInputElement, newerStatement);

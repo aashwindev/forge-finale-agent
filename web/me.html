@@ -39,7 +39,7 @@ h2{font-size:19px;margin:0 0 4px;color:var(--ink);letter-spacing:-.03em}
 .src.soon{opacity:.6}
 input[type=text],input[type=date]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;min-height:46px;background:#fff;color:var(--ink)}
 input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px #15553a22}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:6px 0}.row input{min-width:0}
 label{font-size:12.5px;font-weight:600;color:#33404c;display:block;margin-bottom:3px}
 .check{display:flex;gap:7px;align-items:center;font-size:13.5px;margin:4px 0}
 .btn{display:inline-flex;justify-content:center;align-items:center;border:0;border-radius:999px;padding:10px 18px;background:var(--brand);color:#fff;font:inherit;font-weight:650;cursor:pointer;min-height:44px;transition:filter .15s}
@@ -91,6 +91,37 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--brand)
 footer{max-width:1080px;margin:20px auto 0;color:var(--mute);font-size:12.5px;padding:0 16px 30px}
 footer a{color:var(--brand)}
 @media (min-width:860px){.hero{grid-template-columns:1.3fr 1fr}.grid{grid-template-columns:400px 1fr}.hero h1{font-size:44px}.top{padding-bottom:40px}}
+.flow{display:flex;gap:6px;list-style:none;padding:0;margin:14px 0 0;flex-wrap:wrap;counter-reset:f}
+.flow li{counter-increment:f;font-size:12.5px;font-weight:650;color:#9fb8a8;border:1px solid #ffffff22;border-radius:999px;padding:5px 12px 5px 6px;transition:all .4s}
+.flow li::before{content:counter(f);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffffff1a;margin-right:6px;font-size:11px}
+.flow li.on{color:#0b1a12;background:var(--lime);border-color:var(--lime)}.flow li.on::before{background:#0b1a1222}
+.flow li.done{color:var(--lime);border-color:#c4fa4f66}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.tile{position:relative;text-align:left;border:1px solid var(--line);background:#fbfdfa;border-radius:18px;padding:14px;cursor:pointer;font:inherit;color:var(--ink);display:flex;flex-direction:column;gap:2px;transition:transform .25s cubic-bezier(.2,.7,.2,1),border-color .25s,box-shadow .25s}
+.tile:hover{transform:translateY(-2px);border-color:#15553a55;box-shadow:var(--shadow)}
+.tile.on{border-color:var(--brand);background:var(--mint)}
+.tile i{font-style:normal;font-size:22px}.tile b{font-size:14.5px}.tile span{font-size:12.5px;color:var(--mute);line-height:1.3}
+.tile em{position:absolute;top:10px;right:10px;font-style:normal;font-size:10px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;background:var(--night);color:var(--lime);border-radius:999px;padding:2px 8px}
+.tile.got::after{content:"✓";position:absolute;bottom:10px;right:12px;color:var(--ok);font-weight:800}
+.panel{border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:12px;background:#fff;animation:pin .35s cubic-bezier(.2,.7,.2,1)}
+@keyframes pin{from{opacity:0;transform:translateY(-6px)}}
+.panel h3{margin:0 0 8px;font-size:15.5px}.panel h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.panel h4 small{color:var(--mute);font-weight:600}
+.how{margin:0 0 12px;padding-left:20px;font-size:13.5px;color:#3a4652}.how li{margin:3px 0}
+.small{font-size:12px;margin-top:10px}
+select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;min-height:46px;background:#fff;color:var(--ink)}
+.consent{border:1px solid var(--accent);background:var(--warn);border-radius:16px;padding:12px}
+.ctag{font-size:10.5px;font-weight:750;letter-spacing:.17em;text-transform:uppercase;color:var(--warnText);margin-bottom:6px}
+.consent dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:13px}.consent dt{color:var(--mute)}.consent dd{margin:0;font-weight:600}
+.fetch{list-style:none;padding:0;margin:0}.fetch li{font-size:13.5px;padding:5px 0;display:flex;gap:8px;align-items:center;animation:pin .3s ease}
+.fetch li::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--brand);animation:spin .7s linear infinite;flex:none}
+.fetch li.done::before{content:"✓";border:0;animation:none;color:var(--ok);font-weight:800;width:auto;height:auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.help{margin-top:10px}.help ol{padding-left:20px;font-size:13.5px;margin:8px 0}.help p{font-size:13px;color:var(--mute);margin:0}
+.where{font-size:12px;color:var(--mute);margin:6px 0 8px}
+label.link{display:inline-block;margin-top:4px}
+#total{transition:color .3s}
+.bank{animation:pin .4s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion: reduce){.panel,.bank,.fetch li{animation:none}.fetch li::before{animation:none}}
 </style>
 </head>
 <body>
@@ -98,43 +129,106 @@ footer a{color:var(--brand)}
   <div class="bar"><a class="brand" href="../"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#141615"/><path fill="#c4fa4f" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</a><a class="p" id="quick" href="../check/">Quick check</a></div>
   <div class="hero">
     <div>
-      <div class="over">Your money, found and claimed</div>
+      <div class="over">Find my money</div>
       <h1>Everything the law says you are owed. In one place.</h1>
-      <p>Connect a statement and add your loans and complaints. Copeybara checks them against RBI rules that make banks pay you for every day they are late, writes the claims, files them when you say yes, and tracks them until you are paid.</p>
+      <ol class="flow"><li class="on" id="fl1">Connect</li><li id="fl2">See what you are owed</li><li id="fl3">Approve and file</li></ol>
     </div>
     <div class="tot"><small>Owed to you now</small><div id="total">₹0</div><div id="totalsub"></div></div>
   </div>
 </div></header>
 <main><div class="in"><div class="grid">
   <div>
-    <section>
-      <h2>Your sources</h2>
-      <p class="hint">Read on this device. Nothing is uploaded until you choose to file.</p>
-      <div class="src">
+    <section id="connect">
+      <h2>Connect your money</h2>
+      <p class="hint">Read on this device. Nothing leaves it until you choose to file.</p>
+      <div class="tiles">
+        <button class="tile" data-open="p-aa"><i>🔗</i><b>Account Aggregator</b><span>Your bank, with RBI's consent system</span><em>Best</em></button>
+        <button class="tile" data-open="p-st"><i>🏦</i><b>Bank statement</b><span>The file your bank lets you download</span></button>
+        <button class="tile" data-open="p-mail"><i>✉️</i><b>Email</b><span>Bank alerts and lender letters</span></button>
+        <button class="tile" data-open="p-docs"><i>📄</i><b>Loans, credit, cards</b><span>Dates from your letters</span></button>
+      </div>
+
+      <div class="panel" id="p-aa" hidden>
+        <h3>🔗 Account Aggregator</h3>
+        <ol class="how"><li>Pick your bank and confirm with an OTP.</li><li>Approve a consent: which account, which months, why.</li><li>Your bank sends the statement straight here. Revoke any time.</li></ol>
+        <div id="aa-flow">
+          <div class="aa-step" id="aa-1">
+            <label for="aa-bank">Your bank</label>
+            <select id="aa-bank"><option value="SBI">State Bank of India (sandbox)</option><option disabled>HDFC Bank: live with an AA partner</option><option disabled>ICICI Bank: live with an AA partner</option><option disabled>Axis Bank: live with an AA partner</option></select>
+            <label for="aa-phone" style="margin-top:8px">Mobile linked to the account</label>
+            <input type="text" id="aa-phone" inputmode="numeric" maxlength="10" placeholder="98XXXXXX10" value="9800000010">
+            <button class="btn" id="aa-otp" style="margin-top:10px">Send OTP</button>
+          </div>
+          <div class="aa-step" id="aa-2" hidden>
+            <label for="aa-code">OTP from your AA app</label>
+            <input type="text" id="aa-code" inputmode="numeric" maxlength="6" placeholder="Sandbox: any 6 digits" autocomplete="one-time-code">
+            <button class="btn" id="aa-verify" style="margin-top:10px">Verify</button>
+          </div>
+          <div class="aa-step consent" id="aa-3" hidden>
+            <div class="ctag">Consent request</div>
+            <dl>
+              <dt>Requested by</dt><dd>Copeybara</dd>
+              <dt>Purpose</dt><dd>Monitoring of accounts (ReBIT purpose 104)</dd>
+              <dt>Data</dt><dd>Deposit account: summary and transactions</dd>
+              <dt>Account</dt><dd>SBI savings XXXXXXXX6620</dd>
+              <dt>Period</dt><dd>1 Nov 2026 to 15 Dec 2026</dd>
+              <dt>How often</dt><dd>Once a month, for the monthly check</dd>
+              <dt>Kept for</dt><dd>1 month, then deleted</dd>
+            </dl>
+            <div class="acts-row"><button class="btn ok" id="aa-allow" data-sound="coin">Approve</button><button class="btn deny" id="aa-deny" data-sound="low">Reject</button></div>
+          </div>
+          <ul class="aa-step fetch" id="aa-4" hidden></ul>
+        </div>
+        <p class="hint small">Sandbox: one synthetic SBI account in the ReBIT FI schema. Going live needs an AA partner such as Setu or Finvu; the import code stays the same.</p>
+        <label class="link file-label">Have AA data? Upload the FI JSON or XML<input type="file" id="aa-file" accept=".json,.xml,application/json,text/xml"></label>
+      </div>
+
+      <div class="panel" id="p-st" hidden>
         <h3>🏦 Bank statement</h3>
-        <p class="hint">The CSV statement your bank lets you download. Copeybara finds every debit that was reversed late.</p>
         <input type="text" id="st-bank" placeholder="Bank name, e.g. HDFC Bank" maxlength="40">
         <div class="acts-row"><label class="btn file-label">Upload statement<input type="file" id="st-file" accept=".csv,text/csv"></label><button class="btn alt" id="st-sample">Use a sample</button></div>
+        <details class="help"><summary>How do I get it?</summary>
+          <ol><li>Open your bank's net banking or app.</li><li>Go to <b>Accounts → Statement</b>.</li><li>Pick the last 3 months.</li><li>Download as <b>CSV</b>. Only Excel? Open it and save as CSV.</li></ol>
+          <p>Copey looks for money that left and came back late: failed ATM withdrawals, UPI and IMPS reversals, auto-debits returned.</p>
+        </details>
       </div>
-      <form class="src" id="loan" autocomplete="off">
-        <h3>🏠 A closed loan</h3>
-        <p class="hint">Lenders must return property papers within 30 days of the last payment, or pay ₹5,000 a day.</p>
-        <input type="text" id="ln-bank" placeholder="Lender, e.g. Bajaj Finance" required maxlength="40">
-        <div class="row"><div><label for="ln-date">Loan fully repaid</label><input type="date" id="ln-date" required></div><div><label for="ln-done">Papers returned</label><input type="date" id="ln-done"></div></div>
-        <label class="check"><input type="checkbox" id="ln-open"> Not returned yet</label>
-        <label class="check"><input type="checkbox" id="ln-lost"> The lender lost or damaged them</label>
-        <button class="btn alt">Add loan</button>
-      </form>
-      <form class="src" id="credit" autocomplete="off">
-        <h3>📊 A credit report complaint</h3>
-        <p class="hint">A wrong entry must be fixed within 30 days of your complaint, or you get ₹100 a day.</p>
-        <input type="text" id="cr-bank" placeholder="Complained to, e.g. CIBIL" required maxlength="40">
-        <div class="row"><div><label for="cr-date">Complaint filed</label><input type="date" id="cr-date" required></div><div><label for="cr-done">Corrected</label><input type="date" id="cr-done"></div></div>
-        <label class="check"><input type="checkbox" id="cr-open"> Not corrected yet</label>
-        <button class="btn alt">Add complaint</button>
-      </form>
-      <div class="src soon"><h3>🔗 Account Aggregator <em>next</em></h3><p class="hint">A live feed from your bank through RBI's Account Aggregator network, so the monthly watch needs no upload.</p></div>
-      <div class="src soon"><h3>✉️ Bills from email <em>next</em></h3><p class="hint">Card statements and lender letters read from your inbox.</p></div>
+
+      <div class="panel" id="p-mail" hidden>
+        <h3>✉️ Email</h3>
+        <ol class="how"><li><b>Sign in with Google</b> and allow read-only access.</li><li>Copey reads only mail from your bank's alert addresses with words like <i>debited</i>, <i>reversed</i>, <i>closed</i> or <i>NOC</i>.</li><li>Nothing else is opened. Revoke any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">myaccount.google.com/permissions</a>.</li></ol>
+        <button class="btn" disabled title="Google must verify an app before it can read mail">Connect Gmail · awaiting Google verification</button>
+        <p class="hint small">Until Google approves read-only mail access, connect through Account Aggregator or a statement: they carry the same transactions.</p>
+      </div>
+
+      <div class="panel" id="p-docs" hidden>
+        <h3>📄 Loans, credit reports and cards</h3>
+        <form class="src" id="loan" autocomplete="off">
+          <h4>🏠 A closed loan <small>₹5,000 a day</small></h4>
+          <input type="text" id="ln-bank" placeholder="Lender, e.g. Bajaj Finance" required maxlength="40">
+          <div class="row"><div><label for="ln-date">Loan fully repaid</label><input type="date" id="ln-date" required></div><div><label for="ln-done">Papers returned</label><input type="date" id="ln-done"></div></div>
+          <label class="check"><input type="checkbox" id="ln-open"> Not returned yet</label>
+          <label class="check"><input type="checkbox" id="ln-lost"> The lender lost or damaged them</label>
+          <p class="where">Where to find it: the date on your loan closure letter or NOC (lender app → Loans → Closed).</p>
+          <button class="btn alt">Add loan</button>
+        </form>
+        <form class="src" id="credit" autocomplete="off">
+          <h4>📊 A credit report complaint <small>₹100 a day</small></h4>
+          <input type="text" id="cr-bank" placeholder="Complained to, e.g. CIBIL" required maxlength="40">
+          <div class="row"><div><label for="cr-date">Complaint filed</label><input type="date" id="cr-date" required></div><div><label for="cr-done">Corrected</label><input type="date" id="cr-done"></div></div>
+          <label class="check"><input type="checkbox" id="cr-open"> Not corrected yet</label>
+          <p class="where">Where to find it: the bureau's dispute acknowledgement email (CIBIL, Experian, Equifax or CRIF).</p>
+          <button class="btn alt">Add complaint</button>
+        </form>
+        <form class="src" id="card" autocomplete="off">
+          <h4>💳 A credit card you asked to close <small>₹500 a day</small></h4>
+          <input type="text" id="cc-bank" placeholder="Card issuer, e.g. Axis Bank" required maxlength="40">
+          <div class="row"><div><label for="cc-date">Asked to close (no dues)</label><input type="date" id="cc-date" required></div><div><label for="cc-done">Card closed</label><input type="date" id="cc-done"></div></div>
+          <label class="check"><input type="checkbox" id="cc-open"> Still not closed</label>
+          <p class="where">Where to find it: your closure request email, or the service request number in the bank app.</p>
+          <button class="btn alt">Add card</button>
+        </form>
+      </div>
+
       <ul id="sources"></ul>
       <p class="hint" id="nosources">Nothing connected yet.</p>
       <button class="link" id="reset">Clear everything on this device</button>
@@ -164,5 +258,6 @@ footer a{color:var(--brand)}
 </div></div></main>
 <footer>Rules: RBI/2019-20/67 (failed payments, ₹100 a day), RBI/2023-24/60 (property papers, ₹5,000 a day), RBI/2023-24/72 (credit information, ₹100 a day), RBI/2022-23/92 para 8(a) (credit card closure, ₹500 a day). Figures come from Copeybara's rule engine; the agent only files what it computed, with your approval. Demo: the grievance desk is a mock and sample data is synthetic. Not legal advice.</footer>
 <script src="assets/me.js"></script>
+<script src="/assets/fx.js"></script>
 </body>
 </html>
