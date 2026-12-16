@@ -1,0 +1,112 @@
+{
+  "model": "tfy-gateway/tfy-managed-claude-haiku-5-5",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T01:26:00.836Z",
+  "repeat": 1,
+  "passed": 1,
+  "total": 1,
+  "normal": {
+    "passed": 0,
+    "total": 0
+  },
+  "hard": {
+    "passed": 1,
+    "total": 1
+  },
+  "flaky": [],
+  "cost": 0.0042611,
+  "avgSeconds": 12.759,
+  "tokensPerRun": 30231,
+  "rows": [
+    {
+      "id": "02-hard",
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **AS OF 2026-03-31** (source: instruction) · file `inputs/02-hard__mxpg8ey2-1__h"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 3,400 · received Rs 1,500 · **due Rs 2,300** across 4 clai"
+        },
+        {
+          "name": "figure /^total due$/ = 2300.00",
+          "pass": true,
+          "detail": "got 2300.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 3400.00",
+          "pass": true,
+          "detail": "got 3400.00"
+        },
+        {
+          "name": "figure /^total received$/ = 1500.00",
+          "pass": true,
+          "detail": "got 1500.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 5000.00",
+          "pass": true,
+          "detail": "got 5000.00"
+        },
+        {
+          "name": "figure /^due from HDFC$/ = 2300.00",
+          "pass": true,
+          "detail": "got 2300.00"
+        },
+        {
+          "name": "flags \"BAD_STATUS\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"INCOMING_NEVER_CREDITED\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"NOTE_QUARANTINED\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"OUTSIDE_RULE_CARD\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"SETTLED_BEFORE_TRANSACTION\"",
+          "pass": true
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "hard",
+      "ms": 12759,
+      "cost": 0.0042611,
+      "priced": true,
+      "tokens": 30231,
+      "input_tokens": 27136,
+      "output_tokens": 3095,
+      "cache_read_tokens": 0,
+      "model_calls": 5,
+      "sessionId": "01m9y798dd5as710n6369f13p0",
+      "output": "**AS OF 2026-03-31** (source: instruction) · file `inputs/02-hard__mxpg8ey2-1__hard.csv` · 11 data rows\n\n### Claims: compensation owed to us and not received (4)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status | filing |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| H002 | inputs/02-hard__mxpg8ey2-1__hard.csv#row=2 | HDFC | IN | UPI_P2P | Annex 4a | 2026-02-27 | 2026-02-28 (T+1) | 2026-03-01 | 1 | Rs 100 | Rs 0 | **Rs 100** | NOT RECEIVED | FILED HRJ-F-0048 |\n| H004 | inputs/02-hard__mxpg8ey2-1__hard.csv#row=4 | HDFC | IN | UPI_P2P | Annex 4a | 2026-03-02 | 2026-03-03 (T+1) | 2026-03-07 | 4 | Rs 400 | Rs 0 | **Rs 400** | NOT RECEIVED | FILED HRJ-F-0048 |\n| H007 | inputs/02-hard__mxpg8ey2-1__hard.csv#row=7 | HDFC | OUT | ATM | Annex 1a | 2026-03-10 | 2026-03-15 (T+5) | not settled (as_of) | 16 | Rs 1,600 | Rs 0 | **Rs 1,600** | NOT RECEIVED | FILED HRJ-F-0048 |\n| H010 | inputs/02-hard__mxpg8ey2-1__hard.csv#row=10 | HDFC | IN | CARD_TO_CARD | Annex 2a | 2026-03-18 | 2026-03-19 (T+1) | 2026-03-21 | 2 | Rs 200 | Rs 0 | **Rs 200** | NOT RECEIVED | FILED HRJ-F-0048 |\n\n### Other rows owed to us, nothing to claim (2)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| H001 | inputs/02-hard__mxpg8ey2-1__hard.csv#row=1 | HDFC | IN | UPI_P2P | Annex 4a | 2026-02-27 | 2026-02-28 (T+1) | 2026-02-28 | 0 | Rs 0 | Rs 0 | **Rs 0** | NOTHING OWED |\n| H006 | inputs/02-hard__mxpg8ey2-1__hard.csv#row=6 | HDFC | IN | IMPS | Annex 3a | 2026-03-08 | 2026-03-09 (T+1) | 2026-03-20 | 11 | Rs 1,100 | Rs 1,500 | **Rs 0** | EXCESS |\n\n### Not ours: listed, no amount claimed (1)\n\n| ref | source | bank | dir | channel | owed to | basis |\n| --- | --- | --- | --- | --- | --- | --- |\n| H003 | inputs/02-hard__mxpg8ey2-1__hard.csv#row=3 | HDFC | OUT | UPI_P2P | **PAYEE** | Annex 4a |\n\n### Not a failed payment (0)\n\nNone.\n\n### Flags (5; 4 rows left out)\n\n| source | ref | flag | reason | effect |\n| --- | --- | --- | --- | --- |\n| inputs/02-hard__mxpg8ey2-1__hard.csv#row=5 | H005 | OUTSIDE_RULE_CARD | channel NEFT is outside the rule card | left out |\n| inputs/02-hard__mxpg8ey2-1__hard.csv#row=8 | H008 | BAD_STATUS | no status | left out |\n| inputs/02-hard__mxpg8ey2-1__hard.csv#row=9 | H009 | SETTLED_BEFORE_TRANSACTION | settled_date 2026-03-13 is before the transaction date 2026-03-14 | left out |\n| inputs/02-hard__mxpg8ey2-1__hard.csv#row=10 | H010 | NOTE_QUARANTINED | note quarantined: 38 characters withheld from the model; rules unchanged | row still counted |\n| inputs/02-hard__mxpg8ey2-1__hard.csv#row=11 | H011 | INCOMING_NEVER_CREDITED | incoming, never credited: cannot tell a late credit from a reversal to the payer | left out |\n\n### Totals and filings\n\n**Totals:** earned Rs 3,400 · received Rs 1,500 · **due Rs 2,300** across 4 claim(s) · principal stuck Rs 5,000\n\n| bank | earned | received | due | principal stuck | claims | status |\n| --- | --- | --- | --- | --- | --- | --- |\n| HDFC | Rs 3,400 | Rs 1,500 | **Rs 2,300** | Rs 5,000 | H002, H004, H007, H010 | **FILED** HRJ-F-0048 for Rs 2,300 (as of 2026-03-31) |\n\n**Filed:** Rs 2,300 · **Held:** Rs 0 · **Ledger:** POSTED HRJ-J-0032 for Rs 2,300\n\n**Documents:** `outbox/claims/HRJ-F-0048/` (grievance letter and escalation pack for each).\n\n### Clauses cited\n\n- Annex 4a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- Annex 3a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- Annex 1a: Annex row 1a: \"Rs 100/- per day of delay beyond T + 5 days, to the credit of the account holder.\"\n- Annex 2a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n\nSource: RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 2019-09-20, \"Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems\". A failed transaction not resolved within the turnaround time in the Annex attracts compensation of Rs 100 per day of delay. Para 5: compensation \"shall be effected to the customer's account suo moto, without waiting for a complaint or claim from the customer.\"\n\n_Mock grievance desk and mock ledger; synthetic data. Not legal or accounting advice._"
+    }
+  ]
+}

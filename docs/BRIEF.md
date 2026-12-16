@@ -33,7 +33,9 @@ Two saved agents: **finance-agent** (files, approval-gated) and **copey-watch** 
 | Independent second implementation | 600 / 600 random registers agree | $0 | <1 s |
 | --- | --- | --- | --- |
 
-| Live, TrueForge, Claude Sonnet 5.5 | 28 / 28 twice (cases 1–28) | ≈ $0.07 | 18 s |
+| Live, TrueForge, DeepSeek V4.1 Flash (default) | 35 / 35 twice | $0.0030 | 9.8 s |
+| Live, TrueForge, Claude Sonnet 5.5 (fallback) | 35 / 35 | $0.079 | 17.2 s |
+| Live, TrueForge, Claude Haiku 5.5 | 33 / 35 | $0.0039 | 10.4 s |
 | --- | --- | --- | --- |
 
 **0 claims filed for money owed to someone else** in any run. The model does no maths: about 5 model calls a run, each seeing a summary the same size for 8 rows or 2,000, so cost is flat. Every live run per model is in `docs/RESULTS.md`.

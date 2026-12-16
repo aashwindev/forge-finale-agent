@@ -23,6 +23,7 @@ const latest = new Map<string, any>();
 for (const r of runs) if (!latest.has(r.model) || r.total >= latest.get(r.model).total) latest.set(r.model, r);
 const best = [...latest.values()].filter(r => r.passed === r.total).sort((a, b) => a.cost / a.total - b.cost / b.total)[0];
 
+const spent = runs.reduce((a, r) => a + r.cost, 0);
 const head = '| model | run (UTC) | correct | cost per run | per 100 runs | avg time | model calls per run | tokens per run | input served from cache | 100 runs as share of USD 50 | file |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |';
 const md = `# Results
 
@@ -35,7 +36,11 @@ Cost is TrueForge's per-turn cost when it reports one, otherwise tokens times th
 ${head}
 ${[...latest.values()].map(line).join('\n') || '| (no live run recorded yet) |'}
 
-${best ? `**Default model: \`${best.model}\`**, the cheapest that scored every case.` : ''}
+${best ? `**Default model: \`${best.model}\`**, the cheapest that scored every case. The fallback, used only if it fails twice in a session, is the strongest model measured.` : ''}
+
+**Credits.** Every run on this page together cost **${usd(spent)}** of the team's USD 50 (${((100 * spent) / CREDITS).toFixed(1)}%).
+
+**Caching.** TrueForge sends the same instructions and tool list on every model call, so the gateway serves most input from its prompt cache from the second call on. The share is the "input served from cache" column; the Claude models reported no cache reads through this gateway.
 
 ## Every run
 

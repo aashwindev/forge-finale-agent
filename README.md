@@ -16,8 +16,11 @@ The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundr
 | --- | --- | --- | --- | --- |
 | Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard); 121 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
 | Independent second implementation of the rubric (`test/oracle.test.ts`) | **600 of 600** random registers agree row by row | 0 | USD 0 | under 1 s |
-| Live agent on TrueForge, `anthropic/claude-sonnet-5-5`, cases 1 to 28 (15 and 16 Dec, run by Harman; raw files not in the repo) | **28 of 28**, twice | **0** | about USD 0.07 | 18 s |
-| Live agent on TrueForge, per model (`npm run eval`) | see **[docs/RESULTS.md](docs/RESULTS.md)**: accuracy, cost per run and per 100 runs, time, cache hits and share of the USD 50 credits for each model, written from the raw files in `evals/results/` | 0 | | |
+| **Live agent on TrueForge, `deepseek-v4.1-flash` (the default)**, all 35 cases, 16 Dec | **35 of 35, twice** (9 normal, 26 hard) | **0** | **USD 0.0030** (86% of input from cache) | **9.8 s** |
+| Live agent on TrueForge, `claude-sonnet-5-5` (the fallback), all 35 cases | **35 of 35** | 0 | USD 0.079 | 17.2 s |
+| Live agent on TrueForge, `claude-haiku-5-5`, all 35 cases | 33 of 35 (two report lines relayed with words changed; every figure right) | 0 | USD 0.0039 | 10.4 s |
+
+Raw files for every run, with tokens, cache hits, seconds, cost, the TrueForge session id and the final message for each case, are in [`evals/results/`](evals/results/); [docs/RESULTS.md](docs/RESULTS.md) is written from them by `npm run results`. **Routing to a cheaper model, with evidence:** DeepSeek V4.1 Flash scores the same as Sonnet 5.5 at 26 times lower cost and in about half the time, so it is the default; Sonnet is the fallback. 100 runs cost USD 0.30, 0.6% of the team's USD 50. Every run in this README together used USD 3.41.
 
 **Model calls per run:** one per tool call plus the final answer, about 5 for a register with two banks (`list_inputs`, `scan_failed_payments`, `file_claim` per bank, `post_ledger_entry`, `submit_report`). **The model does no maths.** The rule engine computes every figure in code and the model is shown a summary the same size for 8 rows or 2,000, so cost per run is flat with file size and a small model is enough. Prompt caching is on by default in TrueForge: the agent's instructions and tool list are the same on every call, so from the second call of a run they are read from cache (the cached share is a column in the results).
 
@@ -148,7 +151,7 @@ npm run reset                   # empty the mock filing register, ledger and sav
 
 ## Models
 
-Every model call goes through TrueForge. The models are named in `.env` (`TFY_MODELS`: first is primary, second is the fallback and runs the monthly watch; or `AGENT_MODEL` and `AGENT_FALLBACK_MODEL`). Every live run and its cost is in [docs/RESULTS.md](docs/RESULTS.md); the default is the cheapest model there that scores every case. List prices per model are in [`agent/prices.json`](agent/prices.json) (USD per million tokens), so the eval prints a cost even when local TrueForge reports none. Run `npm run eval` on the gateway model before quoting a score for it.
+Every model call goes through TrueForge. The models are named in `.env` (`TFY_MODELS`: first is primary, second is the fallback and runs the monthly watch; or `AGENT_MODEL` and `AGENT_FALLBACK_MODEL`). Default `tfy-managed/deepseek-v4.1-flash` (35 of 35 twice, USD 0.0030 a run), fallback `tfy-managed/claude-sonnet-5-5` (35 of 35, USD 0.079), also measured `tfy-managed/claude-haiku-5-5` (33 of 35). Every live run and its cost is in [docs/RESULTS.md](docs/RESULTS.md). List prices per model are in [`agent/prices.json`](agent/prices.json) (USD per million tokens), so the eval prints a cost even when local TrueForge reports none. Run `npm run eval` on the gateway model before quoting a score for it.
 
 ## Limitations
 

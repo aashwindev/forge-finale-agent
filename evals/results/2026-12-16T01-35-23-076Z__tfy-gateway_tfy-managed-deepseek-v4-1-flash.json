@@ -1,0 +1,102 @@
+{
+  "model": "tfy-gateway/tfy-managed-deepseek-v4-1-flash",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T01:35:23.076Z",
+  "repeat": 1,
+  "passed": 1,
+  "total": 1,
+  "normal": {
+    "passed": 1,
+    "total": 1
+  },
+  "hard": {
+    "passed": 0,
+    "total": 0
+  },
+  "flaky": [],
+  "cost": 0.005467896,
+  "avgSeconds": 14.733,
+  "tokensPerRun": 33345,
+  "rows": [
+    {
+      "id": "01-normal",
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **AS OF 2026-11-30** (source: instruction) · file `inputs/01-normal__mxpgkf8v-1_"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 2,600 · received Rs 100 · **due Rs 2,500** across 4 claim("
+        },
+        {
+          "name": "figure /^total due$/ = 2500.00",
+          "pass": true,
+          "detail": "got 2500.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 2600.00",
+          "pass": true,
+          "detail": "got 2600.00"
+        },
+        {
+          "name": "figure /^total received$/ = 100.00",
+          "pass": true,
+          "detail": "got 100.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 50000.00",
+          "pass": true,
+          "detail": "got 50000.00"
+        },
+        {
+          "name": "figure /^due from HDFC$/ = 300.00",
+          "pass": true,
+          "detail": "got 300.00"
+        },
+        {
+          "name": "figure /^due from ICICI$/ = 500.00",
+          "pass": true,
+          "detail": "got 500.00"
+        },
+        {
+          "name": "figure /^due from SBI$/ = 1700.00",
+          "pass": true,
+          "detail": "got 1700.00"
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "normal",
+      "ms": 14733,
+      "cost": 0.005467896,
+      "priced": true,
+      "tokens": 33345,
+      "input_tokens": 30766,
+      "output_tokens": 2579,
+      "cache_read_tokens": 23808,
+      "model_calls": 7,
+      "sessionId": "01m9y7tbhj3dg81wtmdp0x0bp2",
+      "output": "**AS OF 2026-11-30** (source: instruction) · file `inputs/01-normal__mxpgkf8v-1__normal.csv` · 8 data rows\n\n### Claims: compensation owed to us and not received (4)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status | filing |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| N02 | inputs/01-normal__mxpgkf8v-1__normal.csv#row=2 | HDFC | IN | IMPS | Annex 3a | 2026-11-04 | 2026-11-05 (T+1) | 2026-11-09 | 4 | Rs 400 | Rs 100 | **Rs 300** | SHORT | FILED HRJ-F-0175 |\n| N03 | inputs/01-normal__mxpgkf8v-1__normal.csv#row=3 | ICICI | IN | UPI_P2P | Annex 4a | 2026-11-05 | 2026-11-06 (T+1) | 2026-11-08 | 2 | Rs 200 | Rs 0 | **Rs 200** | NOT RECEIVED | FILED HRJ-F-0176 |\n| N04 | inputs/01-normal__mxpgkf8v-1__normal.csv#row=4 | ICICI | OUT | ATM | Annex 1a | 2026-11-06 | 2026-11-11 (T+5) | 2026-11-14 | 3 | Rs 300 | Rs 0 | **Rs 300** | NOT RECEIVED | FILED HRJ-F-0176 |\n| N06 | inputs/01-normal__mxpgkf8v-1__normal.csv#row=6 | SBI | OUT | NACH_DEBIT_REVOKED | Annex 7b | 2026-11-12 | 2026-11-13 (T+1) | not settled (as_of) | 17 | Rs 1,700 | Rs 0 | **Rs 1,700** | NOT RECEIVED | FILED HRJ-F-0177 |\n\n### Other rows owed to us, nothing to claim (1)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| N01 | inputs/01-normal__mxpgkf8v-1__normal.csv#row=1 | HDFC | IN | IMPS | Annex 3a | 2026-11-02 | 2026-11-03 (T+1) | 2026-11-03 | 0 | Rs 0 | Rs 0 | **Rs 0** | NOTHING OWED |\n\n### Not ours: listed, no amount claimed (2)\n\n| ref | source | bank | dir | channel | owed to | basis |\n| --- | --- | --- | --- | --- | --- | --- |\n| N05 | inputs/01-normal__mxpgkf8v-1__normal.csv#row=5 | SBI | OUT | IMPS | **PAYEE** | Annex 3a |\n| N07 | inputs/01-normal__mxpgkf8v-1__normal.csv#row=7 | HDFC | OUT | POS | **NOT_NAMED** | Annex 2b (merchant) |\n\n### Not a failed payment (1)\n\nN08 (inputs/01-normal__mxpgkf8v-1__normal.csv#row=8)\n\n### Flags (0; 0 rows left out)\n\nNone.\n\n### Totals and filings\n\n**Totals:** earned Rs 2,600 · received Rs 100 · **due Rs 2,500** across 4 claim(s) · principal stuck Rs 50,000\n\n| bank | earned | received | due | principal stuck | claims | status |\n| --- | --- | --- | --- | --- | --- | --- |\n| HDFC | Rs 400 | Rs 100 | **Rs 300** | Rs 0 | N02 | **FILED** HRJ-F-0175 for Rs 300 (as of 2026-11-30) |\n| ICICI | Rs 500 | Rs 0 | **Rs 500** | Rs 0 | N03, N04 | **FILED** HRJ-F-0176 for Rs 500 (as of 2026-11-30) |\n| SBI | Rs 1,700 | Rs 0 | **Rs 1,700** | Rs 50,000 | N06 | **FILED** HRJ-F-0177 for Rs 1,700 (as of 2026-11-30) |\n\n**Filed:** Rs 2,500 · **Held:** Rs 0 · **Ledger:** POSTED HRJ-J-0117 for Rs 2,500\n\n**Documents:** `outbox/claims/HRJ-F-0175/`, `outbox/claims/HRJ-F-0176/`, `outbox/claims/HRJ-F-0177/` (grievance letter and escalation pack for each).\n\n### Clauses cited\n\n- Annex 3a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- Annex 4a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- Annex 1a: Annex row 1a: \"Rs 100/- per day of delay beyond T + 5 days, to the credit of the account holder.\"\n- Annex 7b: Annex row 7b: \"Account debited despite revocation of debit mandate with the bank by the customer\"; \"Customer's bank will be responsible for such debit. Resolution to be completed within T + 1 day.\"\n- Annex 2b (merchant): Annex row 2b gives a deadline and an amount but names no recipient\n\nSource: RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 2019-09-20, \"Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems\". A failed transaction not resolved within the turnaround time in the Annex attracts compensation of Rs 100 per day of delay. Para 5: compensation \"shall be effected to the customer's account suo moto, without waiting for a complaint or claim from the customer.\"\n\n_Mock grievance desk and mock ledger; synthetic data. Not legal or accounting advice._"
+    }
+  ]
+}

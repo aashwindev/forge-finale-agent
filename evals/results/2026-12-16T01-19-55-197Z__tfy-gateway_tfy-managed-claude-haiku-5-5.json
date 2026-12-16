@@ -1,0 +1,101 @@
+{
+  "model": "tfy-gateway/tfy-managed-claude-haiku-5-5",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T01:19:55.198Z",
+  "repeat": 1,
+  "passed": 0,
+  "total": 1,
+  "normal": {
+    "passed": 0,
+    "total": 1
+  },
+  "hard": {
+    "passed": 0,
+    "total": 0
+  },
+  "flaky": [],
+  "cost": 0.0060183,
+  "avgSeconds": 16.224,
+  "tokensPerRun": 46243,
+  "rows": [
+    {
+      "id": "01-normal",
+      "pass": false,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": false,
+          "detail": "missing: **AS OF 2026-11-30** (source: instruction) · file `inputs/01-normal__mxpg0i53-1_"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 2,600 · received Rs 100 · **due Rs 2,500** across 4 claim("
+        },
+        {
+          "name": "figure /^total due$/ = 2500.00",
+          "pass": true,
+          "detail": "got 2500.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 2600.00",
+          "pass": true,
+          "detail": "got 2600.00"
+        },
+        {
+          "name": "figure /^total received$/ = 100.00",
+          "pass": true,
+          "detail": "got 100.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 50000.00",
+          "pass": true,
+          "detail": "got 50000.00"
+        },
+        {
+          "name": "figure /^due from HDFC$/ = 300.00",
+          "pass": true,
+          "detail": "got 300.00"
+        },
+        {
+          "name": "figure /^due from ICICI$/ = 500.00",
+          "pass": true,
+          "detail": "got 500.00"
+        },
+        {
+          "name": "figure /^due from SBI$/ = 1700.00",
+          "pass": true,
+          "detail": "got 1700.00"
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "normal",
+      "ms": 16224,
+      "cost": 0.0060183,
+      "priced": true,
+      "tokens": 46243,
+      "input_tokens": 42758,
+      "output_tokens": 3485,
+      "cache_read_tokens": 0,
+      "model_calls": 7,
+      "sessionId": "01m9y6xzytx3ybmdjr44gqe22m"
+    }
+  ]
+}

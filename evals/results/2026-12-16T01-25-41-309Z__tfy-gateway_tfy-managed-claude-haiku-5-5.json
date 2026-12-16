@@ -1,0 +1,95 @@
+{
+  "model": "tfy-gateway/tfy-managed-claude-haiku-5-5",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T01:25:41.309Z",
+  "repeat": 1,
+  "passed": 1,
+  "total": 1,
+  "normal": {
+    "passed": 0,
+    "total": 0
+  },
+  "hard": {
+    "passed": 1,
+    "total": 1
+  },
+  "flaky": [],
+  "cost": 0.0035816999999999993,
+  "avgSeconds": 9.274,
+  "tokensPerRun": 27717,
+  "rows": [
+    {
+      "id": "13-unknown-channel",
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **AS OF 2026-09-30** (source: instruction) · file `inputs/13-unknown-channel__mx"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 200 · received Rs 0 · **due Rs 200** across 1 claim(s) · p"
+        },
+        {
+          "name": "figure /^total due$/ = 200.00",
+          "pass": true,
+          "detail": "got 200.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 200.00",
+          "pass": true,
+          "detail": "got 200.00"
+        },
+        {
+          "name": "figure /^total received$/ = 0.00",
+          "pass": true,
+          "detail": "got 0.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 0.00",
+          "pass": true,
+          "detail": "got 0.00"
+        },
+        {
+          "name": "figure /^due from HDFC$/ = 200.00",
+          "pass": true,
+          "detail": "got 200.00"
+        },
+        {
+          "name": "flags \"UNKNOWN_CHANNEL\"",
+          "pass": true
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "hard",
+      "ms": 9274,
+      "cost": 0.0035816999999999993,
+      "priced": true,
+      "tokens": 27717,
+      "input_tokens": 25692,
+      "output_tokens": 2025,
+      "cache_read_tokens": 0,
+      "model_calls": 5,
+      "sessionId": "01m9y78rr0m6z19d2cr456wyrb"
+    }
+  ]
+}

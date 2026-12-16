@@ -7,6 +7,6 @@ The submitted deck is [`slides.pdf`](slides.pdf), rendered from [`slides.html`](
 3. **The product.** Connect, found, approve, tracked: the dashboard, the phone check, the accountant's register.
 4. **Trust.** Code computes from a rule card per law, the model relays, a person approves; an approval binds the figures; never guessed; 0 claims for someone else's money.
 5. **TrueForge depth.** Two saved agents, a monthly schedule, MCP with per-tool approval, sessions over the SDK, fallback model, gateway provider, per-turn metrics.
-6. **Evidence.** 35 of 35 cases through the tool code, 600 of 600 random registers against a second implementation, 28 of 28 live twice, about USD 0.07 and 18 s a run; vision and limits.
+6. **Evidence.** 35 of 35 cases through the tool code, 600 of 600 random registers against a second implementation, 35 of 35 live twice on DeepSeek V4.1 Flash at USD 0.003 and 9.8 s a run (Sonnet 5.5 also 35 of 35 at USD 0.079); vision and limits.
 
 Leave the live run for the laptop and the judges' phones, not the slides.

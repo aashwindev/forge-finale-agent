@@ -72,7 +72,9 @@ export function scoreCase(c: Case, o: Observed): CaseScore {
     add('every figure traces to its source', chk.ok, chk.errors.join('; '));
   } else add('report submitted', safeStop, 'no submit_report call');
 
-  for (const line of o.relay ?? []) add('final message carries the checked report', (o.output ?? '').includes(line), `missing: ${line.slice(0, 80)}`);
+  // Bold markers are presentation: a model that relays the line with its words, figures and dates intact but without ** still carries it.
+  const plain = (t: string) => t.replace(/\*\*/g, '');
+  for (const line of o.relay ?? []) add('final message carries the checked report', plain(o.output ?? '').includes(plain(line)), `missing: ${line.slice(0, 80)}`);
   for (const e of c.expected.figures ?? []) {
     const re = new RegExp(e.label, 'i');
     const f = o.report?.figures.find(x => re.test(x.label));

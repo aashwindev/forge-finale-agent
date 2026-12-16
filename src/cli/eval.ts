@@ -37,8 +37,10 @@ if (!cases.length) { console.error('No cases found in evals/cases/.'); process.e
 
 const forge = new ForgeClient();
 if (!(await forge.ping())) { console.error(`TrueForge not reachable at ${config.trueforgeUrl}. Run \`npm start\` first.`); process.exit(1); }
+// Save finance-agent on the model under test (AGENT_MODEL, else the first of TFY_MODELS), so the score and cost are that model's.
+await forge.upsertAgent(config.model);
 
-interface Row extends CaseScore { kind: Case['kind']; ms: number; cost: number; priced: boolean; tokens: number; input_tokens: number; output_tokens: number; cache_read_tokens: number; model_calls: number; sessionId: string; error?: string }
+interface Row extends CaseScore { kind: Case['kind']; ms: number; cost: number; priced: boolean; tokens: number; input_tokens: number; output_tokens: number; cache_read_tokens: number; model_calls: number; sessionId: string; error?: string; output?: string }
 
 const RUN = Date.now().toString(36);
 let runs = 0;
@@ -65,7 +67,7 @@ async function runCase(c: Case): Promise<Row> {
     const cost = costUsd(r.metrics, price);
     // Tool calls run one at a time, so a run makes one model call per tool call plus the final answer.
     return { ...s, kind: c.kind, ms: r.ms, cost: cost ?? 0, priced: cost !== null, tokens: r.metrics?.total_tokens ?? 0, input_tokens: r.metrics?.total_input_tokens ?? 0, output_tokens: r.metrics?.total_output_tokens ?? 0,
-      cache_read_tokens: r.metrics?.cache_read_tokens ?? 0, model_calls: r.toolCalls.length + 1, sessionId: r.sessionId, error: r.error };
+      cache_read_tokens: r.metrics?.cache_read_tokens ?? 0, model_calls: r.toolCalls.length + 1, sessionId: r.sessionId, error: r.error, output: r.output };
   } catch (e) {
     return { id: c.id, kind: c.kind, pass: false, checks: [{ name: 'ran', pass: false, detail: (e as Error).message }], ms: 0, cost: 0, priced: false, tokens: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, model_calls: 0, sessionId: '', error: (e as Error).message };
   } finally {

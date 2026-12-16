@@ -22,20 +22,21 @@ table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:3px 0}td,th{bor
 <p><b>Anyone</b> on a phone (<code>/check</code>, hosted, 30 seconds, nothing leaves the page). <b>A person each month</b> (<code>/me</code>): connect the CSV statement every bank lets you download, add closed loans and credit complaints, see every claim, file with approval, track each claim to payment. <b>A firm's accountant</b> (<code>/app</code>): a month's register of up to 2,000 payments. The CA firm with 200 clients is the channel.</p>
 <h2>How it works on TrueForge</h2>
 <div class="flow"><div><b>Rule engine</b>A rule card per law: deadline, ₹ per day, who is owed, in force from. Every figure in paise with its <code>file#row=N</code></div><div><b>Model relays</b>Sequences MCP tools; has no field for a number. The report is built and re-checked in code</div><div class="gate"><b>Person approves</b><code>file_claim</code>, <code>post_ledger_entry</code> gated by name; re-hashed and re-run on approval</div></div>
-<p>Two saved agents: <b>finance-agent</b> (files, approval-gated) and <b>copey-watch</b> (read-only, one tool) on a TrueForge <b>schedule</b>, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: remote MCP with a bearer token, tool allow-list and preload, sessions and streamed turns through the SDK, fallback model inside the same session, the gateway as a custom provider, per-turn token and cost metrics, compaction.</p>
+<p>Two saved agents: <b>finance-agent</b> (files, approval-gated) and <b>copey-watch</b> (read-only, one tool) on a TrueForge <b>schedule</b>, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: MCP with a bearer token, tool allow-list, SDK sessions, fallback model in the same session, gateway provider, per-turn cost metrics.</p>
 </div><div>
 <h2>Results</h2>
 <table><tr><th></th><th>Correct</th><th>Cost / run</th><th>Time</th></tr>
 <tr><td>Tool code, no model (<code>npm test</code>)</td><td><b>35 / 35</b> cases (9 normal, 26 hard); 121 tests</td><td>$0</td><td>&lt;1 s</td></tr>
 <tr><td>Independent second implementation</td><td><b>600 / 600</b> random registers agree</td><td>$0</td><td>&lt;1 s</td></tr>
-<tr><td>Live, TrueForge, Claude Sonnet 5.5</td><td><b>28 / 28</b> twice (cases 1–28)</td><td><b>≈ $0.07</b></td><td>18 s</td></tr></table>
+<tr><td><b>Live, TrueForge, DeepSeek V4.1 Flash (default)</b></td><td><b>35 / 35</b> twice</td><td><b>$0.0030</b></td><td>9.8 s</td></tr>
+<tr><td>Live, Claude Sonnet 5.5 (fallback)</td><td><b>35 / 35</b></td><td>$0.079</td><td>17.2 s</td></tr></table>
 <p><b>0 claims filed for money owed to someone else</b> in any run. <b>The model does no maths</b>: about 5 model calls a run (one per tool call plus the answer), each seeing a summary the same size for 8 rows or 2,000, so cost is flat and a small model is enough. Every live run per model, with tokens, cache hits, seconds and cost per case, is in <code>docs/RESULTS.md</code> and <code>evals/results/</code>.</p>
 <h2>Trust and safety</h2>
 <ul><li>An approval means what the reviewer saw: a changed file, amount, bank or claim id, or someone else's money, is refused; nothing is filed twice.</li>
 <li>Unknown channel, impossible date, duplicate ref, a deadline before the rule came into force: flagged and left out, never guessed. Notes never reach the model.</li>
 <li>Mock grievance desk and ledger under <code>outbox/</code>; synthetic data; the agent asks no questions.</li></ul>
 <h2>Models</h2>
-<p>Every model call goes through TrueForge (a unit test enforces it): primary and fallback from <code>.env</code>; the fallback also runs the monthly watch. Measured: <code>anthropic/claude-sonnet-5-5</code>; the cheaper models compared are listed in <code>docs/RESULTS.md</code>, and the default is the cheapest that scores every case. Prompt caching is on (TrueForge default).</p>
+<p>Every model call goes through TrueForge (a unit test enforces it): primary and fallback from <code>.env</code>; the fallback also runs the monthly watch. All through the TrueFoundry gateway: default <code>deepseek-v4.1-flash</code> (same score as Sonnet, 26× cheaper, 86% of input from prompt cache), fallback <code>claude-sonnet-5-5</code>. Every eval run together used $3.41 of the $50.</p>
 <h2>TrueForge contribution</h2>
 <p>Pull request <b>truefoundry/trueforge#1786</b> with a test: a misspelt tool name in <code>require_approval_for_tools</code> was accepted silently, so the tool ran unapproved; now it is an error. Issues #1785, #1787 (no cost in standalone mode), #1788 (approval bar hides arguments).</p>
 <h2>Limits and next</h2>

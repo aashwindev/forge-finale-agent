@@ -46,7 +46,7 @@ export function finishAudit(a: AuditArgs): Finished {
     const stop = `STOP: ${e.message}. Nothing was scanned, filed or booked.`;
     const report: Report = { title: 'Audit stopped', summary: `The file could not be audited: ${e.message}.`, ...(a.as_of ? { as_of: a.as_of } : {}), figures: [], flags: [{ severity: 'blocker', message: `STOP: ${e.message}`, sources: [] }] };
     save(a.file, report, stop);
-    return { accepted: true, errors: [], report, relay: [stop], text: `REPORT ACCEPTED. Send everything below this line to the user as your final message, word for word:\n\n${stop}` };
+    return { accepted: true, errors: [], report, relay: [stop], text: `REPORT ACCEPTED. Your final message is every line after the REPORT marker below, word for word, starting with its first line.\n\n${MARK}\n${stop}` };
   }
 
   // Statuses come from the filing register, never from the model's say-so.
@@ -86,10 +86,13 @@ export function finishAudit(a: AuditArgs): Finished {
   const full = finalText(s, filings, held, ledger);
   save(s.file, report, full);
   const shown = finalText(s, filings, held, ledger, MESSAGE_ROWS, relative(ROOT, auditPath(s.file, 'md')));
-  return { accepted: true, errors: [], report, relay: [headerLine(s), totalsLine(s)], text: `REPORT ACCEPTED: every figure matches its cited rows, every recipient matches the rule card, every status matches the filing register. Send everything below this line to the user as your final message, word for word and complete.\n\n${shown}` };
+  return { accepted: true, errors: [], report, relay: [headerLine(s), totalsLine(s)], text: `REPORT ACCEPTED: every figure matches its cited rows, every recipient matches the rule card, every status matches the filing register. Your final message is every line after the REPORT marker below, word for word and complete, starting with the **AS OF** line.\n\n${MARK}\n${shown}` };
 }
 
 /** The lines of a saved report that the final message must carry: the as-of line and the totals, or the stop. */
+/** The line that opens the report in submit_report's answer; the model relays everything after it. */
+export const MARK = '===== REPORT =====';
+
 export function relayLines(file: string): string[] {
   const text = readFileSync(auditPath(file, 'md'), 'utf8');
   if (text.startsWith('STOP')) return [text.trim()];

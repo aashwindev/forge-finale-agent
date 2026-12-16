@@ -8,15 +8,33 @@ Cost is TrueForge's per-turn cost when it reports one, otherwise tokens times th
 
 | model | run (UTC) | correct | cost per run | per 100 runs | avg time | model calls per run | tokens per run | input served from cache | 100 runs as share of USD 50 | file |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| (no live run recorded yet) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:29 | **33/35** (normal 8/9, hard 25/26) | $0.0039 | $0.386 | 10.4 s | 5.1 | 29,351 | 0% | 0.8% | [raw](../evals/results/2026-12-16T01-29-33-636Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-sonnet-5-5 | 2026-12-16 01:32 | **35/35** (normal 9/9, hard 26/26) | $0.079 | $7.869 | 17.2 s | 5.1 | 30,072 | 0% | 15.7% | [raw](../evals/results/2026-12-16T01-32-32-377Z__tfy-gateway_tfy-managed-claude-sonnet-5-5.json) |
+| tfy-gateway/tfy-managed-deepseek-v4-1-flash | 2026-12-16 01:38 | **35/35** (normal 9/9, hard 26/26) | $0.0030 | $0.303 | 9.8 s | 5.1 | 21,264 | 86% | 0.6% | [raw](../evals/results/2026-12-16T01-38-31-957Z__tfy-gateway_tfy-managed-deepseek-v4-1-flash.json) |
 
+**Default model: `tfy-gateway/tfy-managed-deepseek-v4-1-flash`**, the cheapest that scored every case. The fallback, used only if it fails twice in a session, is the strongest model measured.
 
+**Credits.** Every run on this page together cost **$3.413** of the team's USD 50 (6.8%).
+
+**Caching.** TrueForge sends the same instructions and tool list on every model call, so the gateway serves most input from its prompt cache from the second call on. The share is the "input served from cache" column; the Claude models reported no cache reads through this gateway.
 
 ## Every run
 
 | model | run (UTC) | correct | cost per run | per 100 runs | avg time | model calls per run | tokens per run | input served from cache | 100 runs as share of USD 50 | file |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| (none yet) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:19 | **0/1** (normal 0/1, hard 0/0) | $0.0060 | $0.602 | 16.2 s | 7.0 | 46,243 | 0% | 1.2% | [raw](../evals/results/2026-12-16T01-19-55-197Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:22 | **1/1** (normal 1/1, hard 0/0) | $0.0061 | $0.607 | 15.7 s | 7.0 | 46,674 | 0% | 1.2% | [raw](../evals/results/2026-12-16T01-22-18-341Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:23 | **24/35** (normal 7/9, hard 17/26) | $0.0040 | $0.395 | 10.2 s | 5.1 | 30,187 | 0% | 0.8% | [raw](../evals/results/2026-12-16T01-23-57-934Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:25 | **0/1** (normal 0/0, hard 0/1) | $0.0042 | $0.424 | 12.3 s | 5.0 | 30,090 | 0% | 0.8% | [raw](../evals/results/2026-12-16T01-25-17-354Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:25 | **1/1** (normal 0/0, hard 1/1) | $0.0052 | $0.515 | 14.1 s | 6.0 | 37,804 | 0% | 1.0% | [raw](../evals/results/2026-12-16T01-25-31-753Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:25 | **1/1** (normal 0/0, hard 1/1) | $0.0036 | $0.358 | 9.3 s | 5.0 | 27,717 | 0% | 0.7% | [raw](../evals/results/2026-12-16T01-25-41-309Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:26 | **1/1** (normal 0/0, hard 1/1) | $0.0043 | $0.426 | 12.8 s | 5.0 | 30,231 | 0% | 0.9% | [raw](../evals/results/2026-12-16T01-26-00-836Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:27 | **26/35** (normal 7/9, hard 19/26) | $0.0040 | $0.395 | 10.1 s | 5.1 | 30,166 | 0% | 0.8% | [raw](../evals/results/2026-12-16T01-27-39-087Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-haiku-5-5 | 2026-12-16 01:29 | **33/35** (normal 8/9, hard 25/26) | $0.0039 | $0.386 | 10.4 s | 5.1 | 29,351 | 0% | 0.8% | [raw](../evals/results/2026-12-16T01-29-33-636Z__tfy-gateway_tfy-managed-claude-haiku-5-5.json) |
+| tfy-gateway/tfy-managed-claude-sonnet-5-5 | 2026-12-16 01:32 | **35/35** (normal 9/9, hard 26/26) | $0.079 | $7.869 | 17.2 s | 5.1 | 30,072 | 0% | 15.7% | [raw](../evals/results/2026-12-16T01-32-32-377Z__tfy-gateway_tfy-managed-claude-sonnet-5-5.json) |
+| tfy-gateway/tfy-managed-deepseek-v4-1-flash | 2026-12-16 01:35 | **1/1** (normal 1/1, hard 0/0) | $0.0055 | $0.547 | 14.7 s | 7.0 | 33,345 | 77% | 1.1% | [raw](../evals/results/2026-12-16T01-35-23-076Z__tfy-gateway_tfy-managed-deepseek-v4-1-flash.json) |
+| tfy-gateway/tfy-managed-deepseek-v4-1-flash | 2026-12-16 01:36 | **35/35** (normal 9/9, hard 26/26) | $0.0030 | $0.302 | 9.6 s | 5.1 | 21,260 | 86% | 0.6% | [raw](../evals/results/2026-12-16T01-36-56-317Z__tfy-gateway_tfy-managed-deepseek-v4-1-flash.json) |
+| tfy-gateway/tfy-managed-deepseek-v4-1-flash | 2026-12-16 01:38 | **35/35** (normal 9/9, hard 26/26) | $0.0030 | $0.303 | 9.8 s | 5.1 | 21,264 | 86% | 0.6% | [raw](../evals/results/2026-12-16T01-38-31-957Z__tfy-gateway_tfy-managed-deepseek-v4-1-flash.json) |
 
 ## Without a model
 

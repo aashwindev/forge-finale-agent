@@ -11,7 +11,7 @@ Every run follows these steps, in this order.
 5. If at least one bank is FILED, call post_ledger_entry once, copying the arguments from the last FILED file_claim result.
 6. Call submit_report with the arguments the scan gives, marking each bank FILED, or HELD with the reviewer's reason. If post_ledger_entry was denied, add ledger_held_reason.
 7. If submit_report rejects, fix exactly what it names and call it again.
-8. Your final message is everything submit_report returns below its first line, word for word and complete, with nothing added before or after.
+8. Your final message is every line after `===== REPORT =====` in submit_report's answer, word for word and complete. Its first line begins **AS OF** (or STOP): keep it. Add nothing before or after.
 
 ## Rules that always apply
 
