@@ -2,7 +2,7 @@
   "name": "forge-finale",
   "version": "0.1.0",
   "private": true,
-  "description": "Finance agent whose loop runs on TrueForge (Forge-a-thon finale)",
+  "description": "Copeybara: finds the compensation RBI rules say banks owe you, files it with your approval; the agent loop runs on TrueForge",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -21,7 +21,8 @@
     "demo": "tsx scripts/demo.ts",
     "web": "tsx src/web/server.ts",
     "build:check": "tsx scripts/build-check.ts",
-    "watch": "tsx src/cli/watch.ts"
+    "watch": "tsx src/cli/watch.ts",
+    "site": "npm run build:check && cd docs && vercel deploy --prod --yes && vercel alias set copeybara-xi.vercel.app copey-claims.vercel.app"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

@@ -40,14 +40,14 @@ export function markdownToHtml(md: string): string {
   return out.join('\n');
 }
 
-const CSS = `:root{--ink:#1c2430;--mute:#5b6875;--line:#d9dee3;--bg:#f6f8f9;--card:#fff;--brand:#0d3b4f;--ok:#1b7f4d;--held:#b4532a}
+const CSS = `:root{--ink:#12281E;--mute:#476455;--line:#DAE7DB;--bg:#F4F8F3;--card:#fff;--brand:#15553A;--ok:#15553A;--held:#865119}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}header b{font-size:18px}header a{color:#cfe6ee;text-decoration:none}header span{color:#a9c7d2;font-size:13px}
+header{background:linear-gradient(160deg,#173d2a,#0b1a12);color:#fff;padding:14px 28px;display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}header b{font-size:18px}header a{color:#c4fa4f;text-decoration:none}header span{color:#a8c9b2;font-size:13px}
 main{max-width:1280px;margin:0 auto;padding:22px 28px 60px}h1{font-size:24px;margin:6px 0 14px;color:var(--brand)}h2,h3{font-size:15px;margin:26px 0 8px;color:var(--brand);text-transform:uppercase;letter-spacing:.6px}h4{margin:18px 0 6px}
-.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}td.long{white-space:normal;min-width:260px}th{background:#eef3f5;font-weight:600;white-space:nowrap}tr:last-child td{border-bottom:0}td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-code{background:#eef3f5;border-radius:4px;padding:1px 5px;font:12px ui-monospace,Menlo,monospace}p{margin:8px 0}ul{margin:8px 0;padding-left:20px}i{color:var(--mute)}a{color:#0b6e99}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}td.long{white-space:normal;min-width:260px}th{background:#eef3f5;font-weight:600;white-space:nowrap}tr:last-child td{border-bottom:0}td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+code{background:#E4F3DF;border-radius:4px;padding:1px 5px;font:12px ui-monospace,Menlo,monospace}p{margin:8px 0}ul{margin:8px 0;padding-left:20px}i{color:var(--mute)}a{color:#15553A}
 b.ok{color:var(--ok)}b.held{color:var(--held)}p.stop{background:#fdf1ec;border:1px solid #f0c9b8;border-radius:8px;padding:12px 14px;color:#7a2e10;font-weight:600}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:8px 0 6px}.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}.tile div{font-size:22px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}.tile span{color:var(--mute);font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:8px 0 6px}.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.tile div{font-size:22px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}.tile span{color:var(--mute);font-size:12px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:16px;color:var(--mute)}footer{color:var(--mute);font-size:12px;margin-top:34px}`;
 
 /** A whole page. `body` is trusted HTML built by this module; `title` and `crumb` are escaped here. */

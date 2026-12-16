@@ -190,7 +190,7 @@ let board = null;
 // banks' amounts the server sent; the readout under it shows the server's total for the chosen day.
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-const SHADES = ['#0d3b4f', '#1f6f8b', '#58a5bd', '#e8a33d', '#d9793f', '#8b97a1'];
+const SHADES = ['#15553A', '#3e8a4f', '#8fc46a', '#ffbe63', '#c98a3c', '#9fb3a6'];
 
 function waitingCard(d, c) {
   const card = el('div', 'bd-card'); card.append(el('h3', '', 'What waiting costs'));

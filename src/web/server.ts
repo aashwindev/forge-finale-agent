@@ -82,12 +82,14 @@ export function createApp(): Server {
         if (path === '/') return page(res, 'landing.html');
         if (path === '/app') return page(res, 'app.html');
         if (path === '/rules') return page(res, 'rules.html');
-        if (path === '/check') return page(res, 'check.html');
-        if (path === '/me') return page(res, 'me.html');
+        if (path === '/check' || path === '/check/') return page(res, 'check.html');
+        if (path === '/me' || path === '/me/') return page(res, 'me.html');
         if (path === '/banks') return page(res, 'banks.html');
         if (path === '/followup') return page(res, 'followup.html');
         if (path === '/api/rules') return json(res, 200, { circular: RULE_CARD.circular, per_day_inr: RULE_CARD.compensation_per_day_inr, outside_card: RULE_CARD.outside_card, channels: RULE_CARD.channels });
         if (/^\/assets\/[a-z]+\.(css|js)$/.test(path)) return page(res, path.slice(1));
+        const brand = /^\/assets\/brand\/([a-z-]+\.(webp|png|svg))$/.exec(path);
+        if (brand) return send(res, 200, readFileSync(join(WEB, 'assets/brand', brand[1])), { webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml' }[brand[2]]);
         if (path === '/api/status') return json(res, 200, { ...(await forgeStatus()), max_rows: MAX_ROWS });
         if (path === '/api/inputs') return json(res, 200, { files: listInputs().filter(f => /\.csv$/i.test(f.file)) });
         // Read-only views of the rule engine's findings. A file outside inputs/ is refused by the loader.
