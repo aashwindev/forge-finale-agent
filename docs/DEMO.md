@@ -42,7 +42,7 @@ With `WEB_HOST=0.0.0.0` in `.env` and the laptop and phone on the same **phone h
 | --- | --- |
 | How do you know who is owed? | The rule card, one line per channel and direction, each tied to its clause. `/rules` shows it; `docs/RUBRIC.md` is the hand rule. |
 | What if the model makes up a number? | It has no field to put one in. `submit_report` builds the report in code and recomputes every figure from its rows. |
-| Is the bank connection real? | Today it is the CSV statement every bank lets you download; an Account Aggregator feed carries the same fields and is next. |
+| Is the bank connection real? | Two ways today: the CSV statement every bank lets you download, or Account Aggregator data in the ReBIT FI schema through the consent flow on `/me` (a synthetic sandbox account; going live needs an AA partner like Setu or Finvu, and the import code stays the same). |
 | Property papers: what if the delay is not the lender's fault? | The rule pays only then, and says the lender must give the reason. The page and the letter say so; the engine does not decide fault. |
 | What does a run cost? | USD 0.003 and 9.8 s on DeepSeek V4.1 Flash, 86% of input from cache; Sonnet 5.5 scores the same at USD 0.079. Flat with file size, because the model sees a summary and does no maths. All our eval runs together used USD 3.41 of 50. |
 

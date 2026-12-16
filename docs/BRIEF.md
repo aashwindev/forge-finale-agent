@@ -27,7 +27,7 @@ Two saved agents: **finance-agent** (files, approval-gated) and **copey-watch** 
 |  | Correct | Cost / run | Time |
 | --- | --- | --- | --- |
 
-| Tool code, no model (npm test) | 35 / 35 cases (9 normal, 26 hard); 121 tests | $0 | <1 s |
+| Tool code, no model (npm test) | 35 / 35 cases (9 normal, 26 hard); 127 tests | $0 | <1 s |
 | --- | --- | --- | --- |
 
 | Independent second implementation | 600 / 600 random registers agree | $0 | <1 s |
@@ -54,6 +54,6 @@ Every model call goes through TrueForge (a unit test enforces it): primary and f
 
 ## Limits and next
 
-Four RBI rules; no bank-holiday calendar; statement import finds late reversals, not failures never reversed. Next: an Account Aggregator feed, bills from email, and new rule cards (airline denied boarding, delayed insurance claims, tax-refund interest). Not legal advice.
+Four RBI rules; only national holidays are skipped in working days; statement import finds late reversals, not failures never reversed. Account Aggregator import works on a sandbox account. Next: a live AA partner, bills from email, and new rule cards (airline denied boarding, delayed insurance claims, tax-refund interest). Not legal advice.
 
 Team Incept (Masters' Union): Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni · https://github.com/aashwindev/forge-finale-agent · Try it: https://copey-claims.vercel.app/check · Reused from Round 1 (LedgerForge) and declared: TrueForge client and loopback MCP patterns. Built with Claude Code.

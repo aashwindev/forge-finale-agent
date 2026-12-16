@@ -38,7 +38,7 @@ The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundr
 
 | | Correct | Wrong claims filed | Cost per run | Time per run |
 | --- | --- | --- | --- | --- |
-| Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard); 121 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
+| Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard); 127 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
 | Independent second implementation of the rubric (`test/oracle.test.ts`) | **600 of 600** random registers agree row by row | 0 | USD 0 | under 1 s |
 | **Live agent on TrueForge, `deepseek-v4.1-flash` (the default)**, all 35 cases, 16 Dec | **35 of 35, twice** (9 normal, 26 hard) | **0** | **USD 0.0030** (86% of input from cache) | **9.8 s** |
 | Live agent on TrueForge, `claude-sonnet-5-5` (the fallback), all 35 cases | **35 of 35** | 0 | USD 0.079 | 17.2 s |
@@ -64,7 +64,7 @@ Each is an entry in [`data/rule-card.json`](data/rule-card.json) with its clause
 | Who | Where | What it does |
 | --- | --- | --- |
 | **Anyone, on a phone** | `/check`, also [hosted](https://copey-claims.vercel.app/check) | Pick what went wrong (ATM took money, loan closed and papers not back, credit report wrong, card not closed, money due came late), enter two dates, get "HDFC owes you ₹600" with the sum, the clause and a letter to send. Served by `npm run web` it can hand the case to the agent: a real TrueForge run whose claim waits for approval on the phone |
-| **A person, every month** | `/me`, also [hosted](https://copey-claims.vercel.app/me) | Connect a bank statement (the CSV every bank lets you download; Copeybara pairs each debit with its late reversal), add closed loans and credit complaints. See every rupee owed across all four laws, file them all with one approval per bank, and track each claim from filing through the bank's 30 days and the Ombudsman until it is paid. Load next month's statement and it shows what each bank has paid since |
+| **A person, every month** | `/me`, also [hosted](https://copey-claims.vercel.app/me) | Connect through **Account Aggregator** (consent flow, ReBIT FI data on a sandbox account) or a bank statement (the CSV every bank lets you download; Copeybara pairs each debit with its late reversal), add closed loans and credit complaints. See every rupee owed across all four laws, file them all with one approval per bank, and track each claim from filing through the bank's 30 days and the Ombudsman until it is paid. Load next month's statement and it shows what each bank has paid since |
 | **A firm's accountant** | `/app` and `npm run agent` | Audit a month's payment register: findings board, evidence per payment, each claim and the ledger entry stopping for Allow or Deny, the letter before you decide, "try to break it", bank scorecard (`/banks`), follow-up (`/followup`), claims desk (`/desk/`) |
 | **Nobody, on the 1st** | TrueForge schedule `copey-monthly-watch` | A second, read-only agent runs at 09:00 IST on the 1st of each month: where every filed claim stands, what is still owed today, which cases can go to the Ombudsman, and money in `inputs/` nobody has claimed. It has no tool that files. `npm run watch` runs it now |
 
@@ -180,10 +180,10 @@ Every model call goes through TrueForge. The models are named in `.env` (`TFY_MO
 ## Limitations
 
 - Four RBI rules. NEFT, RTGS and cheques are outside the payments circular and are flagged, not handled.
-- Calendar days, and for card closure weekdays; there is no bank-holiday calendar.
+- Calendar days, and for card closure weekdays skipping the three national holidays (26 Jan, 15 Aug, 2 Oct); state bank holidays are not skipped.
 - "Who is owed" follows each rule's text. Where it names no recipient (merchant payments), no amount is claimed. The property-papers rule pays only where the delay is the lender's fault; the credit-report rule splits the amount between the bank and the bureau. Both are said on the screen and in the letter, not decided by the engine.
 - An incoming payment that was never credited is flagged, not claimed: without a credit date the delay cannot be dated.
-- Statement import reads CSV statements; it finds reversals, not failures that were never reversed. An Account Aggregator feed and email bills are next, not built.
+- Statement import reads CSV statements; it finds reversals, not failures that were never reversed. Account Aggregator data is imported in the ReBIT FI deposit schema (JSON or XML, [`src/consumer/aa.ts`](src/consumer/aa.ts)) through a consent flow on one synthetic sandbox account; a live link needs an AA partner (Setu, Finvu). Email import is explained on `/me` but not live: Google must verify read-only mail access first.
 - The grievance desk and the ledger are mocks under `outbox/`; all data is synthetic. Not legal or accounting advice.
 
 ## TrueForge contribution
