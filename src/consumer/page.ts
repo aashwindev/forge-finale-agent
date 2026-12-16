@@ -15,6 +15,7 @@ const KINDS: KindView[] = [
   { kind: 'MANDATE', icon: '🔁', title: 'Auto-debit after I cancelled it', sub: 'EMI or subscription mandate revoked', bank: 'Your bank', start: 'Date of the debit', done: 'Date the money came back', amount: true },
   { kind: 'PROPERTY', icon: '🏠', title: 'Loan closed, papers not back', sub: 'Home, car, gold or business loan', bank: 'Lender', start: 'Date the loan was fully repaid', done: 'Date the papers were returned', amount: false, lost: true },
   { kind: 'CREDIT', icon: '📊', title: 'Credit report still wrong', sub: 'CIBIL, Experian, Equifax or CRIF', bank: 'Who you complained to', start: 'Date you filed the complaint', done: 'Date it was corrected', amount: false },
+  { kind: 'CARD', icon: '💳', title: 'Credit card not closed', sub: 'Asked to close it, dues paid', bank: 'Card issuer', start: 'Date you asked (or cleared dues, if later)', done: 'Date it was closed', amount: false },
   { kind: 'SENT', icon: '📤', title: 'Money I sent failed', sub: 'UPI or IMPS to a person', bank: 'Your bank', start: 'Date of the payment', done: 'Date the money came back', amount: true, method: 'SENT' },
   { kind: 'SHOP', icon: '🛒', title: 'Payment at a shop failed', sub: 'Card, UPI or wallet at a merchant', bank: 'Your bank', start: 'Date of the payment', done: 'Date the money came back', amount: true, method: 'SHOP' },
 ];

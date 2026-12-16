@@ -1,0 +1,40 @@
+{
+  "id": "35-credit-card-closure",
+  "description": "Credit card not closed: 7 working days (weekends skipped), then Rs 500 a calendar day; an open request runs to as_of; closed on the deadline owes nothing",
+  "input": "evals/inputs/35-credit-card-closure.csv",
+  "kind": "hard",
+  "as_of": "2026-12-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "11500.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "11500.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "8000.00"
+      },
+      {
+        "label": "^due from SBI CARD$",
+        "value": "3500.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

@@ -20,6 +20,8 @@ test(`the engine agrees with an independent reading of the rubric on ${FILES} ra
   const day = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return null; const d = Date.UTC(+m[1], +m[2] - 1, +m[3]); const x = new Date(d); return x.getUTCFullYear() === +m[1] && x.getUTCMonth() === +m[2] - 1 && x.getUTCDate() === +m[3] ? d / 86400000 : null; };
   const fmt = (d: number) => new Date(d * 86400000).toISOString().slice(0, 10);
   const channels = Object.keys(card.channels);
+  // The deadline from the rubric: calendar days, or for a working-day rule the Nth weekday after T.
+  const deadlineDay = (T: number, rule: any) => { if (!rule.working_days) return T + rule.deadline_days; let d = T, n = 0; while (n < rule.deadline_days) { d++; const w = new Date(d * 86400000).getUTCDay(); if (w !== 0 && w !== 6) n++; } return d; };
   const base = day('2026-01-10')!;
   let files = 0, rowsChecked = 0, stops = 0;
   for (let f = 0; f < FILES; f++) {
@@ -84,7 +86,7 @@ test(`the engine agrees with an independent reading of the rubric on ${FILES} ra
       else if (comp && !(/^\d+(\.\d{1,2})?$/.test(comp))) want = 'BAD_COMPENSATION_PAID';
       else if (rule.owed_to[dir] === 'FLAG') want = 'INCOMING_ATM';
       else if (rule.owed_to[dir] !== 'US') want = 'not_ours';
-      else if (rule.effective_from && T! + rule.deadline_days < day(rule.effective_from)!) want = 'BEFORE_RULE_IN_FORCE';
+      else if (rule.effective_from && deadlineDay(T!, rule) < day(rule.effective_from)!) want = 'BEFORE_RULE_IN_FORCE';
       else if (!rule.law && dir === 'IN' && !settled) want = 'INCOMING_NEVER_CREDITED';
       else want = 'ours';
       const row = i + 1;
@@ -99,7 +101,7 @@ test(`the engine agrees with an independent reading of the rubric on ${FILES} ra
       if (want === 'not_ours' && no.owed_to !== rule.owed_to[dir]) bad('owed_to');
       if (want === 'ours') {
         const end = settled ? Rd! : asOf!;
-        const late = Math.max(0, end - (T! + rule.deadline_days));
+        const late = Math.max(0, end - deadlineDay(T!, rule));
         const earned = late * (rule.per_day_inr ?? card.compensation_per_day_inr) * 100, received = comp ? Math.round(Number(comp) * 100) : 0, due = Math.max(0, earned - received);
         const stuck = settled || rule.law ? 0 : Math.round(amt * 100);
         const status = received > earned ? 'EXCESS' : earned === 0 ? 'NOTHING OWED' : due === 0 ? 'MATCHED' : received === 0 ? 'NOT RECEIVED' : 'SHORT';

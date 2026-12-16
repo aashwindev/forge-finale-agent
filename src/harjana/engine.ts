@@ -9,7 +9,7 @@ import { ref as cite, toPaise, type Table } from '../data.ts';
 // Money is integer paise; dates are whole days, so there is no float or timezone drift.
 
 export type OwedTo = 'US' | 'PAYEE' | 'PAYER' | 'NOT_NAMED' | 'FLAG';
-export interface ChannelRule { annex: string; deadline_days: number; owed_to: { OUT: OwedTo; IN: OwedTo }; basis: string; law?: string; per_day_inr?: number; effective_from?: string }
+export interface ChannelRule { annex: string; deadline_days: number; owed_to: { OUT: OwedTo; IN: OwedTo }; basis: string; law?: string; per_day_inr?: number; effective_from?: string; working_days?: boolean }
 export interface Law { name: string; id: string; date: string; title: string; url: string; pays: string; paragraph: string; rule_text: string; now_in?: string }
 export interface RuleCard {
   circular: { id: string; date: string; title: string; url: string; suo_moto: string };
@@ -24,6 +24,13 @@ export const PAYMENTS_LAW = 'FAILED_PAYMENTS';
 export const lawOf = (rule: ChannelRule) => rule.law ?? PAYMENTS_LAW;
 /** Compensation per day of delay for a channel, in paise. */
 export const ratePaise = (rule: ChannelRule) => (rule.per_day_inr ?? RULE_CARD.compensation_per_day_inr) * 100;
+/** Day number of a deadline: calendar days, or for a working-day rule Monday to Friday only (public holidays are not skipped). */
+export function deadlineOf(day: number, rule: ChannelRule): number {
+  if (!rule.working_days) return day + rule.deadline_days;
+  let d = day;
+  for (let n = rule.deadline_days; n > 0;) { d += 1; const wd = (d + 4) % 7; if (wd !== 0 && wd !== 6) n -= 1; } // day 0 was a Thursday
+  return d;
+}
 /** How a report cites a channel's clause: "Annex 3a" for the payments circular, "RBI/2023-24/60 para 6" for another law. */
 export const clauseOf = (rule: ChannelRule) => lawOf(rule) === PAYMENTS_LAW ? `Annex ${rule.annex}` : `${RULE_CARD.laws[lawOf(rule)].id.split(',')[0]} ${rule.annex}`;
 
@@ -202,7 +209,7 @@ export function scan(t: Table, asOfTyped?: string | null): Scan {
     if (owedTo !== 'US') { notOurs.push({ ref: r.ref, row: r.row, cite: c, bank, direction, channel, owed_to: owedTo, annex: rule.annex, clause: clauseOf(rule), basis: rule.basis }); continue; }
 
     // Owed to us: deadline, days late, earned, received, due.
-    const deadline = day + rule.deadline_days;
+    const deadline = deadlineOf(day, rule);
     if (rule.effective_from && deadline < parseDay(rule.effective_from)!) { flag('BEFORE_RULE_IN_FORCE', `the deadline ${formatDay(deadline)} falls before ${rule.effective_from}, when ${clauseOf(rule)} came into force`); continue; }
     const payments = lawOf(rule) === PAYMENTS_LAW;
     if (payments && settled === null && direction === 'IN') { flag('INCOMING_NEVER_CREDITED', 'incoming, never credited: cannot tell a late credit from a reversal to the payer'); continue; }

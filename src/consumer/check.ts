@@ -7,7 +7,7 @@ import { rs } from '../harjana/render.ts';
 // the code the agent uses. It runs on the server and, bundled, in the browser (scripts/build-check.ts); it
 // never touches the disk or the network.
 
-export type Kind = 'ATM' | 'RECEIVED' | 'SENT' | 'MANDATE' | 'SHOP' | 'PROPERTY' | 'CREDIT';
+export type Kind = 'ATM' | 'RECEIVED' | 'SENT' | 'MANDATE' | 'SHOP' | 'PROPERTY' | 'CREDIT' | 'CARD';
 
 export interface CaseInput {
   kind: Kind;
@@ -67,6 +67,7 @@ function row(c: CaseInput): { channel: string; direction: 'IN' | 'OUT' } {
     case 'MANDATE': return { channel: 'NACH_DEBIT_REVOKED', direction: 'OUT' };
     case 'PROPERTY': return { channel: c.lost ? 'PROPERTY_DOCS_LOST' : 'PROPERTY_DOCS', direction: 'OUT' };
     case 'CREDIT': return { channel: 'CREDIT_REPORT', direction: 'OUT' };
+    case 'CARD': return { channel: 'CREDIT_CARD_CLOSURE', direction: 'OUT' };
     case 'RECEIVED': return { channel: c.method ?? '', direction: 'IN' };
     case 'SENT': return { channel: c.method ?? '', direction: 'OUT' };
     case 'SHOP': return { channel: c.method ?? '', direction: 'OUT' };
@@ -81,13 +82,13 @@ export function caseCsv(c: CaseInput): string {
 
 const WHAT: Record<Kind, string> = {
   ATM: 'the ATM debit without cash', RECEIVED: 'the money that was due to you', SENT: 'your payment', MANDATE: 'the auto-debit after you cancelled the mandate',
-  SHOP: 'the payment at the shop', PROPERTY: 'returning your property papers', CREDIT: 'correcting your credit report',
+  SHOP: 'the payment at the shop', PROPERTY: 'returning your property papers', CREDIT: 'correcting your credit report', CARD: 'closing your credit card',
 };
 const DONE: Record<Kind, string> = {
-  ATM: 'Money back', RECEIVED: 'Money arrived', SENT: 'Money back', MANDATE: 'Money back', SHOP: 'Money back', PROPERTY: 'Papers returned', CREDIT: 'Report corrected',
+  ATM: 'Money back', RECEIVED: 'Money arrived', SENT: 'Money back', MANDATE: 'Money back', SHOP: 'Money back', PROPERTY: 'Papers returned', CREDIT: 'Report corrected', CARD: 'Card closed',
 };
 const START: Record<Kind, string> = {
-  ATM: 'Failed', RECEIVED: 'Sender debited', SENT: 'Failed', MANDATE: 'Debited', SHOP: 'Failed', PROPERTY: 'Loan closed', CREDIT: 'Complaint filed',
+  ATM: 'Failed', RECEIVED: 'Sender debited', SENT: 'Failed', MANDATE: 'Debited', SHOP: 'Failed', PROPERTY: 'Loan closed', CREDIT: 'Complaint filed', CARD: 'Closure requested',
 };
 
 export function checkCase(c: CaseInput): Verdict {
@@ -140,6 +141,7 @@ function owed(c: CaseInput, o: OursRow, csv: string): Verdict {
   const caveat: Partial<Record<Kind, string>> = {
     PROPERTY: 'The lender owes this where the delay is its fault, and must tell you the reason for any delay (para 6).',
     CREDIT: 'The bank or lender has 21 of the 30 days and the credit bureau the rest; whichever was late pays its share (para 2).',
+    CARD: 'This applies once every due on the card is paid: the 7 working days count from then. Weekends are skipped; public holidays are not.',
   };
   return {
     outcome: 'OWED', headline: `${o.bank} owes you ${rs(o.due)}`, lines: [...lines, open ? `It grows by ${rs(o.per_day)} every day until it is put right.` : '', caveat[c.kind] ?? ''].filter(Boolean),
@@ -153,6 +155,7 @@ function owed(c: CaseInput, o: OursRow, csv: string): Verdict {
 export function kindOf(o: OursRow): Kind {
   if (o.law === 'PROPERTY_DOCS') return 'PROPERTY';
   if (o.law === 'CREDIT_REPORT') return 'CREDIT';
+  if (o.law === 'CREDIT_CARD') return 'CARD';
   if (o.channel === 'ATM') return 'ATM';
   if (o.channel === 'NACH_DEBIT_REVOKED') return 'MANDATE';
   return o.direction === 'IN' ? 'RECEIVED' : 'SENT';
@@ -170,7 +173,7 @@ export function letter(kind: Kind, today: string, o: OursRow): string {
     '',
     'Dear Sir or Madam,',
     '',
-    `On ${nice(o.date)} ${c.kind === 'PROPERTY' ? 'I repaid my loan in full' : c.kind === 'CREDIT' ? 'I filed a complaint asking you to correct my credit information' : `${WHAT[c.kind]} began${o.amount > 100 ? ` (amount ${rs(o.amount)})` : ''}`}. Under ${law.id.split(',')[0]} dated ${nice(law.date)}, "${law.title}", ${o.law === 'FAILED_PAYMENTS' ? `Annex row ${o.annex}` : o.annex}, this had to be put right by ${nice(o.deadline)}.`,
+    `On ${nice(o.date)} ${c.kind === 'PROPERTY' ? 'I repaid my loan in full' : c.kind === 'CREDIT' ? 'I filed a complaint asking you to correct my credit information' : c.kind === 'CARD' ? 'I asked you to close my credit card, with no dues outstanding' : `${WHAT[c.kind]} began${o.amount > 100 ? ` (amount ${rs(o.amount)})` : ''}`}. Under ${law.id.split(',')[0]} dated ${nice(law.date)}, "${law.title}", ${o.law === 'FAILED_PAYMENTS' ? `Annex row ${o.annex}` : o.annex}, this had to be put right by ${nice(o.deadline)}.`,
     open ? `As of ${nice(c.today)} it still has not been.` : `It was put right on ${nice(o.settled_date!)}.`,
     `That is ${plural(o.days_late, 'day')} late. At ${rs(o.per_day)} per day the compensation is ${rs(o.earned)}${o.received ? `, of which ${rs(o.received)} has been paid` : ''}. I request that you credit ${rs(o.due)} to my account${open ? `, with ${rs(o.per_day)} for each further day until this is resolved` : ''}, and confirm in writing.`,
     law === RULE_CARD.laws.FAILED_PAYMENTS ? 'The circular requires this compensation to be paid without waiting for a complaint.' : '',

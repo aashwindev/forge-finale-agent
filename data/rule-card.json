@@ -1,6 +1,6 @@
 {
-  "_source": "Three RBI rules that make a lender pay per day of delay: failed payments (RBI/2019-20/67), property papers after a loan is closed (RBI/2023-24/60) and credit reports not corrected (RBI/2023-24/72). Each law is a rule card entry; the engine has no law-specific numbers.",
-  "_how_to_read": "Look up the row channel and direction. owed_to says who receives the compensation: US, PAYEE, PAYER, NOT_NAMED (the rule names no recipient) or FLAG (the combination should not occur). deadline_days is the time allowed in calendar days. A channel without its own law, per_day_inr or effective_from uses the failed-payments circular and compensation_per_day_inr. A row whose deadline falls before effective_from is flagged BEFORE_RULE_IN_FORCE.",
+  "_source": "Three RBI rules that make a lender pay per day of delay: failed payments (RBI/2019-20/67), property papers after a loan is closed (RBI/2023-24/60) credit reports not corrected (RBI/2023-24/72) and credit cards not closed (RBI/2022-23/92). Each law is a rule card entry; the engine has no law-specific numbers.",
+  "_how_to_read": "Look up the row channel and direction. owed_to says who receives the compensation: US, PAYEE, PAYER, NOT_NAMED (the rule names no recipient) or FLAG (the combination should not occur). deadline_days is the time allowed in calendar days. A channel without its own law, per_day_inr or effective_from uses the failed-payments circular and compensation_per_day_inr. A row whose deadline falls before effective_from is flagged BEFORE_RULE_IN_FORCE. working_days: the deadline counts Monday to Friday only.",
   "circular": {
     "id": "RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20",
     "date": "2019-09-20",
@@ -41,6 +41,17 @@
       "pays": "the credit institution or credit bureau the complaint was filed with",
       "paragraph": "para",
       "rule_text": "Para 2(a): a complainant is entitled to compensation of Rs 100 per calendar day if the complaint is not resolved within 30 calendar days from the date of initial filing with a credit institution or credit information company. Para 3: in effect six months from 26 Oct 2023, that is from 26 April 2024."
+    },
+    "CREDIT_CARD": {
+      "name": "Credit card not closed",
+      "id": "RBI/2022-23/92, DoR.AUT.REC.No.27/24.01.041/2022-23",
+      "date": "2022-04-21",
+      "title": "Master Direction - Credit Card and Debit Card - Issuance and Conduct Directions, 2022",
+      "url": "https://www.rbi.org.in/scripts/BS_ViewMasDirections.aspx?id=12300",
+      "now_in": "Para 8(a) as amended on 7 March 2024 (RBI/2023-24/132): the penalty is per calendar day",
+      "pays": "the card issuer",
+      "paragraph": "para",
+      "rule_text": "Para 8(a): a request to close a credit card shall be honoured within seven working days, subject to payment of all dues; failure to complete the closure within seven working days results in a penalty of Rs 500 per calendar day of delay payable to the cardholder, till the account is closed, provided there is no outstanding. In force from 1 July 2022."
     }
   },
   "outside_card": [
@@ -210,6 +221,19 @@
         "IN": "US"
       },
       "basis": "RBI/2023-24/72 para 2(a): \"compensation of ₹100 per calendar day in case their complaint is not resolved within a period of thirty (30) calendar days from the date of the initial filing of the complaint\""
+    },
+    "CREDIT_CARD_CLOSURE": {
+      "law": "CREDIT_CARD",
+      "annex": "para 8(a)",
+      "deadline_days": 7,
+      "working_days": true,
+      "per_day_inr": 500,
+      "effective_from": "2022-07-01",
+      "owed_to": {
+        "OUT": "US",
+        "IN": "US"
+      },
+      "basis": "RBI/2022-23/92 para 8(a): \"Failure on the part of the card-issuers to complete the process of closure within seven working days shall result in a penalty of ₹500 per calendar day of delay payable to the cardholder\""
     }
   }
 }

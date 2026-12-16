@@ -10,12 +10,12 @@ const codes = (s: ReturnType<typeof scan>) => Object.fromEntries(s.flags.map(f =
 
 test('rule card: 14 payment channels and 3 rules from two more laws, each with a deadline and a recipient for both directions', () => {
   const names = Object.keys(RULE_CARD.channels);
-  assert.equal(names.length, 17);
-  assert.deepEqual(names.filter(n => RULE_CARD.channels[n].law).sort(), ['CREDIT_REPORT', 'PROPERTY_DOCS', 'PROPERTY_DOCS_LOST']);
+  assert.equal(names.length, 18);
+  assert.deepEqual(names.filter(n => RULE_CARD.channels[n].law).sort(), ['CREDIT_CARD_CLOSURE', 'CREDIT_REPORT', 'PROPERTY_DOCS', 'PROPERTY_DOCS_LOST']);
   for (const n of names) {
     const r = RULE_CARD.channels[n];
     if (r.law) assert.ok(RULE_CARD.laws[r.law] && r.per_day_inr && r.effective_from, n);
-    assert.ok((r.law ? [30, 60] : [1, 5]).includes(r.deadline_days), n);
+    assert.ok((r.law ? [7, 30, 60] : [1, 5]).includes(r.deadline_days), n);
     for (const d of ['OUT', 'IN'] as const) assert.ok(['US', 'PAYEE', 'PAYER', 'NOT_NAMED', 'FLAG'].includes(r.owed_to[d]), `${n} ${d}`);
   }
 });
@@ -141,4 +141,10 @@ test('credit report: Rs 100 a day after 30 days from the complaint; not before t
   // C3: deadline 14 Nov 2023, before release fell due on or after 1 Dec 2023.
   assert.deepEqual(s.ours.map(c => [c.ref, c.days_late, c.earned, c.due, c.status]), [['C1', 10, 100000, 80000, 'SHORT']]);
   assert.deepEqual(codes(s), { 2: 'BEFORE_RULE_IN_FORCE', 3: 'BEFORE_RULE_IN_FORCE' });
+});
+
+test('credit card closure: 7 working days (weekends skipped), then Rs 500 a calendar day', () => {
+  // Request Thu 3 Dec 2026: working days Fri 4, Mon 7 to Fri 11 = 6, Mon 14 = 7. Closed Mon 21 Dec: 7 days late.
+  const s = run('K1,2026-12-03,SBI CARD,OUT,CREDIT_CARD_CLOSURE,1,FAILED,2026-12-21,,,', '2026-12-31');
+  assert.deepEqual(s.ours.map(c => [c.deadline, c.days_late, c.earned, c.clause]), [['2026-12-14', 7, 350000, 'RBI/2022-23/92 para 8(a)']]);
 });

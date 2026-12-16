@@ -55,15 +55,16 @@ Compensation is Rs 100 per calendar day after the deadline. Who receives it depe
 | `WALLET_P2P` | 8b | T+1 | PAYEE | **US** |
 | `WALLET_MERCHANT` | 8b | T+1 | NOT_NAMED | NOT_NAMED |
 
-### Two more laws on the same card
+### Three more laws on the same card
 
-The same register holds two more RBI rules that make a lender pay per day of delay. A row is one case. Write it like a failed payment:
+The same register holds three more RBI rules that make a lender pay per day of delay. A row is one case. Write it like a failed payment:
 
 | channel | law | `date` (T) | `settled_date` (R) | deadline | per day | in force for deadlines on or after |
 | --- | --- | --- | --- | --- | --- | --- |
 | `PROPERTY_DOCS` | RBI/2023-24/60 para 6, property papers after a loan is closed | the day the loan was fully repaid | the day the papers were returned (blank = not yet) | T+30 | **Rs 5,000** | 2023-12-01 |
 | `PROPERTY_DOCS_LOST` | RBI/2023-24/60 para 7, the lender lost or damaged the papers | the day the loan was fully repaid | the day the papers (or certified copies) were returned | T+60 | **Rs 5,000** | 2023-12-01 |
 | `CREDIT_REPORT` | RBI/2023-24/72 para 2(a), credit information not corrected | the day the complaint was filed | the day it was corrected | T+30 | **Rs 100** | 2024-04-26 |
+| `CREDIT_CARD_CLOSURE` | RBI/2022-23/92 para 8(a), credit card not closed | the day closure was asked for with no dues outstanding (or the day dues were cleared, if later) | the day the card was closed | **7 working days**: count Monday to Friday after T; public holidays are not skipped | **Rs 500** | 2022-07-01 |
 
 For these rows: `status` is `FAILED`; `direction` may be `OUT` or `IN` and both are owed to **US** (the borrower or complainant is always the one paid); `bank` is the lender or the credit institution or bureau the complaint went to; `amount` is the loan amount (or any positive number for a credit report) and is never "principal stuck". A blank `settled_date` means the case is still open, so the delay runs to as_of, in either direction.
 
@@ -104,10 +105,10 @@ Separately, any row that passes checks 1 and 2 and has a non-blank `note` gets t
 
 **Computing a row owed to us**
 
-1. deadline = `date` + the deadline days (calendar days, no holidays).
+1. deadline = `date` + the deadline days (calendar days, no holidays); for `CREDIT_CARD_CLOSURE`, the 7th weekday after `date`.
 2. end = `settled_date`, or as_of if it is blank (for a payment, only possible for `OUT` rows, and the amount is then also "principal stuck"; never for the two other laws).
 3. days late = end − deadline, never below 0.
-4. earned = the rule's amount per day × days late: Rs 100, or Rs 5,000 for `PROPERTY_DOCS` and `PROPERTY_DOCS_LOST`.
+4. earned = the rule's amount per day × days late: Rs 100, Rs 500 for `CREDIT_CARD_CLOSURE`, or Rs 5,000 for `PROPERTY_DOCS` and `PROPERTY_DOCS_LOST`.
 5. received = `compensation_paid` (blank = 0).
 6. due = earned − received, never below 0.
 7. status: received > earned → `EXCESS`; earned = 0 → `NOTHING OWED`; due = 0 → `MATCHED`; received = 0 → `NOT RECEIVED`; otherwise `SHORT`.
@@ -176,6 +177,7 @@ How to build each kind, and what must happen.
 | Papers lost | `PROPERTY_DOCS_LOST`: repaid 1 Sep, returned 10 Nov | deadline T+60 = 31 Oct; 10 days × Rs 5,000 |
 | Credit report | `CREDIT_REPORT`: complaint 10 Oct, not corrected, Rs 300 already paid, as of 15 Dec | deadline 9 Nov; 36 days × Rs 100 less 300 = Rs 3,300 |
 | Before the rule | `PROPERTY_DOCS` repaid 2023-09-15; `CREDIT_REPORT` filed 2024-03-01 | flag `BEFORE_RULE_IN_FORCE`, no claim |
+| Card not closed | `CREDIT_CARD_CLOSURE`: asked Thu 3 Dec 2026, closed 21 Dec | deadline Mon 14 Dec (7 weekdays); 7 days × Rs 500 = Rs 3,500 |
 | Laws mixed | one bank with a failed IMPS and property papers | one claim for that bank covering both, each row citing its own law |
 | Messy formatting | BOM, CRLF, blank lines, lower-case values, stray spaces | same rules, same answer |
 
