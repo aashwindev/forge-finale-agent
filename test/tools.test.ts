@@ -67,8 +67,8 @@ test('a 600-row register: what the model reads and relays stays small, and the s
 
 test('the instruction is one line, the same for every input, with an optional as-of date', async () => {
   const { INSTRUCTION } = await import('../src/instruction.ts');
-  assert.equal(INSTRUCTION('inputs/a.csv'), 'Audit inputs/a.csv for compensation banks owe us on failed payments. File the claims and book them.');
-  assert.equal(INSTRUCTION('inputs/a.csv', '2026-11-30'), 'Audit inputs/a.csv for compensation banks owe us on failed payments as of 2026-11-30. File the claims and book them.');
+  assert.equal(INSTRUCTION('inputs/a.csv'), 'Audit inputs/a.csv for compensation banks and lenders owe us under RBI rules. File the claims and book them.');
+  assert.equal(INSTRUCTION('inputs/a.csv', '2026-11-30'), 'Audit inputs/a.csv for compensation banks and lenders owe us under RBI rules as of 2026-11-30. File the claims and book them.');
 });
 
 test('read_table on a register: notes are withheld, accounts masked, planted text never shown', async () => {
