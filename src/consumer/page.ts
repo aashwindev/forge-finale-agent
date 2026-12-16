@@ -1,4 +1,4 @@
-import { METHODS, checkCase, type CaseInput, type Kind, type Verdict } from './check.ts';
+import { METHODS, checkCase, grievanceEmail, mailtoFor, type CaseInput, type Kind, type Verdict } from './check.ts';
 import { h, post, streamRun } from './runview.ts';
 
 // The phone page. Bundled for the browser by scripts/build-check.ts into web/assets/consumer.js, so the verdict is
@@ -70,9 +70,13 @@ function show(v: Verdict) {
     copy.onclick = async () => { try { await navigator.clipboard.writeText(v.letter!); copy.textContent = 'Copied'; } catch { selectText(pre); } };
     row.append(copy);
     if ('share' in navigator) { const sh = h('button', 'btn alt', 'Share'); sh.onclick = () => navigator.share({ title: 'Compensation claim', text: v.letter! }).catch(() => {}); row.append(sh); }
+    // WhatsApp takes a short message: the finding and where to check it, not the whole letter.
     const wa = h('a', 'btn alt', 'WhatsApp') as HTMLAnchorElement;
-    wa.href = `https://wa.me/?text=${encodeURIComponent(v.letter)}`; wa.target = '_blank'; wa.rel = 'noopener';
-    row.append(wa);
+    wa.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${v.headline}${v.clause ? ` (${v.law ? v.law + ', ' : ''}${v.clause})` : ''}. Checked with Copeybara: https://copey-claims.vercel.app/check`)}`; wa.target = '_blank'; wa.rel = 'noopener';
+    const bank = /^To: The Grievance Redressal Officer, (.*)$/m.exec(v.letter)?.[1] ?? '';
+    const mail = h('a', 'btn alt', grievanceEmail(bank) ? `Email ${bank}` : 'Email it') as HTMLAnchorElement;
+    mail.href = mailtoFor(bank, v.letter);
+    row.append(mail, wa);
     parts.push(h('h3', '', 'Your claim letter, ready to send'), pre, row);
     if (v.escalate) {
       const esc = h('p', 'esc');

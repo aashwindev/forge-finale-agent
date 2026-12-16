@@ -188,3 +188,17 @@ export function letter(kind: Kind, today: string, o: OursRow, who?: { name?: str
     `Figures worked out by Copeybara's rule engine from the dates above. Not legal advice.`,
   ].filter((l, i, xs) => l !== '' || xs[i - 1] !== '').join('\n');
 }
+
+/** Public grievance addresses for the person to send their own letter to. Only addresses the banks publish for
+ *  complaints; for any other bank the mail opens with no address, to fill from the bank's Grievance Redressal page. */
+const GRIEVANCE: [RegExp, string][] = [
+  [/\b(SBI|STATE BANK)\b/i, 'gm.customer@sbi.co.in'],
+  [/\bICICI\b/i, 'headservicequality@icicibank.com'],
+  [/\bAXIS\b/i, 'nodal.officer@axisbank.com'],
+];
+export function grievanceEmail(bank: string): string { return GRIEVANCE.find(([re]) => re.test(bank))?.[1] ?? ''; }
+/** A mail the person sends themselves: to the bank's grievance desk, with the letter as the body. */
+export function mailtoFor(bank: string, text: string): string {
+  const subject = /^Subject: (.*)$/m.exec(text)?.[1] ?? 'Compensation due under RBI rules';
+  return `mailto:${grievanceEmail(bank)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+}
