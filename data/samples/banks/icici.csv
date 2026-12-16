@@ -1,0 +1,5 @@
+Detailed Statement (synthetic data)
+Account Number,XXXXXXXX3391
+S No.,Value Date,Transaction Date,Cheque Number,Transaction Remarks,Withdrawal Amount (INR ),Deposit Amount (INR ),Balance (INR )
+1,04/11/2026,04/11/2026,-,ATM/CASH WDL/ANDHERI/300412345678,"3,000.00",0.00,"41,000.00"
+2,13/11/2026,13/11/2026,-,REV ATM/CASH WDL/300412345678,0.00,"3,000.00","44,000.00"

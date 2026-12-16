@@ -14,16 +14,16 @@ export interface Imported { notes: Note[]; lines: number; /** The last date the 
 
 const COLS: Record<string, string[]> = {
   date: ['date', 'txn date', 'transaction date', 'tran date', 'value date', 'value dt', 'posting date'],
-  narration: ['narration', 'description', 'particulars', 'remarks', 'transaction details', 'details'],
-  ref: ['chq./ref.no.', 'chq/ref no', 'ref no', 'reference', 'ref no./cheque no.', 'cheque no', 'utr', 'chq no'],
-  debit: ['withdrawal amt.', 'withdrawal', 'withdrawals', 'debit', 'debit amount', 'dr', 'withdrawal amount (inr)', 'withdrawal amt'],
-  credit: ['deposit amt.', 'deposit', 'deposits', 'credit', 'credit amount', 'cr', 'deposit amount (inr)', 'deposit amt'],
+  narration: ['narration', 'description', 'particulars', 'remarks', 'transaction remarks', 'transaction details', 'details'],
+  ref: ['chq./ref.no.', 'chq/ref no', 'chq / ref no.', 'chq / ref no', 'ref no', 'reference', 'ref no./cheque no.', 'cheque no', 'cheque number', 'chqno', 'utr', 'chq no'],
+  debit: ['withdrawal (dr)', 'withdrawal amount (inr)', 'withdrawal amt.', 'withdrawal', 'withdrawals', 'debit', 'debit amount', 'dr', 'withdrawal amount (inr)', 'withdrawal amt'],
+  credit: ['deposit (cr)', 'deposit amount (inr)', 'deposit amt.', 'deposit', 'deposits', 'credit', 'credit amount', 'cr', 'deposit amount (inr)', 'deposit amt'],
 };
 const REVERSAL = /\b(REV|REVERSAL|REVERSED|RVSL|RETURN|RET|REFUND|RFND|CHARGEBACK)\b/i;
 const FAILED = /\b(FAILED|FAIL|DECLINED|UNSUCCESSFUL|NOT DISPENSED|CASH NOT DISPENSED|TXN FAILED)\b/i;
 const CHARGE = /\b(MIN(IMUM)?\.? ?BAL(ANCE)?|NON[- ]?MAINT|AMB|SMS (ALERT )?CHG|SMS CHARGES?|ATM (TXN |WDL )?(CHG|CHARGES?|FEE)|DEBIT CARD (ANNUAL )?FEE|CHGS?)\b/i;
 const COMPENSATION = /\b(COMPENSATION|COMP|TAT|PENALTY)\b/i;
-const norm = (h: string) => h.trim().toLowerCase().replace(/\s+/g, ' ');
+const norm = (h: string) => h.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\s+\)/g, ')');
 
 /** Statement dates come as 01/12/2026, 01-12-26, 01 Dec 2026 or 2026-12-01; day comes first in India. */
 export function statementDate(s: string): string | null {

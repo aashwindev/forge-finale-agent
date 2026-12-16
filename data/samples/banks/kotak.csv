@@ -1,0 +1,4 @@
+Kotak statement (synthetic data)
+Sl. No.,Transaction Date,Value Date,Description,Chq / Ref No.,Withdrawal (Dr),Deposit (Cr),Balance
+1,04-11-2026,04-11-2026,ATM WDL NOIDA 610477665544,610477665544,"4,000.00",,"30,000.00"
+2,15-11-2026,15-11-2026,ATM REV 610477665544,610477665544,,"4,000.00","34,000.00"

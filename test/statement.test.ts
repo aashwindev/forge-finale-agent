@@ -63,3 +63,11 @@ test('the sample statement notes the double Swiggy charge and the minimum-balanc
   const r = importStatement(readFileSync(join(ROOT, 'data/samples/statement.csv'), 'utf8'), 'HDFC Bank');
   assert.deepEqual(r.notes.map(n => [n.kind, n.amount]), [['DUPLICATE', 64900], ['CHARGE', 59000]]);
 });
+
+test('statements laid out like ICICI, SBI, Axis and Kotak downloads: each finds its late ATM reversal', () => {
+  for (const [file, bank, ref, late] of [['icici', 'ICICI Bank', 'S300412345678', 4], ['sbi', 'SBI', 'S410455211234', 7], ['axis', 'Axis Bank', 'S531204998877', 2], ['kotak', 'Kotak Bank', 'S610477665544', 6]] as const) {
+    const r = importStatement(readFileSync(join(ROOT, `data/samples/banks/${file}.csv`), 'utf8'), bank);
+    const s = scan(tableFrom(`${file}.csv`, r.csv), '2026-12-15');
+    assert.deepEqual(s.ours.map(o => [o.ref, o.days_late]), [[ref, late]], file);
+  }
+});
