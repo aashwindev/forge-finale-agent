@@ -44,7 +44,7 @@ Anyone with a phone (a 30-second check), households (connect once, every claim t
 | 600 / 600 | random registers agree with a second implementation |
 | USD 0.004 | a run on DeepSeek V4.1 Flash, 12.6 s, about 20× cheaper than Sonnet 5.5 (also 35 / 35) |
 | 0 | claims ever filed for someone else's money |
-| 135 | tests, plus a five-minute case judges can copy |
+| 138 | tests, plus a five-minute case judges can copy |
 
 ## Built on TrueForge
 
