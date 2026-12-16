@@ -36,7 +36,7 @@ Two saved agents: **finance-agent** (files, approval-gated) and **copey-watch** 
 | Live, TrueForge, Claude Sonnet 5.5 | 28 / 28 twice (cases 1–28) | ≈ $0.07 | 18 s |
 | --- | --- | --- | --- |
 
-**0 claims filed for money owed to someone else** in any run. Cost is flat because the model sees a summary the same size for 8 rows or 2,000. Cases 29–35 (the three newer laws) pass through the tool code and had not yet been run with a live model when this was written.
+**0 claims filed for money owed to someone else** in any run. The model does no maths: about 5 model calls a run, each seeing a summary the same size for 8 rows or 2,000, so cost is flat. Every live run per model is in `docs/RESULTS.md`.
 
 ## Trust and safety
 
