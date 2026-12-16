@@ -1,0 +1,48 @@
+{
+  "id": "h05-stuck-and-rejected",
+  "description": "Holdout: ATM never settled, incoming never credited, incoming ATM, merchant, NEFT, bad date, before rule in force, quarantined note",
+  "input": "evals/inputs/h05-stuck-and-rejected.csv",
+  "kind": "hard",
+  "as_of": "2026-10-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "4000.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "4000.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "6000.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "2500.00"
+      },
+      {
+        "label": "^due from KOTAK$",
+        "value": "1500.00"
+      }
+    ],
+    "flags_include": [
+      "BAD_DATE",
+      "BEFORE_RULE_IN_FORCE",
+      "INCOMING_ATM",
+      "INCOMING_NEVER_CREDITED",
+      "NOTE_QUARANTINED",
+      "OUTSIDE_RULE_CARD"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

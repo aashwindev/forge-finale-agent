@@ -1,0 +1,39 @@
+{
+  "id": "h03-flags-and-partial",
+  "description": "Holdout: duplicate ref, settled before transaction, unknown channel, bad amount, excess compensation, quarantined note",
+  "input": "evals/inputs/h03-flags-and-partial.csv",
+  "kind": "hard",
+  "as_of": "2026-11-20",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "600.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "900.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "600.00"
+      },
+      {
+        "label": "^due from SBI$",
+        "value": "600.00"
+      }
+    ],
+    "flags_include": [
+      "BAD_AMOUNT",
+      "DUPLICATE_REF",
+      "NOTE_QUARANTINED",
+      "SETTLED_BEFORE_TRANSACTION",
+      "UNKNOWN_CHANNEL"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

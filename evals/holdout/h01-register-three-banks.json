@@ -1,0 +1,40 @@
+{
+  "id": "h01-register-three-banks",
+  "description": "Holdout: failed-payment register, three banks, both directions, partial and matched compensation, payee row not claimed",
+  "input": "evals/inputs/h01-register-three-banks.csv",
+  "kind": "normal",
+  "as_of": "2026-10-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "2000.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "2500.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "500.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "5000.00"
+      },
+      {
+        "label": "^due from AXIS$",
+        "value": "300.00"
+      },
+      {
+        "label": "^due from KOTAK$",
+        "value": "1700.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

@@ -29,11 +29,11 @@ const PRICES: Record<string, Price> = JSON.parse(readFileSync(join(ROOT, 'agent/
 const flat = (m: string) => m.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const price: Price | undefined = PRICES[config.model] ?? Object.entries(PRICES).find(([k]) => !k.startsWith('_') && flat(config.model).endsWith(flat(k.split('/').pop()!)))?.[1];
 
-const dir = join(ROOT, 'evals/cases');
-const cases: Case[] = readdirSync(dir).filter(f => f.endsWith('.json')).sort()
-  .map(f => JSON.parse(readFileSync(join(dir, f), 'utf8')))
+// evals/cases/ is the test set; evals/holdout/ holds cases written blind from the rubric, answers worked by hand.
+const cases: Case[] = ['evals/cases', 'evals/holdout'].flatMap(d => readdirSync(join(ROOT, d)).filter(f => f.endsWith('.json')).sort()
+  .map(f => JSON.parse(readFileSync(join(ROOT, d, f), 'utf8'))))
   .filter(c => !only || c.id === only);
-if (!cases.length) { console.error('No cases found in evals/cases/.'); process.exit(2); }
+if (!cases.length) { console.error('No cases found in evals/cases/ or evals/holdout/.'); process.exit(2); }
 
 const forge = new ForgeClient();
 if (!(await forge.ping())) { console.error(`TrueForge not reachable at ${config.trueforgeUrl}. Run \`npm start\` first.`); process.exit(1); }

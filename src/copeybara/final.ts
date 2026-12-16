@@ -5,6 +5,7 @@ import { checkReport, type Report } from '../report.ts';
 import { draftReport, loadScan } from './audit.ts';
 import { StopError, type Scan } from './engine.ts';
 import { bookedKey, filingsFor, readRegister, type Filing, filedByBank } from './register.ts';
+import { reportCard } from './card.ts';
 import { bankTable, clauses, headerLine, otherSections, oursTable, rs, totalsLine } from './render.ts';
 
 // The last step of an audit. The model says only what happened to each bank's claim (FILED, or HELD with the
@@ -85,7 +86,10 @@ export function finishAudit(a: AuditArgs): Finished {
   if (!traced.ok) return reject(traced.errors);
   const full = finalText(s, filings, held, ledger);
   save(s.file, report, full);
-  const shown = finalText(s, filings, held, ledger, MESSAGE_ROWS, relative(ROOT, auditPath(s.file, 'md')));
+  const text = finalText(s, filings, held, ledger, MESSAGE_ROWS, relative(ROOT, auditPath(s.file, 'md')));
+  // The Generative UI card goes right after the AS OF line, so the chat draws the totals and claims first.
+  const cut = text.indexOf('\n\n');
+  const shown = `${text.slice(0, cut)}\n\n${reportCard(s, filings, held, MESSAGE_ROWS)}${text.slice(cut)}`;
   return { accepted: true, errors: [], report, relay: [headerLine(s), totalsLine(s)], text: `REPORT ACCEPTED: every figure matches its cited rows, every recipient matches the rule card, every status matches the filing register. Your final message is every line after the REPORT marker below, word for word and complete, starting with the **AS OF** line.\n\n${MARK}\n${shown}` };
 }
 

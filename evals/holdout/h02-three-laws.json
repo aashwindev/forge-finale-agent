@@ -1,0 +1,40 @@
+{
+  "id": "h02-three-laws",
+  "description": "Holdout: card closure across a weekend and 2 Oct, property papers open, credit report, IMPS and wallet rows",
+  "input": "evals/inputs/h02-three-laws.csv",
+  "kind": "normal",
+  "as_of": "2026-12-15",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "228700.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "230200.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "1500.00"
+      },
+      {
+        "label": "^due from FEDERAL$",
+        "value": "3100.00"
+      },
+      {
+        "label": "^due from CANARA$",
+        "value": "225000.00"
+      },
+      {
+        "label": "^due from IDFC$",
+        "value": "600.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

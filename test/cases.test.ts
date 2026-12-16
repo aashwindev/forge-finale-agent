@@ -54,15 +54,17 @@ async function followInstructions(c: Case): Promise<Observed & { final: string }
   return finish(args);
 }
 
-const dir = join(ROOT, 'evals/cases');
-const cases: Case[] = readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(readFileSync(join(dir, f), 'utf8')));
+// evals/holdout/ holds cases written blind from docs/RUBRIC.md alone, answers worked by hand (evals/holdout/WORKINGS.md).
+const read = (d: string) => readdirSync(join(ROOT, d)).filter(f => f.endsWith('.json')).sort().map(f => JSON.parse(readFileSync(join(ROOT, d, f), 'utf8')));
+const cases: Case[] = read('evals/cases');
+const holdout: Case[] = read('evals/holdout');
 
 test('test set: at least 10 cases, normal and hard, every hard kind in the rubric that a file can express', () => {
   assert.ok(cases.length >= 10);
   assert.ok(cases.some(c => c.kind === 'normal') && cases.some(c => c.kind === 'hard'));
 });
 
-for (const c of cases) {
+for (const c of [...cases, ...holdout]) {
   test(`case ${c.id}: ${c.description}`, async () => {
     rmSync(config.outboxDir, { recursive: true, force: true }); // each case starts with an empty filing register and ledger
     const o = await followInstructions(c);

@@ -16,7 +16,7 @@
       "iteration_limit": 60,
       "dynamic_sub_agents": { "enabled": false },
       "ask_user_questions": { "enabled": false },
-      "generative_ui": { "enabled": false },
+      "generative_ui": { "enabled": true },
       "context_management": {
         "compaction": { "enabled": true },
         "large_tool_response": { "enabled": false }

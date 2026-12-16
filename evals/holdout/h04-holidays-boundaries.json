@@ -1,0 +1,40 @@
+{
+  "id": "h04-holidays-boundaries",
+  "description": "Holdout: 26 Jan skipped, 15 Aug on a Saturday, 28 Feb boundary, 30 Dec on the deadline, lost papers, revoked NACH both ways",
+  "input": "evals/inputs/h04-holidays-boundaries.csv",
+  "kind": "hard",
+  "as_of": "2026-12-31",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "36800.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "57300.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "20500.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "15000.00"
+      },
+      {
+        "label": "^due from AXIS$",
+        "value": "33800.00"
+      },
+      {
+        "label": "^due from ICICI$",
+        "value": "3000.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}
