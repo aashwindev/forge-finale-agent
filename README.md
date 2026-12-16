@@ -1,6 +1,8 @@
-# Copeybara: the money India's laws say you are owed, found and claimed
+# Copeybara: the law already owes you money. Copey collects it.
 
 **RBI rules make banks and lenders pay you for every day they are late: ₹100 a day for a failed payment, ₹5,000 a day for property papers not returned after a loan is closed, ₹100 a day for a credit report not corrected, ₹500 a day for a credit card not closed. It is owed whether or not you complain. Almost nobody collects it, because nobody has the time to check. Copeybara reads your records, finds every rupee the law says you are owed, proves it row by row, files the claim when you approve, and tracks it until you are paid.**
+
+**Where it goes:** Copeybara is the claims agent for everyone in India. Its engine holds no law-specific number; a law is a rule card. Four RBI laws are live. Flights cancelled (DGCA), insurance paid late (IRDAI), homes handed over late (RERA s.18) and tax refunds paid late (s.244A) are each one card away, for every person, every business and the CA firm with 200 clients.
 
 Try it on your phone: **https://copey-claims.vercel.app/check** (30 seconds, nothing leaves the page) · the dashboard: **https://copey-claims.vercel.app/me** · the site: **https://copey-claims.vercel.app**
 
