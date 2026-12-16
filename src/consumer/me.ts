@@ -444,7 +444,20 @@ function readFile(input: HTMLInputElement, then: (text: string) => void) {
 
 /** The Account Aggregator consent journey, against the sandbox account: bank and mobile, OTP, consent, fetch. */
 function aaFlow() {
-  const show = (n: number) => { for (let i = 1; i <= 4; i++) $(`aa-${i}`).hidden = i !== n; };
+  const show = (n: number) => { for (let i = 1; i <= 4; i++) $(`aa-${i}`).hidden = i !== n; if (n === 3) consent(); };
+  // The bank's reply is a test account made out to this person at the bank they picked: their name as holder,
+  // an account number of their own (from their email), the same ReBIT schema a live AA fetch returns.
+  const bank = () => $<HTMLSelectElement>('aa-bank').value;
+  const masked = () => `XXXXXXXX${(parseInt(fingerprint(`${me().email || $<HTMLInputElement>('aa-email').value}|${bank()}`).slice(0, 6), 16) % 9000 + 1000)}`;
+  const consent = () => { $('aa-holder').textContent = me().name || 'You'; $('aa-acct').textContent = `${bank()} savings ${masked()}`; };
+  const reply = () => {
+    const d = JSON.parse(JSON.stringify(aaSandbox));
+    const o = d.body[0].fiObjects[0];
+    o.maskedAccNumber = masked();
+    if (me().name) o.Profile.Holders.Holder[0].name = me().name;
+    d.body[0].fipId = `${bank().replace(/\W+/g, '-').toUpperCase()}-FIP`;
+    return JSON.stringify(d);
+  };
   // A real one-time code by email on the hosted site (docs/api/otp.js, Resend). Where that endpoint is missing
   // (the local server, a plain static copy) the step says so and takes any 6 digits.
   let token: string | null = null, sandbox = false;
@@ -488,7 +501,7 @@ function aaFlow() {
   $('aa-allow').onclick = () => {
     show(4);
     const list = $('aa-4');
-    const steps = ['Consent approved', 'Statement requested from SBI', 'Received and read on this device', 'Checked against the RBI rule card'];
+    const steps = ['Consent approved', `Statement requested from ${bank()}`, `Account ${masked()} received${me().name ? `, holder ${me().name}` : ''}`, 'Read on this device and checked against the RBI rule card'];
     list.replaceChildren();
     steps.forEach((t, i) => setTimeout(() => {
       list.lastElementChild?.classList.add('done');
@@ -496,7 +509,7 @@ function aaFlow() {
       fx()?.play('tick');
       if (i === steps.length - 1) setTimeout(() => {
         list.lastElementChild?.classList.add('done');
-        addAa(JSON.stringify(aaSandbox), 'SBI', 'Account Aggregator, sandbox');
+        addAa(reply(), bank(), 'Account Aggregator, test account');
         setTimeout(() => { show(1); $<HTMLInputElement>('aa-code').value = ''; document.querySelector('#found')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 900);
       }, 600);
     }, i * 550));
