@@ -10,7 +10,7 @@ The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundr
 
 <p><img src="docs/img/phone.png" alt="The phone check: HDFC BANK owes you Rs 600" height="420"> <img src="docs/img/dashboard.png" alt="The dashboard: every rupee owed across four laws" height="420"></p>
 
-## For the judges: where to see each thing
+## Where to see it working
 
 **The five must-haves**
 
