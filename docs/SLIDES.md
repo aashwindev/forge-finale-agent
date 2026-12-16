@@ -2,7 +2,7 @@
 
 The submitted deck is [`slides.pdf`](slides.pdf), rendered from [`slides.html`](slides.html) (print to PDF, 16:9, no headers or footers).
 
-1. **Copeybara.** The law already owes you money; Rahul's ₹2,05,000 as the hook; a QR code to the phone check.
+1. **Copeybara.** Your bank owes you money; Rahul's ₹2,05,000 as the hook; a QR code to the phone check.
 2. **The problem.** Four RBI rules paid by the day, each with a real example; why nobody collects; the trap of claiming someone else's money.
 3. **The product.** Connect, found with proof, approve, tracked: the dashboard and the phone check.
 4. **Who it is for.** Anyone with a phone, households, CA firms, banks and fintech apps; four laws live and the next four as rule cards.

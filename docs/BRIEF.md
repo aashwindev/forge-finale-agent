@@ -2,7 +2,7 @@
 
 The submitted brief is [`brief.pdf`](brief.pdf), rendered from [`brief.html`](brief.html) (print to PDF, A4). This file is the same content as text.
 
-## Copeybara: the law already owes you money. Copey collects it.
+## Copeybara: your bank owes you money. Copey gets it back.
 
 Indian banks and lenders must pay you a fixed sum for every day they are late, whether or not you complain. Almost nobody collects it. Copeybara reads your records, finds every rupee, shows the rule and the row behind it, and files the claim when you say yes.
 

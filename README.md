@@ -1,4 +1,4 @@
-# Copeybara: the law already owes you money. Copey collects it.
+# Copeybara: your bank owes you money. Copey gets it back.
 
 **RBI rules make banks and lenders pay you for every day they are late: ₹100 a day for a failed payment, ₹5,000 a day for property papers not returned after a loan is closed, ₹100 a day for a credit report not corrected, ₹500 a day for a credit card not closed. It is owed whether or not you complain. Almost nobody collects it, because nobody has the time to check. Copeybara reads your records, finds every rupee the law says you are owed, proves it row by row, files the claim when you approve, and tracks it until you are paid.**
 
