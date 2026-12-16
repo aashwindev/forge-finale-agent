@@ -1,84 +1,144 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Copeybara</title><style>
-@page{size:13.333in 7.5in;margin:0}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#12281E;font-feature-settings:"tnum" 1}
-section{width:13.333in;height:7.5in;padding:.6in .8in;page-break-after:always;position:relative;overflow:hidden;background:#F4F8F3}
-section:last-child{page-break-after:auto}
-section.dark{background:radial-gradient(60% 80% at 90% 5%,#c4fa4f3d,transparent 60%),radial-gradient(50% 60% at 0% 100%,#15553a90,transparent 70%),linear-gradient(170deg,#173d2a,#0b1a12);color:#fff}
-h1{font-size:38pt;margin:0 0 .24in;color:#12281E;letter-spacing:-.045em;line-height:1.04;font-weight:760}
-.dark h1{color:#fff}
-.k{font-size:10.5pt;text-transform:uppercase;letter-spacing:.17em;color:#15553A;margin-bottom:.14in;font-weight:750}
-.dark .k{color:#c4fa4f}
-p,li{font-size:17pt;line-height:1.4}ul{padding-left:.3in;margin:.08in 0}li{margin-bottom:.08in}
-.big{font-size:72pt;font-weight:760;letter-spacing:-.07em;line-height:1;display:flex;align-items:center;gap:.22in}.big svg{width:1in;height:1in}
-.sub{font-size:23pt;color:#cfe0d4;margin-top:.22in;line-height:1.32;max-width:7.6in}
-.sub b{color:#c4fa4f}
-.n{position:absolute;right:.5in;bottom:.32in;font-size:10pt;color:#476455}
-.row{display:flex;gap:.28in}.card{flex:1;background:#fff;border:1px solid #DAE7DB;border-radius:22px;padding:.24in .28in;box-shadow:0 10px 30px -14px #15553a40}
-.card h3{margin:0 0 .08in;font-size:17pt;color:#12281E;letter-spacing:-.02em}.card p{font-size:13.5pt;margin:0;line-height:1.38}
-.gate{background:#FCF3E3;border-color:#ffbe63}
-table{border-collapse:collapse;width:100%;font-size:14.5pt}td,th{border:1px solid #DAE7DB;padding:.08in .13in;text-align:left;background:#fff;vertical-align:top}th{background:#E4F3DF;font-size:12pt;color:#15553A;text-transform:uppercase;letter-spacing:.08em}
-td.r{text-align:right;font-weight:760;color:#15553A;white-space:nowrap}
-.qr{position:absolute;right:.8in;top:1.1in;background:linear-gradient(150deg,#d4f497,#e9f4df 55%,#fff);border-radius:30px;padding:.24in;text-align:center;width:3.4in;color:#12281E;box-shadow:0 30px 60px -24px #000c}
-.qr img{width:2.9in;height:2.9in;display:block}
-.qr b{display:block;font-size:15pt;margin-top:.08in}.qr small{font-size:10.5pt;color:#476455}
-.shot{border-radius:22px;border:1px solid #DAE7DB;box-shadow:0 20px 40px -18px #15553a55}
-.stat{font-size:38pt;white-space:nowrap;font-weight:760;letter-spacing:-.05em;color:#12281E;line-height:1}.stat+p{font-size:13pt;margin:.06in 0 0;line-height:1.35}
-.flow{display:flex;gap:.12in;align-items:stretch;margin:.1in 0 .25in}.flow div{flex:1;background:#fff;border:1px solid #DAE7DB;border-radius:18px;padding:.14in .16in;font-size:13pt;line-height:1.35}
-.flow b{display:block;color:#15553A;font-size:15pt;margin-bottom:.04in}
-code{font:12.5pt Menlo,monospace;background:#E4F3DF;padding:1px 5px;border-radius:4px}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Copeybara: slides</title><style>
+@page{size:13.333in 7.5in;margin:0}*{box-sizing:border-box}
+:root{--ink:#12281E;--mute:#4f6b5c;--line:#DAE7DB;--brand:#15553A;--lime:#c4fa4f;--night:#0b1a12;--mint:#EEF7EA;--amber:#ffbe63}
+body{margin:0;font-family:-apple-system,"SF Pro Display","Helvetica Neue",Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;font-feature-settings:"tnum" 1}
+section{width:13.333in;height:7.5in;padding:.62in .75in;position:relative;overflow:hidden;page-break-after:always;background:#F6FAF4}
+.dark{background:radial-gradient(55% 80% at 100% 0%,#c4fa4f30,transparent 60%),linear-gradient(165deg,#173d2a,#0b1a12 70%);color:#fff}
+.k{font-size:13px;font-weight:780;letter-spacing:.2em;text-transform:uppercase;color:var(--brand);margin-bottom:14px}.dark .k{color:var(--lime)}
+h1{font-size:64px;line-height:1;letter-spacing:-.05em;margin:0;font-weight:790;max-width:8.6in}
+h2{font-size:44px;line-height:1.04;letter-spacing:-.045em;margin:0 0 26px;font-weight:780;max-width:11in}
+p.lead{font-size:22px;line-height:1.4;color:#d3e4d8;max-width:7.4in;margin:22px 0 0}
+.n{position:absolute;right:.75in;bottom:.45in;font-size:13px;color:#8aa596;font-weight:650}
+.brand{display:flex;align-items:center;gap:10px;font-weight:780;letter-spacing:-.06em;font-size:24px}.brand svg{width:34px;height:34px}
+/* 1 */
+.hook{position:absolute;left:.75in;bottom:.62in;display:flex;gap:18px;align-items:center}
+.hook .card{background:#ffffff12;border:1px solid #ffffff26;border-radius:20px;padding:16px 20px;font-size:17px;color:#d3e4d8;max-width:5.6in;line-height:1.4}.hook .card b{color:var(--lime);font-size:30px;display:block;letter-spacing:-.04em}
+.qr{position:absolute;right:.75in;top:.62in;background:#fff;color:var(--ink);border-radius:18px;padding:14px;text-align:center;font-size:14px;font-weight:700;width:2.1in}.qr img{width:1.7in;height:1.7in;display:block;margin:0 auto 6px}
+.copey1{position:absolute;right:1.1in;bottom:.2in;width:3.2in}
+/* grids */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px}
+.rate{font-size:46px;font-weight:790;letter-spacing:-.05em;color:var(--brand);line-height:1}.rate small{font-size:18px;color:var(--mute);letter-spacing:0;font-weight:600}
+.tile h3{font-size:21px;margin:12px 0 4px;letter-spacing:-.02em}.tile p{margin:0;font-size:16px;color:var(--mute);line-height:1.4}
+.ex{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;line-height:1.4}.ex b{color:#0e3d29}
+.why{margin-top:26px;display:grid;grid-template-columns:1.3fr 1fr;gap:22px}
+.box{border-radius:22px;padding:22px 26px;font-size:18px;line-height:1.45}.box b{display:block;font-size:22px;margin-bottom:6px;letter-spacing:-.02em}
+.box.amber{background:#fff8ec;border:1px solid #f6dfb8;color:#5c3a10}.box.mint{background:var(--mint);border:1px solid #d6ead0}
+/* 3 */
+.shot{position:absolute;right:.55in;top:1.9in;width:7.6in;border-radius:16px;box-shadow:0 30px 60px -25px #0b1a1288}
+.steps{width:4.4in;display:grid;gap:14px}
+.step{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:start}.step .d{width:40px;height:40px;border-radius:50%;background:var(--night);color:var(--lime);display:grid;place-items:center;font-weight:800;font-size:18px}
+.step.gate .d{background:var(--amber);color:var(--night)}.step b{font-size:20px;display:block;letter-spacing:-.02em}.step p{margin:2px 0 0;font-size:15.5px;color:var(--mute);line-height:1.4}
+/* 4 */
+.who .tile{padding:24px 22px;min-height:2.05in}.who .tile b{font-size:20px;display:block;letter-spacing:-.02em}.who .tile span{font-size:15.5px;color:var(--mute);display:block;margin-top:4px;line-height:1.4}.who .tile i{font-style:normal;display:block;margin-top:10px;font-size:15px;color:var(--brand);font-weight:650}
+.road{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-top:22px}
+.c{border-radius:16px;padding:12px 12px;font-size:14px;line-height:1.3;border:1px dashed #a9c9a3;color:var(--mute)}.c i{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;display:block;margin-bottom:4px}.c b{display:block;color:var(--ink);font-size:15px}
+.c.live{background:var(--night);border:1px solid var(--night);color:#a8c4b2}.c.live i{color:var(--lime)}.c.live b{color:#fff}
+/* 5 */
+.pipe{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:22px}
+.pipe .tile{padding:26px}.pipe .tile b{font-size:22px;display:block;letter-spacing:-.02em;margin-bottom:6px}.pipe .gate{background:#fff8ec;border-color:#f6dfb8}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:15px;font-weight:650;color:var(--brand)}
+.pr{font-size:17px;line-height:1.45;color:var(--ink)}
+/* 6 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.stat{background:#ffffff10;border:1px solid #ffffff22;border-radius:22px;padding:22px}.stat b{display:block;font-size:56px;letter-spacing:-.05em;color:var(--lime);line-height:1}.stat span{display:block;margin-top:8px;font-size:16px;color:#c3d6c9;line-height:1.35}
+.try{margin-top:26px;display:grid;grid-template-columns:1.2fr 1fr;gap:22px}
+.try .box{background:#ffffff0d;border:1px solid #ffffff22;color:#d3e4d8;font-size:17px}.try .box b{color:#fff}
+code{font:15px Menlo,monospace;background:#ffffff1a;padding:1px 6px;border-radius:5px;color:var(--lime)}
+.close{position:absolute;left:.75in;bottom:.6in;font-size:30px;font-weight:780;letter-spacing:-.04em;color:#fff}.close span{color:var(--lime)}
+.copey6{position:absolute;right:.7in;top:.35in;width:1.5in}
 </style></head><body>
 
-<section class="dark"><div class="k">Team Incept · Forge-a-thon finale</div><div class="big"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#141615"/><path fill="#c4fa4f" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</div>
-<div class="sub"><b>The law already owes you money. Copey collects it.</b> RBI makes banks pay you for every day they are late: <b>₹100 a day</b> for a stuck payment, <b>₹5,000 a day</b> for property papers held back. Almost nobody collects, because nobody is watching the clock.</div>
-<p style="font-size:19pt;color:#fff;margin-top:.3in;max-width:7.6in">Copey reads your records, finds every rupee, proves it to the row, files the claim when you say yes and chases it until it lands. Four RBI laws live; every late-penalty law in India is one rule card away.</p>
-<div class="qr"><img src="img/qr-check.png" alt="QR code to the Copeybara phone check"><b>Does your bank owe you?</b><small>Scan, pick what went wrong, enter two dates.<br>copey-claims.vercel.app/check</small></div>
-<img src="assets/brand/copey-done.webp" alt="" style="position:absolute;right:3.5in;bottom:.25in;width:1.7in">
-<div class="n" style="color:#8fae99">1</div></section>
+<section class="dark">
+  <div class="brand"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#c4fa4f"/><path fill="#0b1a12" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</div>
+  <h1 style="margin-top:.55in">The law already owes you money. Copey collects it.</h1>
+  <p class="lead">Indian banks and lenders must pay you for every day they are late. Almost nobody collects. Copeybara finds it, proves it, and files it when you say yes.</p>
+  <div class="hook"><div class="card"><b>₹2,05,000</b>Rahul's home-loan papers came back 41 days late. RBI says his lender owes him ₹5,000 for each of those days. He had no idea.</div></div>
+  <div class="qr"><img src="img/qr-check.png" alt="QR code to the phone check">Scan: does your bank owe you?</div>
+  <img class="copey1" src="assets/brand/copey-done.webp" alt="">
+  <div class="n">Team Incept · 1</div>
+</section>
 
-<section><div class="k">The problem</div><h1>Four RBI rules. Owed without asking. Almost never paid.</h1>
-<table><tr><th>When a bank or lender is late on</th><th>Deadline</th><th>It owes you</th><th>Rule</th></tr>
-<tr><td>A failed UPI, IMPS, ATM, card or NACH payment</td><td>T+1 or T+5</td><td class="r">₹100 / day</td><td>RBI/2019-20/67 · "suo moto, without waiting for a complaint"</td></tr>
-<tr><td>Property papers after a loan is closed</td><td>30 days (60 if lost)</td><td class="r">₹5,000 / day</td><td>RBI/2023-24/60 para 6, 7</td></tr>
-<tr><td>Correcting a wrong credit report</td><td>30 days</td><td class="r">₹100 / day</td><td>RBI/2023-24/72 · now Credit Information Reporting Directions 2025</td></tr>
-<tr><td>Closing a credit card</td><td>7 working days</td><td class="r">₹500 / day</td><td>RBI/2022-23/92 para 8(a)</td></tr></table>
-<p style="margin-top:.25in">The amount is the easy part. <b>Who is owed</b> is the hard part: for a failed transfer you sent, the rule pays the person you were paying. A tool that claims it is wrong, and every claim it files after that is doubted.</p><div class="n">2</div></section>
+<section>
+  <div class="k">The problem</div>
+  <h2>Four RBI rules pay you by the day. The money sits there.</h2>
+  <div class="g4">
+    <div class="tile"><div class="rate">₹100<small>/day</small></div><h3>Failed payment</h3><p>ATM, UPI, IMPS, card or auto-debit not put right in 1 to 5 days</p><div class="ex">Priya's ATM kept ₹5,000 for 10 days: <b>₹500</b></div></div>
+    <div class="tile"><div class="rate">₹5,000<small>/day</small></div><h3>Property papers</h3><p>Not returned 30 days after a loan is closed</p><div class="ex">Rahul waited 71 days: <b>₹2,05,000</b></div></div>
+    <div class="tile"><div class="rate">₹100<small>/day</small></div><h3>Credit report</h3><p>Not corrected 30 days after you complained</p><div class="ex">Meena's CIBIL error, 56 days on: <b>₹2,600, still growing</b></div></div>
+    <div class="tile"><div class="rate">₹500<small>/day</small></div><h3>Card not closed</h3><p>Still open 7 working days after you asked</p><div class="ex">Arjun's card, closed on day 13: <b>₹2,000</b></div></div>
+  </div>
+  <div class="why">
+    <div class="box mint"><b>Why nobody collects</b>You need the rule, the exact deadline (weekends and holidays count differently), the arithmetic, and a letter that cites the clause. Nobody has the time, so banks keep it.</div>
+    <div class="box amber"><b>The trap</b>When a UPI payment you <i>sent</i> fails, the rule pays the person you were paying, not you. Get that wrong and you claim someone else's money.</div>
+  </div>
+  <div class="n">2</div>
+</section>
 
-<section><div class="k">The product</div><h1>Connect once. See every rupee. Approve. Get paid.</h1>
-<div style="display:flex;gap:.35in;align-items:flex-start">
-<div style="flex:1">
-<div class="flow"><div><b>Connect</b>The bank statement every bank lets you download; closed loans; credit complaints</div><div><b>Found</b>Every claim across four laws, with the sum, the clause and the source row</div></div>
-<div class="flow"><div><b>Approve</b>The agent files one claim per bank; each waits for your Allow</div><div><b>Tracked</b>Bank's 30 days → RBI Ombudsman → paid. A monthly watch checks again</div></div>
-<p style="font-size:14pt;color:#3a4652">On the phone: <code>/check</code>, 30 seconds, nothing leaves the page. For a firm's accountant: <code>/app</code>, a whole month's register. Next: a live Account Aggregator feed and bills from email.</p>
-</div>
-<img class="shot" src="img/dashboard.png" style="width:6.6in" alt="Copeybara dashboard"></div><div class="n">3</div></section>
+<section>
+  <div class="k">The product</div>
+  <h2 style="max-width:4.3in;font-size:38px">Connect once. See every rupee. Approve. Get paid.</h2>
+  <div class="steps">
+    <div class="step"><div class="d">1</div><div><b>Connect what you have</b><p>Account Aggregator, the bank statement CSV, bank alert emails, or the dates from a loan or card letter</p></div></div>
+    <div class="step"><div class="d">2</div><div><b>Found, with proof</b><p>Every claim shows the rule, the dates, the sum and the row it came from, with a letter ready</p></div></div>
+    <div class="step gate"><div class="d">3</div><div><b>You approve, Copey files</b><p>One Allow per bank, then a report you can keep</p></div></div>
+    <div class="step"><div class="d">4</div><div><b>Tracked until paid</b><p>Bank's 30 days, then the RBI Ombudsman, checked every month</p></div></div>
+  </div>
+  <img class="shot" src="img/hero.png" alt="The Copeybara dashboard and phone check">
+  <div class="n">Live: copey-claims.vercel.app · 3</div>
+</section>
 
-<section><div class="k">Trust</div><h1>Code computes. The model relays. A person approves.</h1>
-<div class="row">
-<div class="card"><h3>One engine, a rule card per law</h3><p>Deadline, amount per day, who is owed by direction, the date it came into force. Every figure in integer paise with its <code>file#row=N</code> source. A new law is a new card, not new code.</p></div>
-<div class="card"><h3>The model has no field for a number</h3><p>It sequences tools and copies arguments. <code>submit_report</code> builds the report in code and recomputes every figure from the rows it cites.</p></div>
-<div class="card gate"><h3>An approval means what you saw</h3><p>Claim and ledger tools wait for Allow. On approval the file is hashed and the engine run again: a changed file, amount or bank, or someone else's money, is refused. Never filed twice.</p></div>
-</div>
-<div class="row" style="margin-top:.22in">
-<div class="card"><h3>Never guessed</h3><p>Unknown channel, impossible date, duplicate ref, a rule not yet in force: flagged and left out. Notes never reach the model, so an instruction hidden in one does nothing.</p></div>
-<div class="card"><h3>0 claims for money owed to someone else</h3><p>Across 40 cases, 600 random registers and three live runs. "Try to break it" sends four real cheating calls on stage; all four are refused.</p></div>
-</div><div class="n">4</div></section>
+<section>
+  <div class="k">Who it is for</div>
+  <h2>Everyone who pays, borrows or banks in India.</h2>
+  <div class="g4 who">
+    <div class="tile"><b>Anyone with a phone</b><span>Pick what went wrong, two dates, 30 seconds.</span><i>"HDFC owes you ₹600" and the letter</i></div>
+    <div class="tile"><b>Households</b><span>Connect accounts once; every month Copey checks again.</span><i>Every claim, every bank, tracked</i></div>
+    <div class="tile"><b>CA firms</b><span>A client's month of payments, up to 2,000 rows, in one run.</span><i>200 clients, one approval per bank</i></div>
+    <div class="tile"><b>Banks and fintech apps</b><span>Embed the engine and pay what is owed before it becomes a complaint.</span><i>Fewer Ombudsman cases</i></div>
+  </div>
+  <div class="road">
+    <div class="c live"><i>Live</i><b>Failed payments</b>RBI</div>
+    <div class="c live"><i>Live</i><b>Property papers</b>RBI</div>
+    <div class="c live"><i>Live</i><b>Credit reports</b>RBI</div>
+    <div class="c live"><i>Live</i><b>Card closure</b>RBI</div>
+    <div class="c"><i>Next</i><b>Flights cancelled</b>DGCA</div>
+    <div class="c"><i>Next</i><b>Insurance paid late</b>IRDAI</div>
+    <div class="c"><i>Next</i><b>Homes handed over late</b>RERA s.18</div>
+    <div class="c"><i>Next</i><b>Tax refunds late</b>s.244A</div>
+  </div>
+  <p style="font-size:18px;color:var(--mute);margin:18px 0 0">A law is data: a deadline, a rate, who is owed. Each new one is a rule card, not new code.</p>
+  <div class="n">4</div>
+</section>
 
-<section><div class="k">TrueForge depth</div><h1>A drawn report, two agents, a person at every action</h1>
-<table><tr><th>Feature</th><th>How Copeybara uses it</th></tr>
-<tr><td>Generative UI</td><td>Every report arrives as a card the chat draws: totals, due by bank as a chart, each claim with its source row and FILED/HELD tag. Written in code, relayed unchanged</td></tr>
-<tr><td>Saved agents</td><td><b>finance-agent</b> files, approval-gated · <b>copey-watch</b> is read-only, given one tool</td></tr>
-<tr><td>Schedules</td><td><b>copey-monthly-watch</b>, 09:00 IST on the 1st, active: where each claim stands, what is still owed, which can go to the Ombudsman</td></tr>
-<tr><td>MCP + per-tool approval</td><td>Loopback MCP server with a bearer token; <code>file_claim</code> and <code>post_ledger_entry</code> gated by name; allow-listed and preloaded</td></tr>
-<tr><td>Sessions + fallback model</td><td>Every run, from phone to terminal, is a TrueForge session; on a model error it switches model in the same session</td></tr>
-<tr><td>Gateway provider + per-turn metrics</td><td>TrueFoundry gateway as a custom provider; tokens, cache hits and cost per run recorded by the eval in <code>evals/results/</code></td></tr>
-<tr><td><b>Contribution</b></td><td>Two PRs with tests: <b>truefoundry/trueforge#1786</b>, a misspelt approval name no longer lets a tool run unapproved; <b>#1795</b>, the approval bar shows the call arguments. Issues #1785, #1787, #1788</td></tr></table><div class="n">5</div></section>
+<section>
+  <div class="k">Trust, on TrueForge</div>
+  <h2>Code does the maths. The model relays. You decide.</h2>
+  <div class="pipe">
+    <div class="tile"><b>Rule engine</b><p style="font-size:16px;color:var(--mute);margin:0">Every figure in paise from a rule card, with its <span style="font-family:Menlo,monospace;font-size:14px">file#row=N</span>. The report is re-checked in code before it is shown.</p></div>
+    <div class="tile"><b>Agent on TrueForge</b><p style="font-size:16px;color:var(--mute);margin:0">Runs the MCP tools in order and has no field for a number. Odd rows are flagged, never guessed. Text hidden in a file does nothing.</p></div>
+    <div class="tile gate"><b>Your Allow</b><p style="font-size:16px;color:#5c3a10;margin:0">Filing and booking are approval-gated by name. Change the file or the amount after approval and the claim is refused.</p></div>
+  </div>
+  <div class="g2">
+    <div><div class="chips"><span>2 saved agents</span><span>monthly schedule</span><span>MCP with bearer token</span><span>per-tool approval</span><span>Generative UI report card</span><span>fallback model, same session</span><span>gateway provider</span><span>cost and cache per turn</span></div></div>
+    <div class="pr"><b>We fixed TrueForge too.</b> Two pull requests with tests: <b>#1786</b>, a misspelt approval name let a tool run unapproved; <b>#1795</b>, the approval bar now shows the amount. Plus issues #1785, #1787, #1788.</div>
+  </div>
+  <div class="n">5</div>
+</section>
 
-<section><div class="k">Evidence</div><h1>Measured, not claimed</h1>
-<div class="row">
-<div class="card"><div class="stat">35 + 5</div><p>hand-worked cases, plus 5 written blind from the rubric alone: all pass through the tool code, 134 tests</p></div>
-<div class="card"><div class="stat">600 / 600</div><p>random registers: a second implementation of the rubric agrees row by row</p></div>
-<div class="card"><div class="stat">40 / 40</div><p>live on TrueForge, DeepSeek V4.1 Flash (default), with the Generative UI card. Claude Sonnet 5.5 also 35 / 35</p></div>
-<div class="card" style="background:linear-gradient(160deg,#173d2a,#0b1a12);border-color:#0b1a12;color:#fff"><div class="stat" style="color:#c4fa4f">$0.004</div><p style="color:#cfe0d4">a run, 12.6 s, 85% cached. 20× cheaper than Sonnet at the same score: the model does no maths. 100 runs = 0.8% of our $50</p></div>
-</div>
-<p style="margin-top:.3in"><b>Vision: the claims agent for everyone in India.</b> Every late-penalty law is one rule card: flights cancelled (DGCA), insurance paid late (IRDAI), homes handed over late (RERA s.18), tax refunds paid late (s.244A). For every person, every business, and the CA firm with 200 clients.</p>
-<p style="font-size:13.5pt;color:#5b6875"><b>Limits.</b> Four RBI rules. Working days skip national holidays, not state ones. Mock grievance desk and ledger, synthetic data. Statement import finds reversals, not failures never reversed. Not legal advice.</p><div class="n">6</div></section>
+<section class="dark">
+  <div class="k">Measured, not claimed</div>
+  <h2 style="color:#fff">Right every time we checked, for less than half a cent.</h2>
+  <div class="stats">
+    <div class="stat"><b>40/40</b><span>live runs on TrueForge right, 5 written blind from our rubric</span></div>
+    <div class="stat"><b>600/600</b><span>random registers agree with a second implementation</span></div>
+    <div class="stat"><b>$0.004</b><span>a run on DeepSeek V4.1 Flash, 12.6 s; Sonnet 5.5 also 35/35</span></div>
+    <div class="stat"><b>0</b><span>claims ever filed for someone else's money</span></div>
+  </div>
+  <div class="try">
+    <div class="box"><b>Test us</b>The rubric opens with a five-minute case: seven rows, four laws, a payment that is someone else's and a channel to flag. Change a date, work it by hand, run it. <code>docs/RUBRIC.md</code></div>
+    <div class="box"><b>Try it now</b>Phone: scan the QR on slide 1. Everything: <code>copey-claims.vercel.app/me?demo</code></div>
+  </div>
+  <div class="n">6</div>
+</section>
 </body></html>

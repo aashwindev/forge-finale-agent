@@ -1,46 +1,99 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Copeybara: one-page brief</title><style>
-@page{size:A4;margin:9mm 13mm}*{box-sizing:border-box}
-body{font:8.8pt/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#12281E;margin:0}
-h1{font-size:24pt;margin:0;letter-spacing:-.06em;color:#12281E;display:flex;align-items:center;gap:7px;font-weight:760}h1 svg{width:26px;height:26px}
-.tag{font-size:11.5pt;color:#15553A;margin:2px 0 8px;font-weight:600;line-height:1.3}
-h2{font-size:9.6pt;text-transform:uppercase;letter-spacing:.9px;color:#15553A;margin:9px 0 3px;border-bottom:1.5px solid #d4f497;padding-bottom:2px}
-p{margin:0 0 4px}ul{margin:0 0 4px;padding-left:15px}li{margin-bottom:2px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:3px 0}td,th{border:1px solid #DAE7DB;padding:2.5px 5px;text-align:left;vertical-align:top}th{background:#E4F3DF}
-.flow{display:flex;gap:5px;margin:5px 0}.flow div{flex:1;border:1px solid #DAE7DB;border-radius:8px;padding:5px 6px;font-size:8.5pt;background:#F4F8F3}
-.flow .gate{background:#FCF3E3;border-color:#ffbe63}.flow b{display:block;color:#15553A;font-size:8.8pt}
-.foot{font-size:7.8pt;color:#667;margin-top:6px;border-top:1px solid #DAE7DB;padding-top:4px}code{font:8.3pt Menlo,monospace;background:#E4F3DF;padding:0 2px}
-.qr{float:right;width:24mm;margin:-14mm 0 0 6px;text-align:center;font-size:7pt;color:#556}.qr img{width:24mm;height:24mm;display:block}
-</style></head><body>
-<div class="qr"><img src="img/qr-check.png" alt="QR code">Try it on a phone</div>
-<h1><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#141615"/><path fill="#c4fa4f" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</h1>
-<div class="tag">The law already owes you money. Copey collects it. RBI makes banks and lenders pay you for every day they are late; Copey finds every rupee, proves it to the row, and files the claim the moment you approve. Four laws live; every late-penalty law in India is one rule card away.</div>
-<div class="cols"><div>
-<h2>Problem</h2>
-<p>Four RBI rules set a deadline and a fixed amount per day of delay, payable whether or not the customer complains: failed payments (RBI/2019-20/67, ₹100 a day after T+1 or T+5, "suo moto"), property papers after a loan is closed (RBI/2023-24/60, <b>₹5,000 a day</b> after 30 days, 60 if lost), credit reports not corrected (RBI/2023-24/72, ₹100 a day after 30 days), and credit cards not closed (RBI/2022-23/92 para 8(a), ₹500 a day after 7 working days). Almost nobody collects, because nobody has time to check. The hard part is who is owed: for a failed transfer you sent, the rule pays the person you were paying.</p>
-<h2>Users</h2>
-<p><b>Anyone</b> on a phone (<code>/check</code>, hosted, 30 seconds, nothing leaves the page). <b>A person each month</b> (<code>/me</code>): connect the CSV statement every bank lets you download, add closed loans and credit complaints, see every claim, file with approval, track each claim to payment. <b>A firm's accountant</b> (<code>/app</code>): a month's register of up to 2,000 payments. The CA firm with 200 clients is the channel.</p>
-<h2>How it works on TrueForge</h2>
-<div class="flow"><div><b>Rule engine</b>A rule card per law: deadline, ₹ per day, who is owed, in force from. Every figure in paise with its <code>file#row=N</code></div><div><b>Model relays</b>Sequences MCP tools; has no field for a number. The report is built and re-checked in code</div><div class="gate"><b>Person approves</b><code>file_claim</code>, <code>post_ledger_entry</code> gated by name; re-hashed and re-run on approval</div></div>
-<p>Two saved agents: <b>finance-agent</b> (files, approval-gated) and <b>copey-watch</b> (read-only, one tool) on a TrueForge <b>schedule</b>, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: a <b>Generative UI</b> report card drawn in the chat, MCP with a bearer token, tool allow-list, SDK sessions, fallback model in the same session, gateway provider, per-turn cost metrics.</p>
-</div><div>
-<h2>Results</h2>
-<table><tr><th></th><th>Correct</th><th>Cost / run</th><th>Time</th></tr>
-<tr><td>Tool code, no model (<code>npm test</code>)</td><td><b>35 / 35</b> + 5 / 5 blind; 134 tests</td><td>$0</td><td>&lt;1 s</td></tr>
-<tr><td>Independent second implementation</td><td><b>600 / 600</b> random registers agree</td><td>$0</td><td>&lt;1 s</td></tr>
-<tr><td><b>Live, TrueForge, DeepSeek V4.1 Flash (default)</b></td><td><b>40 / 40</b> (5 blind)</td><td><b>$0.0039</b></td><td>12.6 s</td></tr>
-<tr><td>Live, Claude Sonnet 5.5 (fallback)</td><td><b>35 / 35</b></td><td>$0.079</td><td>17.2 s</td></tr></table>
-<p><b>0 claims filed for money owed to someone else</b> in any run. <b>The model does no maths</b>: about 5 model calls a run (one per tool call plus the answer), each seeing a summary the same size for 8 rows or 2,000, so cost is flat and a small model is enough. Every live run per model, with tokens, cache hits, seconds and cost per case, is in <code>docs/RESULTS.md</code> and <code>evals/results/</code>.</p>
-<h2>Trust and safety</h2>
-<ul><li>An approval means what the reviewer saw: a changed file, amount, bank or claim id, or someone else's money, is refused; nothing is filed twice.</li>
-<li>Unknown channel, impossible date, duplicate ref, a deadline before the rule came into force: flagged and left out, never guessed. Notes never reach the model.</li>
-<li>Mock grievance desk and ledger under <code>outbox/</code>; synthetic data; the agent asks no questions.</li></ul>
-<h2>Models</h2>
-<p>Every model call goes through TrueForge (a unit test enforces it): primary and fallback from <code>.env</code>; the fallback also runs the monthly watch. All through the TrueFoundry gateway: default <code>deepseek-v4.1-flash</code> (same score as Sonnet, 26× cheaper, 86% of input from prompt cache), fallback <code>claude-sonnet-5-5</code>. Every eval run together used $3.58 of the $50.</p>
-<h2>TrueForge contribution</h2>
-<p>Two pull requests with tests. <b>truefoundry/trueforge#1786</b>: a misspelt tool name in <code>require_approval_for_tools</code> let the tool run unapproved; now it is an error on every call path. <b>#1795</b>: the approval bar shows the call arguments, so a reviewer sees the amount. Issues #1785, #1787, #1788.</p>
-<h2>Limits and next</h2>
-<p>Four RBI rules; only national holidays are skipped in working days; statement import finds late reversals, not failures never reversed. Account Aggregator import works on a sandbox account. Next: a live AA partner, bills from email, and new rule cards (airline denied boarding, delayed insurance claims, tax-refund interest). Not legal advice.</p>
-</div></div>
-<div class="foot">Team Incept (Masters' Union): Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni · https://github.com/aashwindev/forge-finale-agent · Try it: https://copey-claims.vercel.app/check · Reused and declared: TrueForge client and loopback MCP patterns from Round 1 (LedgerForge); the Copeybara brand and mascot from Divyam's earlier design system (no code). Built with Claude Code.</div>
-</body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Copeybara: one-page brief</title><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}
+:root{--ink:#12281E;--mute:#4f6b5c;--line:#DAE7DB;--brand:#15553A;--lime:#c4fa4f;--night:#0b1a12;--mint:#EEF7EA;--amber:#ffbe63}
+body{margin:0;font:8.4pt/1.34 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;font-feature-settings:"tnum" 1}
+.page{width:210mm;height:297mm;display:flex;flex-direction:column;overflow:hidden}
+.top{background:radial-gradient(60% 90% at 100% 0%,#c4fa4f33,transparent 60%),linear-gradient(165deg,#173d2a,#0b1a12 75%);color:#fff;padding:8mm 12mm 6.5mm;position:relative}
+.brand{display:flex;align-items:center;gap:6px;font-weight:760;letter-spacing:-.06em;font-size:13pt}.brand svg{width:20px;height:20px}
+h1{font-size:23pt;line-height:1.02;letter-spacing:-.05em;margin:4mm 0 2mm;max-width:118mm;font-weight:780}
+.top p{margin:0;max-width:122mm;color:#d3e4d8;font-size:9.2pt;line-height:1.4}
+.top .copey{position:absolute;right:38mm;bottom:-2mm;width:30mm}
+.qr{position:absolute;right:12mm;top:12mm;background:#fff;border-radius:10px;padding:2mm;text-align:center;color:var(--ink);font-size:6.8pt;font-weight:650;width:24mm}.qr img{width:20mm;height:20mm;display:block;margin:0 auto 1mm}
+main{padding:4.5mm 12mm 0;flex:1;display:flex;flex-direction:column;gap:3.4mm}
+h2{font-size:7.2pt;letter-spacing:.17em;text-transform:uppercase;color:var(--brand);margin:0 0 1.6mm;font-weight:780}
+.laws{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm}
+.law{border:1px solid var(--line);border-radius:9px;padding:2.2mm 2.8mm;background:#fff}
+.law b{display:block;font-size:15pt;letter-spacing:-.05em;color:var(--brand);line-height:1}.law b small{font-size:8pt;color:var(--mute);letter-spacing:0;font-weight:600}
+.law span{display:block;font-weight:700;margin:1.2mm 0 .5mm}.law i{font-style:normal;color:var(--mute);font-size:7.8pt}
+.stories{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5mm}
+.st{border-radius:9px;padding:2.2mm 2.8mm;background:var(--mint);border:1px solid #d6ead0}
+.st em{font-style:normal;font-weight:700}.st b{display:block;font-size:11.5pt;letter-spacing:-.04em;color:#0e3d29;margin-top:1mm}
+.st.no{background:#fff8ec;border-color:#f6dfb8}.st.no b{color:#865119;font-size:10pt}
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:6mm}
+.flow{display:grid;gap:1.6mm}
+.step{display:grid;grid-template-columns:7mm 1fr;gap:2mm;align-items:start}
+.step .n{width:6.5mm;height:6.5mm;border-radius:50%;background:var(--night);color:var(--lime);display:grid;place-items:center;font-weight:800;font-size:8pt}
+.step.gate .n{background:var(--amber);color:var(--night)}
+.step b{display:block}.step p{margin:0;color:var(--mute)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:1.6mm 4mm}.who div{border-left:2.5px solid var(--lime);padding-left:2.5mm}.who b{display:block}.who span{color:var(--mute);font-size:8pt}
+.next{display:flex;flex-wrap:wrap;gap:1.2mm;margin-top:2mm;align-items:center}.next i{font-style:normal;font-weight:700;font-size:7.6pt;color:var(--mute)}.next span{border:1px dashed #9fc29a;border-radius:99px;padding:.6mm 2.4mm;font-size:7.6pt;color:var(--brand);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:2.5mm}
+.stat{background:var(--night);color:#fff;border-radius:9px;padding:2.2mm 2.8mm}.stat b{display:block;font-size:15pt;letter-spacing:-.05em;color:var(--lime);line-height:1.05}.stat span{font-size:7.4pt;color:#c3d6c9;line-height:1.25;display:block;margin-top:.8mm}
+.tf p{margin:0 0 1.4mm}.chips{display:flex;flex-wrap:wrap;gap:1.2mm}.chips span{background:var(--mint);border-radius:5px;padding:.5mm 1.8mm;font-size:7.6pt;font-weight:600;color:var(--brand)}
+code{font:7.6pt Menlo,monospace;background:var(--mint);padding:0 1.2mm;border-radius:3px}
+.foot{margin-top:auto;padding:2.5mm 12mm 5mm;font-size:7pt;color:var(--mute);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:6mm}
+</style></head><body><div class="page">
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#c4fa4f"/><path fill="#0b1a12" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</div>
+  <h1>The law already owes you money. Copey collects it.</h1>
+  <p>Indian banks and lenders must pay you a fixed sum for every day they are late, whether or not you complain. Almost nobody collects it. Copeybara reads your records, finds every rupee, shows the rule and the row behind it, and files the claim when you say yes.</p>
+  <img class="copey" src="assets/brand/copey-done.webp" alt="">
+  <div class="qr"><img src="img/qr-check.png" alt="QR code to the phone check">Scan: does your bank owe you?</div>
+</header>
+<main>
+  <section><h2>Four RBI rules, paid by the day</h2>
+  <div class="laws">
+    <div class="law"><b>₹100<small>/day</small></b><span>Failed payment</span><i>ATM, UPI, IMPS, card, auto-debit not put right in 1 to 5 days</i></div>
+    <div class="law"><b>₹5,000<small>/day</small></b><span>Property papers</span><i>not returned 30 days after a loan is closed</i></div>
+    <div class="law"><b>₹100<small>/day</small></b><span>Credit report</span><i>not corrected 30 days after you complained</i></div>
+    <div class="law"><b>₹500<small>/day</small></b><span>Card not closed</span><i>still open 7 working days after you asked</i></div>
+  </div></section>
+
+  <section><h2>What that means for real people</h2>
+  <div class="stories">
+    <div class="st"><em>Rahul</em> repaid his home loan on 10 Sep. The papers came back on 20 Nov.<b>₹2,05,000 owed</b></div>
+    <div class="st"><em>Priya's</em> ATM took ₹5,000 and gave no cash. It came back 10 days later.<b>₹500 owed</b></div>
+    <div class="st"><em>Meena</em> disputed a wrong CIBIL entry on 20 Oct. Still wrong on 15 Dec.<b>₹2,600, +₹100 a day</b></div>
+    <div class="st"><em>Arjun</em> asked to close his card on 1 Dec. The bank closed it on 14 Dec.<b>₹2,000 owed</b></div>
+    <div class="st"><em>A CA firm</em> with 200 clients runs a month of registers, 2,000 rows each.<b>All claims, one run</b></div>
+    <div class="st no"><em>Ravi</em> sent ₹1,500 by UPI; it failed and came back late. The rule pays the person he was paying.<b>Nothing claimed. Copey says why.</b></div>
+  </div></section>
+
+  <div class="two">
+    <section><h2>How it works</h2>
+    <div class="flow">
+      <div class="step"><div class="n">1</div><div><b>Connect what you have</b><p>Account Aggregator (consent, ReBIT FI data), the bank statement CSV, bank alert emails, or the dates from a loan or card letter.</p></div></div>
+      <div class="step"><div class="n">2</div><div><b>A rule engine checks every row</b><p>Each law is a rule card: deadline, rupees a day, who is owed. Code computes every figure and cites its source row. The model only runs the tools and relays what code wrote.</p></div></div>
+      <div class="step gate"><div class="n">3</div><div><b>You approve, Copey files and follows up</b><p>One Allow per bank on TrueForge. A letter citing the clause goes out, then a monthly agent checks what was paid and when the RBI Ombudsman opens.</p></div></div>
+    </div></section>
+    <section><h2>Who it is for</h2>
+    <div class="who">
+      <div><b>Anyone with a phone</b><span>30-second check, letter ready to send</span></div>
+      <div><b>Households, monthly</b><span>connect once, every claim tracked</span></div>
+      <div><b>CA firms and accountants</b><span>a client's whole register in one run</span></div>
+      <div><b>Banks and fintech apps</b><span>embed it: pay what is owed before it is a complaint</span></div>
+    </div>
+    <div class="next"><i>Next rule cards:</i><span>flights cancelled (DGCA)</span><span>insurance paid late (IRDAI)</span><span>homes handed over late (RERA s.18)</span><span>tax refunds late (s.244A)</span></div>
+    </section>
+  </div>
+
+  <section><h2>Measured, not claimed</h2>
+  <div class="stats">
+    <div class="stat"><b>40/40</b><span>live runs on TrueForge right, 5 written blind from the rubric</span></div>
+    <div class="stat"><b>600/600</b><span>random registers agree with a second implementation</span></div>
+    <div class="stat"><b>$0.004</b><span>a run on DeepSeek V4.1 Flash, 12.6 s, about 20× cheaper than Sonnet</span></div>
+    <div class="stat"><b>0</b><span>claims ever filed for someone else's money</span></div>
+    <div class="stat"><b>135</b><span>tests, plus a five-minute case judges can copy</span></div>
+  </div></section>
+
+  <div class="two tf">
+    <section><h2>Built on TrueForge</h2>
+    <p>Every model call goes through TrueForge, and a test fails if one does not. Approval is per tool, by name.</p>
+    <div class="chips"><span>2 saved agents</span><span>monthly schedule</span><span>MCP + bearer token</span><span>per-tool approval</span><span>Generative UI report card</span><span>fallback model, same session</span><span>gateway provider</span><span>cost per turn</span></div></section>
+    <section><h2>Trust, and what we gave back</h2>
+    <p>Change the file or the amount after approval and the claim is refused. Odd rows are flagged, never guessed; text hidden in a file does nothing.</p>
+    <p><b>Two TrueForge pull requests with tests</b>: #1786 (a misspelt approval name let a tool run unapproved) and #1795 (the approval bar shows the amount), plus issues #1785, #1787, #1788.</p></section>
+  </div>
+</main>
+<div class="foot"><span><b>Team Incept</b> · Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni</span><span>https://copey-claims.vercel.app · https://github.com/aashwindev/forge-finale-agent · Demo data is synthetic; not legal advice</span></div>
+</div></body></html>

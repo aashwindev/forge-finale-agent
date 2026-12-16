@@ -38,7 +38,7 @@ The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundr
 
 | | Correct | Wrong claims filed | Cost per run | Time per run |
 | --- | --- | --- | --- | --- |
-| Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard) and **5 of 5** blind holdouts; 134 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
+| Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard) and **5 of 5** blind holdouts; 135 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
 | Independent second implementation of the rubric (`test/oracle.test.ts`) | **600 of 600** random registers agree row by row | 0 | USD 0 | under 1 s |
 | **Live agent on TrueForge, `deepseek-v4.1-flash` (the default), with the Generative UI card**, 35 cases + 5 blind holdouts, 16 Dec | **40 of 40** (11 normal, 29 hard); the card in all 36 non-STOP answers | **0** | **USD 0.0039** (85% of input from cache) | **12.6 s** |
 | Live agent on TrueForge, `deepseek-v4.1-flash`, before the card, all 35 cases | **35 of 35, twice** | 0 | USD 0.0030 (86% cached) | 9.8 s |
@@ -57,6 +57,19 @@ Raw files for every run, with tokens, cache hits, seconds, cost, the TrueForge s
 | Property papers after a loan is closed: RBI/2023-24/60, 13 Sep 2023 | 30 days (60 if the lender lost them) | **₹5,000** | every home, car, gold and business-loan borrower |
 | Credit report not corrected: RBI/2023-24/72, now para 17 of the Credit Information Reporting Directions, 2025 | 30 days from the complaint | ₹100 | every borrower with a wrong credit record |
 | Credit card not closed: RBI/2022-23/92 para 8(a), as amended 7 Mar 2024 | 7 working days | ₹500 | every cardholder who asked to close a card |
+
+**What that looks like for real people** (every figure below is what the engine gives for these dates):
+
+| Who | What happened | Copeybara finds |
+| --- | --- | --- |
+| Priya, Pune | An ATM debited ₹5,000 and gave no cash; the bank reversed it 10 days later | ₹500 (5 days past T+5 × ₹100) |
+| Rahul, Bengaluru | Repaid his home loan on 10 Sep; the papers came back on 20 Nov | **₹2,05,000** (41 days past 30 × ₹5,000) |
+| Meena, Delhi | Disputed a wrong CIBIL entry on 20 Oct; still not fixed on 15 Dec | ₹2,600 and growing ₹100 a day |
+| Arjun, Mumbai | Asked Axis to close his card on 1 Dec; closed on 14 Dec | ₹2,000 (4 days past 7 working days × ₹500) |
+| A CA firm with 200 clients | A month of payment registers, 2,000 rows each | Every client's claims in one run, one approval per bank, at about USD 0.004 a run |
+| Ravi, who sent ₹1,500 by UPI that failed | The money came back late | **Nothing for Ravi**: the rule pays the person he was paying. Copeybara says so and never claims it |
+
+These are the rows of the [five-minute case](docs/RUBRIC.md#a-complete-case-in-five-minutes) in the rubric; judges can copy it, change a date, and check the new answer by hand.
 
 Each is an entry in [`data/rule-card.json`](data/rule-card.json) with its clause, deadline, amount per day, recipient by direction and the date it came into force. The engine ([`src/copeybara/engine.ts`](src/copeybara/engine.ts)) holds no law-specific number.
 
@@ -94,7 +107,7 @@ npm run eval                # every test case, prints the score, cost and time
 
 | | |
 | --- | --- |
-| **What to give it** | One CSV register, up to 2,000 rows, in `inputs/` (put a new file there). Columns: `ref, date, bank, direction, channel, amount, status, settled_date, compensation_paid`; optional `account`, `note`. A row is a failed payment, or a property-papers, credit-report or card-closure case written the same way (`channel` = `PROPERTY_DOCS`, `PROPERTY_DOCS_LOST`, `CREDIT_REPORT` or `CREDIT_CARD_CLOSURE`). Bank-export header names (`UTR`, `Dr/Cr`, `Credited On`) are accepted. Full format and the hand rule: [`docs/RUBRIC.md`](docs/RUBRIC.md) |
+| **What to give it** | One CSV register, up to 2,000 rows, in `inputs/` (put a new file there). Columns: `ref, date, bank, direction, channel, amount, status, settled_date, compensation_paid`; optional `account`, `note`. A row is a failed payment, or a property-papers, credit-report or card-closure case written the same way (`channel` = `PROPERTY_DOCS`, `PROPERTY_DOCS_LOST`, `CREDIT_REPORT` or `CREDIT_CARD_CLOSURE`). Bank-export header names (`UTR`, `Dr/Cr`, `Credited On`) are accepted. Full format and the hand rule: [`docs/RUBRIC.md`](docs/RUBRIC.md), which opens with a complete case to copy and its worked answer |
 | **How to run it** | `npm run agent -- inputs/<file>.csv` or, with an as-of date, `npm run agent -- inputs/<file>.csv 2026-11-30`. In the TrueForge UI, type: `Audit inputs/<file>.csv for compensation banks and lenders owe us under RBI rules as of 2026-11-30. File the claims and book them.` Without a date, the latest date in the file is used and line 1 of the report says so. A name with spaces or brackets is quoted: `Audit "inputs/Judge case (1).csv" for ...` |
 | **What it will ask you** | One approval per bank or lender (file the claim), then one for the ledger entry. Nothing else: it never asks a question |
 | **What you get** | A report: the as-of date on line 1; every row owed to us with deadline, days late, amount per day, earned, received, due, its clause and its `file#row=N` source; rows owed to someone else, listed with no amount; flagged rows; totals; filing and ledger status. For each filed bank, a grievance letter citing each row's own law and an Ombudsman escalation pack under `outbox/claims/` |

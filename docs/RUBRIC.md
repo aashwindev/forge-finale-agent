@@ -2,6 +2,35 @@
 
 For judges: how to make a new input and work out the right answer by hand, without running the agent. A rule card, a calendar and addition are enough.
 
+## A complete case in five minutes
+
+Copy this into `inputs/judge.csv` and type `Audit inputs/judge.csv for compensation banks and lenders owe us under RBI rules as of 2026-12-15. File the claims and book them.` It touches all four laws, a payment that is someone else's money and a channel that must not be guessed.
+
+```csv
+ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid
+J-1,2026-11-02,HDFC,OUT,ATM,5000,FAILED,2026-11-12,
+J-2,2026-11-03,ICICI,IN,IMPS,12000,FAILED,2026-11-08,200
+J-3,2026-11-05,ICICI,OUT,UPI_P2P,1500,FAILED,2026-11-10,
+J-4,2026-09-10,BAJAJ FINANCE,OUT,PROPERTY_DOCS,800000,FAILED,2026-11-20,
+J-5,2026-10-20,CIBIL,OUT,CREDIT_REPORT,1,FAILED,,
+J-6,2026-12-01,AXIS,OUT,CREDIT_CARD_CLOSURE,1,FAILED,2026-12-14,
+J-7,2026-11-06,SBI,OUT,UPI,900,FAILED,2026-11-09,
+```
+
+The right answer, worked with the hand rule below:
+
+| row | what it is | rule | deadline | days late | due |
+| --- | --- | --- | --- | --- | --- |
+| J-1 | ATM took Rs 5,000, reversed 12 Nov | ATM, T+5, ours | 7 Nov | 5 | **Rs 500** |
+| J-2 | IMPS to us, credited 8 Nov, bank paid Rs 200 | IMPS `IN`, T+1, ours | 4 Nov | 4 | 400 − 200 = **Rs 200** (`SHORT`) |
+| J-3 | UPI we sent, reversed 10 Nov | UPI_P2P `OUT` is the payee's | | | **no amount**, listed as not ours |
+| J-4 | Home loan repaid 10 Sep, papers back 20 Nov | PROPERTY_DOCS, T+30, Rs 5,000 a day | 10 Oct | 41 | **Rs 2,05,000** |
+| J-5 | CIBIL complaint 20 Oct, still not corrected | CREDIT_REPORT, T+30, Rs 100 a day, runs to as_of | 19 Nov | 26 | **Rs 2,600** |
+| J-6 | Card closure asked Tue 1 Dec, closed 14 Dec | CREDIT_CARD_CLOSURE, 7 weekdays, Rs 500 a day | Thu 10 Dec | 4 | **Rs 2,000** |
+| J-7 | Channel written as `UPI` | not on the card | | | flag `UNKNOWN_CHANNEL`, left out |
+
+**Total due Rs 2,10,300**, principal stuck Rs 0. Five approvals for claims (HDFC 500, ICICI 200, BAJAJ FINANCE 2,05,000, CIBIL 2,600, AXIS 2,000), then one for the ledger. Change any date or amount and redo the arithmetic: that is a new test case. `test/rubric.test.ts` checks this table against the engine, so the example cannot drift from the code.
+
 ## Input format
 
 One CSV file in `inputs/`, at most 2,000 data rows. The first line is the header. Column order does not matter; extra columns are ignored.

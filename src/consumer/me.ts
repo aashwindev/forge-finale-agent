@@ -416,6 +416,9 @@ function aaFlow() {
     finally { $('aa-otp').removeAttribute('disabled'); $('aa-otp').textContent = 'Send code'; }
   };
   $('aa-otp').onclick = send;
+  // A demo code works everywhere: it fills a code, marks the step as sandbox, and Verify takes it to the consent.
+  const demo = () => { sandbox = true; $<HTMLInputElement>('aa-code').value = '246810'; $('aa-sent').textContent = 'Demo code 246810 filled in. Tap Verify.'; why('aa-why', ''); why('aa-why2', ''); show(2); $('aa-verify').focus(); };
+  $('aa-demo1').onclick = demo; $('aa-demo2').onclick = demo;
   $('aa-email').onkeydown = e => { if ((e as KeyboardEvent).key === 'Enter') send(); };
   $('aa-back').onclick = () => { show(1); $<HTMLInputElement>('aa-code').value = ''; why('aa-why2', ''); };
   const verify = async () => {

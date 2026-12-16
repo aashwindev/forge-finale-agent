@@ -173,14 +173,14 @@ label.link{display:inline-block;margin-top:4px}
             <label for="aa-email" style="margin-top:8px">Email for your one-time code</label>
             <input type="email" id="aa-email" placeholder="you@example.com" autocomplete="email" maxlength="120">
             <div class="why" id="aa-why" hidden></div>
-            <button class="btn" id="aa-otp" style="margin-top:10px">Send code</button>
+            <div class="acts-row"><button class="btn" id="aa-otp">Send code</button><button class="link" id="aa-demo1">Skip: use a demo code</button></div>
           </div>
           <div class="aa-step" id="aa-2" hidden>
             <p class="hint" id="aa-sent"></p>
             <label for="aa-code">6-digit code</label>
             <input type="text" id="aa-code" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code">
             <div class="why" id="aa-why2" hidden></div>
-            <div class="acts-row"><button class="btn" id="aa-verify">Verify</button><button class="link" id="aa-back">Use another email</button></div>
+            <div class="acts-row"><button class="btn" id="aa-verify">Verify</button><button class="link" id="aa-demo2">Use a demo code</button><button class="link" id="aa-back">Use another email</button></div>
           </div>
           <div class="aa-step consent" id="aa-3" hidden>
             <div class="ctag">Consent request</div>
