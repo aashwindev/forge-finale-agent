@@ -8,7 +8,7 @@ import { parseDay } from '../harjana/engine.ts';
 
 export interface StatementLine { line: number; date: string; narration: string; ref: string; debit: number; credit: number }
 export interface Pair { debit: StatementLine; reversal: StatementLine; channel: string; compensation: number; ref: string }
-export interface Imported { lines: number; pairs: Pair[]; unmatched_reversals: StatementLine[]; skipped: { line: number; reason: string }[]; csv: string }
+export interface Imported { lines: number; /** The last date the statement covers: the day to count an open case to. */ last_date: string | null; pairs: Pair[]; unmatched_reversals: StatementLine[]; skipped: { line: number; reason: string }[]; csv: string }
 
 const COLS: Record<string, string[]> = {
   date: ['date', 'txn date', 'transaction date', 'tran date', 'value date', 'value dt', 'posting date'],
@@ -93,6 +93,7 @@ export function importStatement(text: string, bank: string): Imported {
   const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const csv = 'ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid\n' + pairs.map(p =>
     [`S${p.ref}`.slice(0, 40), p.debit.date, bank.replace(/[^A-Za-z ]+/g, ' ').trim() || 'BANK', 'OUT', p.channel, formatPaise(p.debit.debit), 'FAILED', p.reversal.date, p.compensation ? formatPaise(p.compensation) : ''].map(cell).join(',')).join('\n') + '\n';
-  return { lines: lines.length, pairs, unmatched_reversals: unmatched, skipped, csv };
+  const last = lines.map(l => l.date).sort().at(-1) ?? null;
+  return { lines: lines.length, last_date: last, pairs, unmatched_reversals: unmatched, skipped, csv };
 }
 

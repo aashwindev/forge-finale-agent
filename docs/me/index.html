@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d3b4f">
+<title>Harjana · Money owed to you</title>
+<meta name="description" content="Everything banks and lenders owe you under RBI rules, found from your statements, claimed with your approval, tracked until it is paid.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d3b4f'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23e8a33d'%3EH%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#1c2430;--mute:#5b6875;--line:#dfe4e8;--bg:#f4f6f7;--card:#fff;--brand:#0d3b4f;--brand2:#14566f;--accent:#e8a33d;--ok:#1b7f4d;--held:#b4532a;--soft:#eef5f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.top{background:linear-gradient(165deg,var(--brand),#155a76);color:#fff;padding:22px 16px 26px}
+.in{max-width:1080px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:-.3px;font-size:18px;display:flex;align-items:center;gap:8px;flex:1}
+.brand i{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--accent);color:#2a1c04;font-style:normal;font-size:15px}
+.bar a{color:#cfe6ee;font-size:14px;text-decoration:none}
+.hero{display:grid;gap:18px;grid-template-columns:1fr;margin-top:18px;align-items:end}
+.hero h1{font-size:28px;line-height:1.15;letter-spacing:-.5px;margin:0 0 6px}
+.hero p{margin:0;color:#d3e6ee}
+.tot{background:#ffffff14;border:1px solid #ffffff2b;border-radius:16px;padding:16px 18px}
+.tot small{color:#cfe6ee;font-size:12.5px;text-transform:uppercase;letter-spacing:.9px;font-weight:700}
+#total{font-size:44px;font-weight:800;letter-spacing:-1px;color:#ffd58f;line-height:1.1;margin:4px 0}
+#totalsub{color:#d3e6ee;font-size:14px}
+main{padding:0 16px 40px}
+.grid{display:grid;gap:18px;grid-template-columns:1fr;margin-top:18px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+h2{font-size:17px;margin:0 0 4px;color:var(--brand)}
+.hint{font-size:13.5px;color:var(--mute);margin:0 0 10px}
+.src{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.src h3{font-size:14.5px;margin:0 0 6px;display:flex;gap:8px;align-items:center}
+.src h3 em{font-style:normal;font-size:11px;background:#fff5e3;color:#7a4c06;border-radius:6px;padding:1px 7px;font-weight:700}
+.src.soon{opacity:.6}
+input[type=text],input[type=date]{width:100%;font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;min-height:42px;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+label{font-size:12.5px;font-weight:600;color:#33404c;display:block;margin-bottom:3px}
+.check{display:flex;gap:7px;align-items:center;font-size:13.5px;margin:4px 0}
+.btn{display:inline-flex;justify-content:center;align-items:center;border:0;border-radius:10px;padding:10px 16px;background:var(--brand);color:#fff;font:inherit;font-weight:650;cursor:pointer;min-height:42px}
+.btn.alt{background:#fff;color:var(--brand);border:1.5px solid var(--line)}
+.btn.ok{background:var(--ok)}.btn.deny{background:#fff;color:var(--held);border:1.5px solid #e6c3b3}
+.btn[disabled]{opacity:.5;cursor:default}
+.file-label{position:relative;overflow:hidden}
+.file-label input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.acts-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#sources{list-style:none;padding:0;margin:8px 0 0}
+#sources li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+#sources li span:nth-child(2){flex:1}
+.x{border:0;background:none;color:var(--held);font:inherit;font-size:13px;cursor:pointer}
+.bank{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.bt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bt b{font-size:16px}
+.amt{font-weight:800;color:var(--ok);font-size:18px;white-space:nowrap}
+.claim{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.ch{display:flex;gap:8px;align-items:center}
+.ch b{flex:1;font-size:14.5px}
+.ch .amt{font-size:15px}
+.claim p{margin:4px 0;font-size:13.5px;color:#3a4652}
+.grow{display:inline-block;background:#fff5e3;color:#7a4c06;border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:700}
+.acts{display:flex;gap:12px;margin-top:4px}
+.link{border:0;background:none;color:#0b6e99;font:inherit;font-size:13.5px;padding:0;cursor:pointer;font-weight:600}
+.letter{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:#fbfbf8;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:260px;overflow:auto}
+.basis{display:block;color:var(--mute);font-size:12px;margin-top:4px;word-break:break-word}
+#others{font-size:13.5px;color:#3a4652;padding-left:18px;margin:6px 0 0}
+#others li{margin:4px 0}
+details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--brand);margin-top:12px}
+#file{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+#file-go{width:100%;background:var(--accent);color:#2a1c04;font-size:16px}
+#run p{margin:5px 0;font-size:13.5px}
+#run .mono{font:12px ui-monospace,Menlo,monospace;color:#3a4652}
+#run .ok{color:var(--ok);font-weight:600}#run .err,.err{color:var(--held);font-weight:600}
+.approve{border:2px solid var(--accent);background:#fffaf0;border-radius:12px;padding:12px;margin:10px 0}
+.approve .tag{font-size:11.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#7a4c06}
+.approve b{display:block;margin:3px 0;font-size:16px}
+.approve small{color:var(--mute)}
+.actions{display:flex;gap:8px;margin-top:8px}
+.case{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.case p{font-size:13.5px;color:#3a4652;margin:8px 0 0}
+.case.closed .amt{color:var(--ok)}.case.escalate .amt,.case.waiting .amt{color:var(--held)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;list-style:none;padding:0;margin:10px 0 0;counter-reset:s}
+.steps li{font-size:11.5px;text-align:center;color:var(--mute);border-top:4px solid var(--line);padding-top:5px;line-height:1.25}
+.steps li.done{border-color:var(--ok);color:var(--ok);font-weight:600}
+.steps li.now{border-color:var(--accent);color:#7a4c06;font-weight:700}
+footer{max-width:1080px;margin:20px auto 0;color:var(--mute);font-size:12.5px;padding:0 16px 30px}
+footer a{color:#0b6e99}
+@media (min-width:860px){.hero{grid-template-columns:1.3fr 1fr}.grid{grid-template-columns:380px 1fr}.hero h1{font-size:34px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="bar"><div class="brand"><i>H</i>Harjana</div><a id="quick" href="../check/">Quick check</a><a href="https://github.com/aashwindev/forge-finale-agent">GitHub</a></div>
+  <div class="hero">
+    <div>
+      <h1>Every rupee banks and lenders owe you, found and claimed.</h1>
+      <p>Connect a statement and add your loans and complaints. Harjana checks them against RBI rules that make banks pay you for every day they are late, writes the claims, files them when you say yes, and tracks them until you are paid.</p>
+    </div>
+    <div class="tot"><small>Owed to you now</small><div id="total">₹0</div><div id="totalsub"></div></div>
+  </div>
+</div></header>
+<main><div class="in"><div class="grid">
+  <div>
+    <section>
+      <h2>Your sources</h2>
+      <p class="hint">Read on this device. Nothing is uploaded until you choose to file.</p>
+      <div class="src">
+        <h3>🏦 Bank statement</h3>
+        <p class="hint">The CSV statement your bank lets you download. Harjana finds every debit that was reversed late.</p>
+        <input type="text" id="st-bank" placeholder="Bank name, e.g. HDFC Bank" maxlength="40">
+        <div class="acts-row"><label class="btn file-label">Upload statement<input type="file" id="st-file" accept=".csv,text/csv"></label><button class="btn alt" id="st-sample">Use a sample</button></div>
+      </div>
+      <form class="src" id="loan" autocomplete="off">
+        <h3>🏠 A closed loan</h3>
+        <p class="hint">Lenders must return property papers within 30 days of the last payment, or pay ₹5,000 a day.</p>
+        <input type="text" id="ln-bank" placeholder="Lender, e.g. Bajaj Finance" required maxlength="40">
+        <div class="row"><div><label for="ln-date">Loan fully repaid</label><input type="date" id="ln-date" required></div><div><label for="ln-done">Papers returned</label><input type="date" id="ln-done"></div></div>
+        <label class="check"><input type="checkbox" id="ln-open"> Not returned yet</label>
+        <label class="check"><input type="checkbox" id="ln-lost"> The lender lost or damaged them</label>
+        <button class="btn alt">Add loan</button>
+      </form>
+      <form class="src" id="credit" autocomplete="off">
+        <h3>📊 A credit report complaint</h3>
+        <p class="hint">A wrong entry must be fixed within 30 days of your complaint, or you get ₹100 a day.</p>
+        <input type="text" id="cr-bank" placeholder="Complained to, e.g. CIBIL" required maxlength="40">
+        <div class="row"><div><label for="cr-date">Complaint filed</label><input type="date" id="cr-date" required></div><div><label for="cr-done">Corrected</label><input type="date" id="cr-done"></div></div>
+        <label class="check"><input type="checkbox" id="cr-open"> Not corrected yet</label>
+        <button class="btn alt">Add complaint</button>
+      </form>
+      <div class="src soon"><h3>🔗 Account Aggregator <em>next</em></h3><p class="hint">A live feed from your bank through RBI's Account Aggregator network, so the monthly watch needs no upload.</p></div>
+      <div class="src soon"><h3>✉️ Bills from email <em>next</em></h3><p class="hint">Card statements and lender letters read from your inbox.</p></div>
+      <ul id="sources"></ul>
+      <p class="hint" id="nosources">Nothing connected yet.</p>
+      <button class="link" id="reset">Clear everything on this device</button>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>Found for you</h2>
+      <p class="hint">Each claim shows the rule, the dates and the sum, and has a letter ready to send.</p>
+      <div id="found"></div>
+      <details id="others-w" hidden><summary>Checked, not claimed</summary><ul id="others"></ul></details>
+      <div id="file" hidden>
+        <button class="btn" id="file-go">File with Harjana</button>
+        <p class="hint" id="file-note" style="margin-top:8px"></p>
+        <div id="run"></div>
+      </div>
+    </section>
+    <section style="margin-top:18px">
+      <h2>Claim tracker</h2>
+      <div id="tracker"></div>
+      <div id="later-w" hidden>
+        <p class="hint" style="margin-top:12px">A month later? Load your newer statement: Harjana checks what each bank has paid since you filed.</p>
+        <div class="acts-row"><label class="btn alt file-label">Upload newer statement<input type="file" id="later-file" accept=".csv,text/csv"></label><button class="btn alt" id="later-sample">Use the sample, a month on</button></div>
+      </div>
+    </section>
+  </div>
+</div></div></main>
+<footer>Rules: RBI/2019-20/67 (failed payments, ₹100 a day), RBI/2023-24/60 (property papers, ₹5,000 a day), RBI/2023-24/72 (credit information, ₹100 a day). Figures come from Harjana's rule engine; the agent only files what it computed, with your approval. Demo: the grievance desk is a mock and sample data is synthetic. Not legal advice.</footer>
+<script src="assets/me.js"></script>
+</body>
+</html>

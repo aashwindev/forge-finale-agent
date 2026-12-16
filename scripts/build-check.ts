@@ -6,6 +6,7 @@ import { ROOT } from '../src/config.ts';
 // `npm run build:check`: bundles the phone page (src/consumer/page.ts) with the rule engine for the browser.
 //   web/assets/consumer.js    served by `npm run web` at /check
 //   docs/check/               the same page as a static site (GitHub Pages), no server needed
+//   web/assets/me.js, docs/me/  the dashboard (src/consumer/me.ts), the same way
 // The engine reads the rule card from disk; in the bundle that read returns the card embedded at build time,
 // so the phone runs the same engine on the same card. Nothing else from node:fs or the config is used by it.
 
@@ -28,9 +29,9 @@ export const resolve = join, relative = (a, b) => b, basename = p => p.split('/'
   },
 };
 
-export async function bundleCheck(): Promise<string> {
+export async function bundleCheck(entry = 'page'): Promise<string> {
   const out = await build({
-    entryPoints: [join(ROOT, 'src/consumer/page.ts')], bundle: true, write: false, format: 'iife', platform: 'browser',
+    entryPoints: [join(ROOT, `src/consumer/${entry}.ts`)], bundle: true, loader: { '.csv': 'text' }, write: false, format: 'iife', platform: 'browser',
     target: 'es2020', minify: true, legalComments: 'none', plugins: [browserStubs],
     banner: { js: '/* Harjana phone check: built by `npm run build:check` from src/consumer/page.ts and data/rule-card.json. Do not edit. */' },
   });
@@ -38,11 +39,13 @@ export async function bundleCheck(): Promise<string> {
 }
 
 if (import.meta.filename === process.argv[1]) {
-  const js = await bundleCheck();
-  writeFileSync(join(ROOT, 'web/assets/consumer.js'), js);
-  const site = join(ROOT, 'docs/check');
-  mkdirSync(join(site, 'assets'), { recursive: true });
-  cpSync(join(ROOT, 'web/check.html'), join(site, 'index.html'));
-  writeFileSync(join(site, 'assets/consumer.js'), js);
-  console.log(`web/assets/consumer.js and docs/check/ written (${(js.length / 1024).toFixed(1)} KB)`);
+  for (const [entry, page, asset, dir] of [['page', 'check.html', 'consumer.js', 'check'], ['me', 'me.html', 'me.js', 'me']]) {
+    const js = await bundleCheck(entry);
+    writeFileSync(join(ROOT, 'web/assets', asset), js);
+    const site = join(ROOT, 'docs', dir);
+    mkdirSync(join(site, 'assets'), { recursive: true });
+    cpSync(join(ROOT, 'web', page), join(site, 'index.html'));
+    writeFileSync(join(site, 'assets', asset), js);
+    console.log(`web/assets/${asset} and docs/${dir}/ written (${(js.length / 1024).toFixed(1)} KB)`);
+  }
 }

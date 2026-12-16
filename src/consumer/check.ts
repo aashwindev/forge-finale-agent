@@ -144,12 +144,24 @@ function owed(c: CaseInput, o: OursRow, csv: string): Verdict {
   return {
     outcome: 'OWED', headline: `${o.bank} owes you ${rs(o.due)}`, lines: [...lines, open ? `It grows by ${rs(o.per_day)} every day until it is put right.` : '', caveat[c.kind] ?? ''].filter(Boolean),
     due: o.due, per_day: o.per_day, open, clause: o.clause, law: law.name, csv,
-    letter: letter(c, o, law),
+    letter: letter(c.kind, c.today, o),
     escalate: { opens, last_day: formatDay(parseDay(opens)! + 90), url: CMS },
   };
 }
 
-function letter(c: CaseInput, o: OursRow, law: (typeof RULE_CARD.laws)[string]): string {
+/** The kind of case a register row is, for the wording of its letter. */
+export function kindOf(o: OursRow): Kind {
+  if (o.law === 'PROPERTY_DOCS') return 'PROPERTY';
+  if (o.law === 'CREDIT_REPORT') return 'CREDIT';
+  if (o.channel === 'ATM') return 'ATM';
+  if (o.channel === 'NACH_DEBIT_REVOKED') return 'MANDATE';
+  return o.direction === 'IN' ? 'RECEIVED' : 'SENT';
+}
+
+/** A claim letter a person can send themselves, for one row the engine found owed to them. */
+export function letter(kind: Kind, today: string, o: OursRow): string {
+  const law = RULE_CARD.laws[o.law];
+  const c = { kind, today };
   const open = o.settled_date === null;
   return [
     `To: The Grievance Redressal Officer, ${o.bank}`,

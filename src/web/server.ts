@@ -83,6 +83,7 @@ export function createApp(): Server {
         if (path === '/app') return page(res, 'app.html');
         if (path === '/rules') return page(res, 'rules.html');
         if (path === '/check') return page(res, 'check.html');
+        if (path === '/me') return page(res, 'me.html');
         if (path === '/banks') return page(res, 'banks.html');
         if (path === '/followup') return page(res, 'followup.html');
         if (path === '/api/rules') return json(res, 200, { circular: RULE_CARD.circular, per_day_inr: RULE_CARD.compensation_per_day_inr, outside_card: RULE_CARD.outside_card, channels: RULE_CARD.channels });

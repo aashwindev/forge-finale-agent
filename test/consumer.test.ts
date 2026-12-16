@@ -40,6 +40,8 @@ test('phone: money someone else is owed, money not yet arrived, and future dates
 });
 
 test('phone: the bundled page is built from the current engine and rule card', async () => {
-  const built = await bundleCheck();
-  for (const f of ['web/assets/consumer.js', 'docs/check/assets/consumer.js']) assert.equal(readFileSync(join(ROOT, f), 'utf8'), built, `${f} is stale: run npm run build:check`);
+  for (const [entry, asset, dir] of [['page', 'consumer.js', 'check'], ['me', 'me.js', 'me']]) {
+    const built = await bundleCheck(entry);
+    for (const f of [`web/assets/${asset}`, `docs/${dir}/assets/${asset}`]) assert.equal(readFileSync(join(ROOT, f), 'utf8'), built, `${f} is stale: run npm run build:check`);
+  }
 });

@@ -1,11 +1,11 @@
 import { METHODS, checkCase, type CaseInput, type Kind, type Verdict } from './check.ts';
+import { h, post, streamRun } from './runview.ts';
 
 // The phone page. Bundled for the browser by scripts/build-check.ts into web/assets/consumer.js, so the verdict is
 // worked out on the phone by the same rule engine as a full audit. When the page is served by `npm run web`, it can
 // also hand the case to the agent: a real TrueForge run whose claim waits for a person to allow it.
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-function h(tag: string, cls = '', text = ''): HTMLElement { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 interface KindView { kind: Kind; icon: string; title: string; sub: string; bank: string; start: string; done: string; amount?: boolean; method?: 'RECEIVED' | 'SENT' | 'SHOP'; lost?: boolean }
@@ -95,36 +95,11 @@ function selectText(el: HTMLElement) { const r = document.createRange(); r.selec
 async function fileWithAgent(btn: HTMLElement) {
   btn.setAttribute('disabled', '');
   const box = $('run');
-  const line = (t: string, cls = '') => { const p = h('p', cls, t); box.append(p); p.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return p; };
   let r: Response;
-  try { r = await fetch('/api/check/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input()) }); } catch { line('The laptop running Harjana cannot be reached.', 'err'); return; }
+  try { r = await post('/api/check/run', input()); } catch { box.append(h('p', 'err', 'The laptop running Harjana cannot be reached.')); return; }
   const j = await r.json();
-  if (!r.ok) { line(j.error ?? 'The run could not start.', 'err'); btn.removeAttribute('disabled'); return; }
-  line(j.mode === 'agent' ? `Agent run started on TrueForge (${j.model}).` : 'TrueForge is not running here, so the tools run without a model (tools-only mode).');
-  const es = new EventSource(`/api/runs/${j.id}/events`);
-  es.onmessage = m => {
-    const e = JSON.parse(m.data);
-    if (e.type === 'session') line(`TrueForge session ${e.id}`, 'mono');
-    else if (e.type === 'tool') line(`→ ${e.name}`, 'mono');
-    else if (e.type === 'approval') approval(e, j.id, box);
-    else if (e.type === 'decision') line(e.allow ? '✓ Allowed' : `✗ Denied${e.reason ? `: ${e.reason}` : ''}`, e.allow ? 'ok' : 'err');
-    else if (e.type === 'done') { es.close(); line(e.status === 'completed' || e.status === 'COMPLETED' ? 'Done. The claim and the letter are in the claims desk on the laptop.' : `Finished: ${e.status}${e.error ? ` (${e.error})` : ''}`, 'ok'); }
-  };
-}
-
-function approval(e: any, run: string, box: HTMLElement) {
-  const card = h('div', 'approve');
-  const what = e.name === 'file_claim' ? `File a claim on ${e.args.bank} for ₹${e.args.amount}` : e.name === 'post_ledger_entry' ? `Book ₹${e.args.total} as a receivable` : e.name;
-  card.append(h('div', 'tag', 'Waiting for your approval'), h('b', '', what));
-  const yes = h('button', 'btn ok', 'Allow'), no = h('button', 'btn deny', 'Deny');
-  const answer = async (allow: boolean) => {
-    yes.setAttribute('disabled', ''); no.setAttribute('disabled', '');
-    await fetch(`/api/runs/${run}/approvals/${e.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ allow, reason: allow ? '' : 'Declined on the phone' }) });
-  };
-  yes.onclick = () => answer(true); no.onclick = () => answer(false);
-  const row = h('div', 'actions'); row.append(yes, no); card.append(row);
-  box.append(card);
-  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!r.ok) { box.append(h('p', 'err', j.error ?? 'The run could not start.')); btn.removeAttribute('disabled'); return; }
+  streamRun(j.id, box);
 }
 
 function init() {
