@@ -50,3 +50,16 @@ test('statement: no table, or no debit and credit columns, is refused with the r
   assert.throws(() => importStatement('a,b\n1,2\n', 'SBI'), /No transaction table/);
   assert.throws(() => importStatement('Date,Narration,Amount\n01/11/26,x,5\n', 'SBI'), /debit/);
 });
+
+test('statement: a failed payment never reversed is an open claim; double charges and bank fees are noted, not claimed', () => {
+  const csv = 'Date,Narration,Chq./Ref.No.,Withdrawal Amt.,Deposit Amt.\n01/11/26,ATM WDL FAILED CASH NOT DISPENSED 333444555,333444555,2000.00,\n05/11/26,POS SWIGGY BLR,,649.00,\n05/11/26,POS SWIGGY BLR,,649.00,\n08/11/26,MIN BAL CHG OCT,,590.00,\n';
+  const r = importStatement(csv, 'SBI');
+  const s = scan(tableFrom('s.csv', r.csv), '2026-11-20');
+  assert.deepEqual(s.ours.map(o => [o.ref, o.settled_date, o.due > 0]), [['S333444555', null, true]]);
+  assert.deepEqual(r.notes.map(n => n.kind), ['DUPLICATE', 'CHARGE']);
+});
+
+test('the sample statement notes the double Swiggy charge and the minimum-balance charge', () => {
+  const r = importStatement(readFileSync(join(ROOT, 'data/samples/statement.csv'), 'utf8'), 'HDFC Bank');
+  assert.deepEqual(r.notes.map(n => [n.kind, n.amount]), [['DUPLICATE', 64900], ['CHARGE', 59000]]);
+});

@@ -8,7 +8,9 @@ import { parseDay } from '../copeybara/engine.ts';
 
 export interface StatementLine { line: number; date: string; narration: string; ref: string; debit: number; credit: number }
 export interface Pair { debit: StatementLine; reversal: StatementLine; channel: string; compensation: number; ref: string }
-export interface Imported { lines: number; /** The last date the statement covers: the day to count an open case to. */ last_date: string | null; pairs: Pair[]; unmatched_reversals: StatementLine[]; skipped: { line: number; reason: string }[]; csv: string }
+/** Other things worth a look that the rule card does not pay by the day: Copey says what it saw and what to do. */
+export interface Note { kind: 'DUPLICATE' | 'CHARGE'; line: number; date: string; amount: number; text: string }
+export interface Imported { notes: Note[]; lines: number; /** The last date the statement covers: the day to count an open case to. */ last_date: string | null; pairs: Pair[]; unmatched_reversals: StatementLine[]; skipped: { line: number; reason: string }[]; csv: string }
 
 const COLS: Record<string, string[]> = {
   date: ['date', 'txn date', 'transaction date', 'tran date', 'value date', 'value dt', 'posting date'],
@@ -18,6 +20,8 @@ const COLS: Record<string, string[]> = {
   credit: ['deposit amt.', 'deposit', 'deposits', 'credit', 'credit amount', 'cr', 'deposit amount (inr)', 'deposit amt'],
 };
 const REVERSAL = /\b(REV|REVERSAL|REVERSED|RVSL|RETURN|RET|REFUND|RFND|CHARGEBACK)\b/i;
+const FAILED = /\b(FAILED|FAIL|DECLINED|UNSUCCESSFUL|NOT DISPENSED|CASH NOT DISPENSED|TXN FAILED)\b/i;
+const CHARGE = /\b(MIN(IMUM)?\.? ?BAL(ANCE)?|NON[- ]?MAINT|AMB|SMS (ALERT )?CHG|SMS CHARGES?|ATM (TXN |WDL )?(CHG|CHARGES?|FEE)|DEBIT CARD (ANNUAL )?FEE|CHGS?)\b/i;
 const COMPENSATION = /\b(COMPENSATION|COMP|TAT|PENALTY)\b/i;
 const norm = (h: string) => h.trim().toLowerCase().replace(/\s+/g, ' ');
 
@@ -89,11 +93,24 @@ export function importStatement(text: string, bank: string): Imported {
     const paid = comp.filter(c => ref && refIn(`${c.ref} ${c.narration}`) === ref).reduce((a, c) => a + c.credit, 0);
     pairs.push({ debit, reversal: rev, channel: channelOf(debit.narration), compensation: paid, ref });
   }
+  // A payment that failed and has not come back at all: the delay is still running, so it is an open case to today.
+  const open = lines.filter(d => d.debit > 0 && !used.has(d.line) && FAILED.test(d.narration) && !REVERSAL.test(d.narration));
+  // The same amount to the same place on the same day, twice: worth asking about (not a claim the rule card pays).
+  const notes: Note[] = [];
+  const seen = new Map<string, StatementLine>();
+  for (const d of lines.filter(l => l.debit > 0 && !FAILED.test(l.narration))) {
+    const k = `${d.date}|${d.debit}|${d.narration.replace(/\d{6,}/g, '').replace(/\s+/g, ' ').trim().toUpperCase()}`;
+    const first = seen.get(k);
+    if (first) notes.push({ kind: 'DUPLICATE', line: d.line, date: d.date, amount: d.debit, text: `Charged twice on ${d.date}: ₹${formatPaise(d.debit)} for "${d.narration}" (lines ${first.line} and ${d.line}). If you paid once, ask the bank to reverse the second.` });
+    else seen.set(k, d);
+    if (CHARGE.test(d.narration) && !COMPENSATION.test(d.narration)) notes.push({ kind: 'CHARGE', line: d.line, date: d.date, amount: d.debit, text: `A bank charge on ${d.date}: ₹${formatPaise(d.debit)} for "${d.narration}". On a basic savings account (BSBD) no minimum-balance charge is allowed, and banks must warn you before a minimum-balance charge. Ask for it back if either applies.` });
+  }
   pairs.sort((a, b) => a.debit.line - b.debit.line);
   const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const csv = 'ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid\n' + pairs.map(p =>
-    [`S${p.ref}`.slice(0, 40), p.debit.date, bank.replace(/[^A-Za-z ]+/g, ' ').trim() || 'BANK', 'OUT', p.channel, formatPaise(p.debit.debit), 'FAILED', p.reversal.date, p.compensation ? formatPaise(p.compensation) : ''].map(cell).join(',')).join('\n') + '\n';
+    [`S${p.ref}`.slice(0, 40), p.debit.date, bank.replace(/[^A-Za-z ]+/g, ' ').trim() || 'BANK', 'OUT', p.channel, formatPaise(p.debit.debit), 'FAILED', p.reversal.date, p.compensation ? formatPaise(p.compensation) : ''].map(cell).join(',')).join('\n') + (open.length ? '\n' : '') + open.map(d =>
+    [`S${refIn(`${d.ref} ${d.narration}`) || `L${d.line}`}`.slice(0, 40), d.date, bank.replace(/[^A-Za-z ]+/g, ' ').trim() || 'BANK', 'OUT', channelOf(d.narration), formatPaise(d.debit), 'FAILED', '', ''].map(cell).join(',')).join('\n') + '\n';
   const last = lines.map(l => l.date).sort().at(-1) ?? null;
-  return { lines: lines.length, last_date: last, pairs, unmatched_reversals: unmatched, skipped, csv };
+  return { notes, lines: lines.length, last_date: last, pairs, unmatched_reversals: unmatched, skipped, csv };
 }
 
