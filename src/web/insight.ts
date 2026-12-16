@@ -30,13 +30,13 @@ function sourceRow(file: string, row: number) {
 /** The sum on one claim, in words, built from the engine's own numbers. */
 function sum(c: OursRow, asOf: string): string {
   const until = c.settled_date ? `settled ${c.settled_date}` : `not settled as of ${asOf}`;
-  const late = `${c.days_late} day${c.days_late === 1 ? '' : 's'} late × Rs ${RULE_CARD.compensation_per_day_inr} = ${rs(c.earned)} earned`;
+  const late = `${c.days_late} day${c.days_late === 1 ? '' : 's'} late × ${rs(c.per_day)} = ${rs(c.earned)} earned`;
   return `Deadline T+${c.deadline_days} = ${c.deadline}; ${until}. ${late}${c.received ? `, less ${rs(c.received)} received` : ''} = ${rs(c.due)} due.`;
 }
 
 function claimView(s: Scan, c: OursRow) {
   return {
-    ref: c.ref, row: c.row, cite: c.cite, bank: c.bank, direction: c.direction, channel: c.channel, annex: c.annex, basis: c.basis,
+    ref: c.ref, row: c.row, cite: c.cite, bank: c.bank, direction: c.direction, channel: c.channel, annex: c.annex, clause: c.clause, per_day: c.per_day, basis: c.basis,
     date: c.date, deadline: c.deadline, deadline_days: c.deadline_days, settled_date: c.settled_date, days_late: c.days_late,
     earned: c.earned, received: c.received, due: c.due, status: c.status, open: c.settled_date === null,
     // Day offsets from T, for the timeline: the screen places marks, it does not work anything out.
@@ -64,7 +64,7 @@ export function insight(file: string, asOf?: string | null): object {
     waiting: { per_day: ahead(1) - s.totals.due, in_7_days: ahead(7), in_30_days: ahead(30) },
     banks: s.by_bank.filter(b => b.due > 0).map(b => ({ bank: b.bank, due: b.due, earned: b.earned, received: b.received, claims: b.claim_ids.length, filed: filed.get(b.bank)?.amount ?? 0, filings: filed.get(b.bank)?.ids ?? [] })),
     claims: s.ours.map(c => claimView(s, c)),
-    not_ours: s.not_ours.map(n => ({ ref: n.ref, row: n.row, bank: n.bank, direction: n.direction, channel: n.channel, owed_to: n.owed_to, annex: n.annex, basis: n.basis })),
+    not_ours: s.not_ours.map(n => ({ ref: n.ref, row: n.row, bank: n.bank, direction: n.direction, channel: n.channel, owed_to: n.owed_to, annex: n.annex, clause: n.clause, basis: n.basis })),
     flags: s.flags.map(f => ({ row: f.row, ref: f.ref, code: f.code, reason: f.reason, left_out: f.left_out })),
     probes,
   };

@@ -26,7 +26,7 @@ test(`the engine agrees with an independent reading of the rubric on ${FILES} ra
     const n = 1 + Math.floor(rnd() * 14);
     const rows: string[][] = [];
     for (let i = 0; i < n; i++) {
-      const T = base + Math.floor(rnd() * 80);
+      const T = (rnd() < 0.1 ? day('2023-10-01')! : base) + Math.floor(rnd() * 80);
       const date = rnd() < 0.05 ? pick(['2026-02-30', '12/03/2026', '', '2026-13-01']) : fmt(T);
       const settled = rnd() < 0.25 ? '' : rnd() < 0.05 ? pick(['2026-02-31', 'soon', '03-2026']) : fmt(T + Math.floor(rnd() * 14) - (rnd() < 0.05 ? 3 : 0));
       rows.push([
@@ -84,7 +84,8 @@ test(`the engine agrees with an independent reading of the rubric on ${FILES} ra
       else if (comp && !(/^\d+(\.\d{1,2})?$/.test(comp))) want = 'BAD_COMPENSATION_PAID';
       else if (rule.owed_to[dir] === 'FLAG') want = 'INCOMING_ATM';
       else if (rule.owed_to[dir] !== 'US') want = 'not_ours';
-      else if (dir === 'IN' && !settled) want = 'INCOMING_NEVER_CREDITED';
+      else if (rule.effective_from && T! + rule.deadline_days < day(rule.effective_from)!) want = 'BEFORE_RULE_IN_FORCE';
+      else if (!rule.law && dir === 'IN' && !settled) want = 'INCOMING_NEVER_CREDITED';
       else want = 'ours';
       const row = i + 1;
       const o = s.ours.find((x: any) => x.row === row), no = s.not_ours.find((x: any) => x.row === row), nf = s.not_failed.find((x: any) => x.row === row);
@@ -99,8 +100,8 @@ test(`the engine agrees with an independent reading of the rubric on ${FILES} ra
       if (want === 'ours') {
         const end = settled ? Rd! : asOf!;
         const late = Math.max(0, end - (T! + rule.deadline_days));
-        const earned = late * 10000, received = comp ? Math.round(Number(comp) * 100) : 0, due = Math.max(0, earned - received);
-        const stuck = settled ? 0 : Math.round(amt * 100);
+        const earned = late * (rule.per_day_inr ?? card.compensation_per_day_inr) * 100, received = comp ? Math.round(Number(comp) * 100) : 0, due = Math.max(0, earned - received);
+        const stuck = settled || rule.law ? 0 : Math.round(amt * 100);
         const status = received > earned ? 'EXCESS' : earned === 0 ? 'NOTHING OWED' : due === 0 ? 'MATCHED' : received === 0 ? 'NOT RECEIVED' : 'SHORT';
         if (o.earned !== earned || o.received !== received || o.due !== due || o.principal_stuck !== stuck || o.status !== status || o.days_late !== late || o.bank !== bank.replace(/\s+/g, ' ').toUpperCase())
           bad(`want ${JSON.stringify({ earned, received, due, stuck, status, late })} got ${JSON.stringify(o)}`);

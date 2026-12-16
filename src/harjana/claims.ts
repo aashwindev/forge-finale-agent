@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { ROOT, config } from '../config.ts';
 import { formatPaise, toPaise } from '../data.ts';
 import { loadScan } from './audit.ts';
-import { RULE_CARD, formatDay, parseDay, type OursRow, type Scan } from './engine.ts';
+import { PAYMENTS_LAW, RULE_CARD, formatDay, parseDay, type OursRow, type Scan } from './engine.ts';
 import { filedByBank, filingKey, readRegister, writeRegister, type Filing, type Register } from './register.ts';
 import { rs, table } from './render.ts';
 
@@ -71,7 +71,7 @@ export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; fi
   const bank = normBank(a.bank);
   for (const id of a.claim_ids ?? []) {
     const foreign = s.not_ours.find(n => n.ref === id);
-    if (foreign) throw new Refused('NOT_OWED_TO_US', `${id} is owed to ${foreign.owed_to} (Annex ${foreign.annex}), not to us.`);
+    if (foreign) throw new Refused('NOT_OWED_TO_US', `${id} is owed to ${foreign.owed_to} (${foreign.clause}), not to us.`);
     const mine = s.ours.find(c => c.ref === id);
     if (!mine) throw new Refused('UNKNOWN_CLAIM_ID', `${id} is not a row owed to us in this file.`);
     if (mine.bank !== bank) throw new Refused('WRONG_BANK', `${id} belongs to ${mine.bank}, not ${bank}.`);
@@ -117,22 +117,25 @@ export function fileClaim(a: ClaimArgs): { status: 'FILED' | 'ALREADY_FILED'; fi
 export function grievanceLetter(bank: string, claims: OursRow[], f: Filing): string {
   const accounts = [...new Set(claims.map(c => c.account_last4).filter(Boolean))];
   const stuck = claims.reduce((a, c) => a + c.principal_stuck, 0);
-  const basis = new Map(claims.map(c => [c.annex, c.basis]));
+  const basis = new Map(claims.map(c => [c.clause, c.basis]));
+  const laws = lawsOf(claims);
+  const onlyPayments = laws.length === 1 && laws[0] === RULE_CARD.laws[PAYMENTS_LAW];
   return [
-    '# Claim for compensation: delayed resolution of failed transactions',
+    `# Claim for compensation: ${onlyPayments ? 'delayed resolution of failed transactions' : laws.map(l => l.name.toLowerCase()).join('; ')}`,
     `**Filing ${f.id}** · mock grievance desk (synthetic data; nothing is sent to a real bank)`,
     `**To:** The Grievance Redressal Officer, ${bank}`,
     `**Date:** ${f.as_of}${accounts.length ? ` · **Account(s) ending:** ${accounts.join(', ')}` : ''}`,
     `**Amount claimed:** ${rs(f.amount)}`,
     f.supplements?.length ? `This supplements filing ${f.supplements.join(', ')}. The transactions below are still due ${rs(claims.reduce((a, c) => a + c.due, 0))} in all as of ${f.as_of}; ${rs(claims.reduce((a, c) => a + c.due, 0) - f.amount)} of that was claimed before, and ${rs(f.amount)} has accrued since and is claimed now.` : '',
-    `Under ${RULE_CARD.circular.id} dated 20 September 2019, "${RULE_CARD.circular.title}", a failed transaction that is not resolved within the prescribed turnaround time attracts compensation of Rs ${RULE_CARD.compensation_per_day_inr} per day of delay. ${RULE_CARD.circular.suo_moto}`,
-    'The transactions below were resolved after the deadline in the Annex, and the compensation has not been credited in full:',
-    table(['ref', 'direction', 'channel', 'Annex row', 'T', 'deadline', 'R (settled)', 'days late', 'earned', 'received', 'due', 'source row'],
-      claims.map(c => [c.ref, c.direction, c.channel, c.annex, c.date, c.deadline, c.settled_date ?? `not settled as of ${f.as_of}`, c.days_late, rs(c.earned), rs(c.received), rs(c.due), c.cite])),
+    ...laws.map(l => `Under ${l.id} dated ${l.date}, "${l.title}": ${l.rule_text}${l.now_in ? ` (${l.now_in}.)` : ''}`),
+    `The ${onlyPayments ? 'transactions' : 'matters'} below were resolved after the deadline, or are still open, and the compensation has not been credited in full:`,
+    table(['ref', 'direction', 'channel', 'clause', 'T', 'deadline', 'R (settled)', 'days late', 'per day', 'earned', 'received', 'due', 'source row'],
+      claims.map(c => [c.ref, c.direction, c.channel, c.clause, c.date, c.deadline, c.settled_date ?? `not settled as of ${f.as_of}`, c.days_late, rs(c.per_day), rs(c.earned), rs(c.received), rs(c.due), c.cite])),
     '**Why this is owed to us**',
-    [...basis].map(([annex, b]) => `- Annex ${annex}: ${b}`).join('\n'),
+    [...basis].map(([clause, b]) => `- ${clause}: ${b}`).join('\n'),
     claims.some(c => c.direction === 'IN') ? "For incoming (IN) transactions, T is the date the payer was debited, taken from the payer's debit advice; your records settle it." : '',
     stuck > 0 ? `Principal of ${rs(stuck)} is still not reversed as of ${f.as_of}; compensation continues at Rs ${RULE_CARD.compensation_per_day_inr} per day until it is.` : '',
+    claims.some(c => c.law !== PAYMENTS_LAW && c.settled_date === null) ? `The matters marked "not settled" are still open as of ${f.as_of}; compensation continues per day until they are resolved.` : '',
     `Please credit ${rs(f.amount)} to the account and confirm in writing.`,
     `_Figures computed by the rule engine from ${f.file} (sha256 ${f.file_sha256}), as of ${f.as_of}. Not legal advice._`,
   ].filter(Boolean).join('\n\n') + '\n';
@@ -148,7 +151,7 @@ export function escalationPack(bank: string, claims: OursRow[], f: Filing): stri
       ['Regulated entity complained against', bank],
       ['Date of complaint to the bank', f.as_of],
       ['Bank reference', f.id],
-      ['Nature of complaint', 'Compensation for delayed resolution of failed transactions not credited (TAT circular, 20 Sep 2019)'],
+      ['Nature of complaint', `Compensation not credited under ${lawsOf(claims).map(l => `${l.id.split(',')[0]} (${l.name.toLowerCase()})`).join('; ')}`],
       ['Amount claimed', rs(f.amount)],
       ['Transactions', claims.map(c => c.ref).join(', ')],
       ['Ombudsman route opens (filing date + 30 days)', opens],
@@ -158,3 +161,6 @@ export function escalationPack(bank: string, claims: OursRow[], f: Filing): stri
     '_Not legal advice. Synthetic data._',
   ].join('\n\n') + '\n';
 }
+
+/** The laws a set of claims comes under, in rule-card order. */
+const lawsOf = (claims: OursRow[]) => Object.entries(RULE_CARD.laws).filter(([id]) => claims.some(c => c.law === id)).map(([, l]) => l);

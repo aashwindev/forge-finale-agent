@@ -234,7 +234,7 @@ function waitingCard(d, c) {
 function evidencePanel(d, c) {
   const box = el('div', 'evi');
   box.append(el('p', 'sum', c.sum));
-  box.append(el('p', 'basis', `Why it is yours · Annex ${c.annex}: ${c.basis}`));
+  box.append(el('p', 'basis', `Why it is yours · ${c.clause}: ${c.basis}`));
   const cells = el('div', 'cells'); cells.append(el('small', '', 'Loading the source row…')); box.append(cells);
   api(`/api/evidence?file=${encodeURIComponent(d.file)}&row=${c.row}`).then(ev => {
     cells.replaceChildren(el('small', '', `${ev.cite} · exactly what the model is allowed to see of this row`));

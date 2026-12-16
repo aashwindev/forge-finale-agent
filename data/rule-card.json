@@ -1,6 +1,6 @@
 {
-  "_source": "RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 20 September 2019: Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems",
-  "_how_to_read": "For a FAILED payment, look up the channel and the direction. owed_to says who receives the compensation: US, PAYEE, PAYER, NOT_NAMED (the circular names no recipient) or FLAG (the combination should not occur). deadline_days is the T+N turnaround time in calendar days.",
+  "_source": "Three RBI rules that make a lender pay per day of delay: failed payments (RBI/2019-20/67), property papers after a loan is closed (RBI/2023-24/60) and credit reports not corrected (RBI/2023-24/72). Each law is a rule card entry; the engine has no law-specific numbers.",
+  "_how_to_read": "Look up the row channel and direction. owed_to says who receives the compensation: US, PAYEE, PAYER, NOT_NAMED (the rule names no recipient) or FLAG (the combination should not occur). deadline_days is the time allowed in calendar days. A channel without its own law, per_day_inr or effective_from uses the failed-payments circular and compensation_per_day_inr. A row whose deadline falls before effective_from is flagged BEFORE_RULE_IN_FORCE.",
   "circular": {
     "id": "RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20",
     "date": "2019-09-20",
@@ -9,6 +9,40 @@
     "suo_moto": "Para 5: compensation \"shall be effected to the customer's account suo moto, without waiting for a complaint or claim from the customer.\""
   },
   "compensation_per_day_inr": 100,
+  "laws": {
+    "FAILED_PAYMENTS": {
+      "name": "Failed payments",
+      "id": "RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20",
+      "date": "2019-09-20",
+      "title": "Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems",
+      "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693",
+      "pays": "the bank",
+      "paragraph": "Annex",
+      "rule_text": "A failed transaction not resolved within the turnaround time in the Annex attracts compensation of Rs 100 per day of delay. Para 5: compensation \"shall be effected to the customer's account suo moto, without waiting for a complaint or claim from the customer.\""
+    },
+    "PROPERTY_DOCS": {
+      "name": "Property papers after a loan is closed",
+      "id": "RBI/2023-24/60, DoR.MCS.REC.38/01.01.001/2023-24",
+      "date": "2023-09-13",
+      "title": "Responsible Lending Conduct - Release of Movable / Immovable Property Documents on Repayment/ Settlement of Personal Loans",
+      "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12535",
+      "now_in": "Carried into the RBI Responsible Business Conduct Directions, 2025 for each type of lender (for commercial banks, paras 354 to 360) when the circular was withdrawn on 28 Nov 2025",
+      "pays": "the lender",
+      "paragraph": "para",
+      "rule_text": "Para 2: the lender shall release all original property documents and remove charges within 30 days after full repayment or settlement. Para 6: where the delay is attributable to the lender, it shall compensate the borrower at Rs 5,000 for each day of delay. Para 7: if the documents are lost or damaged, 30 more days are allowed and the penalty is calculated after a total of 60 days. Para 9: applies where release falls due on or after 1 December 2023."
+    },
+    "CREDIT_REPORT": {
+      "name": "Credit report not corrected",
+      "id": "RBI/2023-24/72, DoR.FIN.REC.48/20.16.003/2023-24",
+      "date": "2023-10-26",
+      "title": "Framework for compensation to customers for delayed updation/ rectification of credit information",
+      "url": "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12554",
+      "now_in": "Para 17 of the Master Direction - Credit Information Reporting Directions, 2025 (6 Jan 2025), and since 28 Nov 2025 the consolidated Credit Information Reporting Directions for credit institutions (para 35) and credit information companies (para 41)",
+      "pays": "the credit institution or credit bureau the complaint was filed with",
+      "paragraph": "para",
+      "rule_text": "Para 2(a): a complainant is entitled to compensation of Rs 100 per calendar day if the complaint is not resolved within 30 calendar days from the date of initial filing with a credit institution or credit information company. Para 3: in effect six months from 26 Oct 2023, that is from 26 April 2024."
+    }
+  },
   "outside_card": [
     "NEFT",
     "RTGS",
@@ -140,6 +174,42 @@
         "IN": "NOT_NAMED"
       },
       "basis": "The merchant half of Annex row 8b gives a deadline and an amount but names no recipient"
+    },
+    "PROPERTY_DOCS": {
+      "law": "PROPERTY_DOCS",
+      "annex": "para 6",
+      "deadline_days": 30,
+      "per_day_inr": 5000,
+      "effective_from": "2023-12-01",
+      "owed_to": {
+        "OUT": "US",
+        "IN": "US"
+      },
+      "basis": "RBI/2023-24/60 para 6: \"it shall compensate the borrower at the rate of ₹5,000/- for each day of delay\" beyond 30 days after full repayment (para 2)"
+    },
+    "PROPERTY_DOCS_LOST": {
+      "law": "PROPERTY_DOCS",
+      "annex": "para 7",
+      "deadline_days": 60,
+      "per_day_inr": 5000,
+      "effective_from": "2023-12-01",
+      "owed_to": {
+        "OUT": "US",
+        "IN": "US"
+      },
+      "basis": "RBI/2023-24/60 para 7: documents lost or damaged; \"the delayed period penalty will be calculated thereafter (i.e., after a total period of 60 days)\""
+    },
+    "CREDIT_REPORT": {
+      "law": "CREDIT_REPORT",
+      "annex": "para 2(a)",
+      "deadline_days": 30,
+      "per_day_inr": 100,
+      "effective_from": "2024-04-26",
+      "owed_to": {
+        "OUT": "US",
+        "IN": "US"
+      },
+      "basis": "RBI/2023-24/72 para 2(a): \"compensation of ₹100 per calendar day in case their complaint is not resolved within a period of thirty (30) calendar days from the date of the initial filing of the complaint\""
     }
   }
 }

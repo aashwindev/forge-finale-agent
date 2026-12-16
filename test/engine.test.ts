@@ -8,12 +8,14 @@ const H = 'ref,date,bank,direction,channel,amount,status,settled_date,compensati
 const run = (rows: string, asOf?: string, header = H) => scan(tableFrom('f.csv', `${header}\n${rows}\n`), asOf);
 const codes = (s: ReturnType<typeof scan>) => Object.fromEntries(s.flags.map(f => [f.row, f.code]));
 
-test('rule card: 14 channels, each with a deadline and a recipient for both directions', () => {
+test('rule card: 14 payment channels and 3 rules from two more laws, each with a deadline and a recipient for both directions', () => {
   const names = Object.keys(RULE_CARD.channels);
-  assert.equal(names.length, 14);
+  assert.equal(names.length, 17);
+  assert.deepEqual(names.filter(n => RULE_CARD.channels[n].law).sort(), ['CREDIT_REPORT', 'PROPERTY_DOCS', 'PROPERTY_DOCS_LOST']);
   for (const n of names) {
     const r = RULE_CARD.channels[n];
-    assert.ok([1, 5].includes(r.deadline_days), n);
+    if (r.law) assert.ok(RULE_CARD.laws[r.law] && r.per_day_inr && r.effective_from, n);
+    assert.ok((r.law ? [30, 60] : [1, 5]).includes(r.deadline_days), n);
     for (const d of ['OUT', 'IN'] as const) assert.ok(['US', 'PAYEE', 'PAYER', 'NOT_NAMED', 'FLAG'].includes(r.owed_to[d]), `${n} ${d}`);
   }
 });
@@ -112,4 +114,31 @@ test('report check: a rule figure is recomputed from its cited rows; a changed a
   assert.match(bad.errors[1], /row=5, which the rule card does not give to us/);
   // The same rows a week later are worth more: the as-of date is part of what is checked.
   assert.match(checkReport({ ...base, as_of: '2026-12-07', figures: [fig('Total due', '2500.00', 'due', [2, 3, 4, 6])] }).errors[0], /gives 3200.00/);
+});
+
+test('property papers: Rs 5,000 a day after 30 days, 60 if the papers were lost; never principal stuck', () => {
+  const s = run([
+    'P1,2026-09-01,HDFC,OUT,PROPERTY_DOCS,2500000,FAILED,2026-10-11,,,',
+    'P2,2026-09-01,BAJAJ FINANCE,OUT,PROPERTY_DOCS_LOST,800000,FAILED,,,,',
+    'P3,2026-09-01,SBI,IN,PROPERTY_DOCS,100000,FAILED,2026-10-01,,,',
+  ].join('\n'), '2026-11-15');
+  // P1: deadline 1 Oct, returned 11 Oct, 10 days x 5,000. P2: deadline 31 Oct, not returned by 15 Nov, 15 days. P3: on the deadline.
+  assert.deepEqual(s.ours.map(c => [c.ref, c.deadline, c.days_late, c.earned, c.principal_stuck, c.clause]), [
+    ['P1', '2026-10-01', 10, 5000000, 0, 'RBI/2023-24/60 para 6'],
+    ['P2', '2026-10-31', 15, 7500000, 0, 'RBI/2023-24/60 para 7'],
+    ['P3', '2026-10-01', 0, 0, 0, 'RBI/2023-24/60 para 6'],
+  ]);
+  assert.equal(s.totals.due, 12500000);
+});
+
+test('credit report: Rs 100 a day after 30 days from the complaint; not before the rule came into force', () => {
+  const s = run([
+    'C1,2026-08-01,CIBIL,OUT,CREDIT_REPORT,1,FAILED,2026-09-10,200,,',
+    'C2,2024-03-01,EXPERIAN,OUT,CREDIT_REPORT,1,FAILED,2024-05-01,,,',
+    'C3,2023-10-15,HDFC,OUT,PROPERTY_DOCS,500000,FAILED,2023-12-20,,,',
+  ].join('\n'), '2026-09-30');
+  // C1: deadline 31 Aug, fixed 10 Sep, 10 days x 100 = 1,000 less 200 paid. C2: deadline 31 Mar 2024, before 26 Apr 2024.
+  // C3: deadline 14 Nov 2023, before release fell due on or after 1 Dec 2023.
+  assert.deepEqual(s.ours.map(c => [c.ref, c.days_late, c.earned, c.due, c.status]), [['C1', 10, 100000, 80000, 'SHORT']]);
+  assert.deepEqual(codes(s), { 2: 'BEFORE_RULE_IN_FORCE', 3: 'BEFORE_RULE_IN_FORCE' });
 });

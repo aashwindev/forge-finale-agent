@@ -95,7 +95,7 @@ test('web: a file that cannot be audited ends as a stop, with no approval asked'
 test('web: the rule card page shows the card the engine reads, and one payment is checked by the engine itself', async () => {
   assert.ok((await (await get('/rules')).text()).includes('Check one payment'));
   const card = await (await get('/api/rules')).json() as any;
-  assert.deepEqual([Object.keys(card.channels).length, card.per_day_inr, card.outside_card, card.channels.IMPS.owed_to], [14, 100, ['NEFT', 'RTGS', 'CHEQUE'], { OUT: 'PAYEE', IN: 'US' }]);
+  assert.deepEqual([Object.keys(card.channels).length, card.per_day_inr, card.outside_card, card.channels.IMPS.owed_to], [17, 100, ['NEFT', 'RTGS', 'CHEQUE'], { OUT: 'PAYEE', IN: 'US' }]);
   const before = readRegister();
   const check = async (b: object) => (await post('/api/check', b)).body;
   const base = { channel: 'IMPS', direction: 'IN', date: '2026-11-04', settled_date: '2026-11-09', compensation_paid: '100', as_of: '2026-11-30' };

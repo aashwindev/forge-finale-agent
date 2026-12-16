@@ -9,15 +9,23 @@ import { ref as cite, toPaise, type Table } from '../data.ts';
 // Money is integer paise; dates are whole days, so there is no float or timezone drift.
 
 export type OwedTo = 'US' | 'PAYEE' | 'PAYER' | 'NOT_NAMED' | 'FLAG';
-export interface ChannelRule { annex: string; deadline_days: number; owed_to: { OUT: OwedTo; IN: OwedTo }; basis: string }
+export interface ChannelRule { annex: string; deadline_days: number; owed_to: { OUT: OwedTo; IN: OwedTo }; basis: string; law?: string; per_day_inr?: number; effective_from?: string }
+export interface Law { name: string; id: string; date: string; title: string; url: string; pays: string; paragraph: string; rule_text: string; now_in?: string }
 export interface RuleCard {
   circular: { id: string; date: string; title: string; url: string; suo_moto: string };
   compensation_per_day_inr: number;
+  laws: Record<string, Law>;
   outside_card: string[];
   channels: Record<string, ChannelRule>;
 }
 export const RULE_CARD: RuleCard = JSON.parse(readFileSync(resolve(ROOT, 'data/rule-card.json'), 'utf8'));
-const RATE = RULE_CARD.compensation_per_day_inr * 100;
+/** The law a channel comes under. A channel that names none is under the failed-payments circular. */
+export const PAYMENTS_LAW = 'FAILED_PAYMENTS';
+export const lawOf = (rule: ChannelRule) => rule.law ?? PAYMENTS_LAW;
+/** Compensation per day of delay for a channel, in paise. */
+export const ratePaise = (rule: ChannelRule) => (rule.per_day_inr ?? RULE_CARD.compensation_per_day_inr) * 100;
+/** How a report cites a channel's clause: "Annex 3a" for the payments circular, "RBI/2023-24/60 para 6" for another law. */
+export const clauseOf = (rule: ChannelRule) => lawOf(rule) === PAYMENTS_LAW ? `Annex ${rule.annex}` : `${RULE_CARD.laws[lawOf(rule)].id.split(',')[0]} ${rule.annex}`;
 
 /** Header names accepted for each field, after trimming, lower-casing and collapsing spaces. Cell values are never aliased. */
 export const ALIASES: Record<string, string[]> = {
@@ -38,12 +46,14 @@ export const REQUIRED = ['ref', 'date', 'bank', 'direction', 'channel', 'amount'
 export type ClaimStatus = 'EXCESS' | 'NOTHING OWED' | 'MATCHED' | 'NOT RECEIVED' | 'SHORT';
 export interface OursRow {
   ref: string; row: number; cite: string; bank: string; direction: 'OUT' | 'IN'; channel: string;
-  annex: string; basis: string; date: string; deadline_days: number; deadline: string;
+  annex: string; clause: string; law: string; basis: string; date: string; deadline_days: number; deadline: string;
+  /** Compensation per day of delay under this row's rule, in paise. */
+  per_day: number;
   settled_date: string | null; days_late: number;
   earned: number; received: number; due: number; principal_stuck: number; amount: number;
   status: ClaimStatus; account_last4: string | null;
 }
-export interface NotOursRow { ref: string; row: number; cite: string; bank: string; direction: 'OUT' | 'IN'; channel: string; owed_to: OwedTo; annex: string; basis: string }
+export interface NotOursRow { ref: string; row: number; cite: string; bank: string; direction: 'OUT' | 'IN'; channel: string; owed_to: OwedTo; annex: string; clause: string; basis: string }
 export interface RowFlag { row: number; cite: string; ref: string | null; code: string; reason: string; left_out: boolean }
 export interface Totals { earned: number; received: number; due: number; principal_stuck: number }
 export interface BankTotals extends Totals { bank: string; claim_ids: string[]; claim_rows: number[] }
@@ -189,20 +199,24 @@ export function scan(t: Table, asOfTyped?: string | null): Scan {
     const bank = r.bank.replace(/\s+/g, ' ').toUpperCase();
     const owedTo = rule.owed_to[direction];
     if (owedTo === 'FLAG') { flag('INCOMING_ATM', 'an ATM row cannot be IN: a business is not the beneficiary of an ATM withdrawal'); continue; }
-    if (owedTo !== 'US') { notOurs.push({ ref: r.ref, row: r.row, cite: c, bank, direction, channel, owed_to: owedTo, annex: rule.annex, basis: rule.basis }); continue; }
+    if (owedTo !== 'US') { notOurs.push({ ref: r.ref, row: r.row, cite: c, bank, direction, channel, owed_to: owedTo, annex: rule.annex, clause: clauseOf(rule), basis: rule.basis }); continue; }
 
     // Owed to us: deadline, days late, earned, received, due.
     const deadline = day + rule.deadline_days;
-    if (settled === null && direction === 'IN') { flag('INCOMING_NEVER_CREDITED', 'incoming, never credited: cannot tell a late credit from a reversal to the payer'); continue; }
+    if (rule.effective_from && deadline < parseDay(rule.effective_from)!) { flag('BEFORE_RULE_IN_FORCE', `the deadline ${formatDay(deadline)} falls before ${rule.effective_from}, when ${clauseOf(rule)} came into force`); continue; }
+    const payments = lawOf(rule) === PAYMENTS_LAW;
+    if (payments && settled === null && direction === 'IN') { flag('INCOMING_NEVER_CREDITED', 'incoming, never credited: cannot tell a late credit from a reversal to the payer'); continue; }
     const daysLate = Math.max(0, (settled ?? asOf) - deadline);
-    const earned = daysLate * RATE;
+    const rate = ratePaise(rule);
+    const earned = daysLate * rate;
     const due = Math.max(0, earned - received);
     const claim: ClaimStatus = received > earned ? 'EXCESS' : earned === 0 ? 'NOTHING OWED' : received === earned ? 'MATCHED' : received === 0 ? 'NOT RECEIVED' : 'SHORT';
     ours.push({
-      ref: r.ref, row: r.row, cite: c, bank, direction, channel, annex: rule.annex, basis: rule.basis,
-      date: r.date, deadline_days: rule.deadline_days, deadline: formatDay(deadline),
+      ref: r.ref, row: r.row, cite: c, bank, direction, channel, annex: rule.annex, clause: clauseOf(rule), law: lawOf(rule), basis: rule.basis,
+      date: r.date, deadline_days: rule.deadline_days, deadline: formatDay(deadline), per_day: rate,
       settled_date: settled === null ? null : r.settled, days_late: daysLate,
-      earned, received, due, principal_stuck: settled === null ? amount : 0, amount, status: claim,
+      // Principal is stuck only for a payment; a loan amount or a disputed account is not money in transit.
+      earned, received, due, principal_stuck: payments && settled === null ? amount : 0, amount, status: claim,
       account_last4: /\d{4}$/.test(r.account) ? r.account.slice(-4) : null,
     });
   }
