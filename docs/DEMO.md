@@ -34,7 +34,7 @@ Open four tabs: `http://localhost:8800/app`, `http://localhost:8800/me` (press "
 
 ## If the laptop or TrueForge fails
 
-Open https://copey-claims.vercel.app/me?demo on any device. "Watch the demo" connects all four sources in about 20 seconds (Account Aggregator, an HDFC statement, Axis Bank alert emails, a Bajaj loan): ₹82,700 found. Then "File 6 claims", Allow each, "Open claim report", "See the tracker", "Use the sample, a month on". Everything works with no laptop: the agent there is real too, DeepSeek through the TrueFoundry AI Gateway, and each step it takes is shown before the Allow cards. Type a name and email first: the letters are signed and a copy of each claim arrives by email. For the Account Aggregator step done by hand: any email gets a real code, or "Skip: use a demo code".
+Open https://copey-claims.vercel.app/me?demo on any device. "Watch the demo" connects all four sources in about 20 seconds (Account Aggregator, an HDFC statement, Axis Bank alert emails, a Bajaj loan): ₹82,700 found. Then "File 4 claims", Allow each, "Open claim report", "See the tracker", "Use the sample, a month on". Everything works with no laptop: there the rule engine runs in the browser with no model, and each step is shown before the Allow cards. The agent itself is the TrueForge run on the laptop. Type a name and email first: the letters are signed and a copy of each claim arrives by email. For the Account Aggregator step done by hand: any email gets a real code, or "Skip: use a demo code".
 
 ## Optional: the phone files through the agent
 

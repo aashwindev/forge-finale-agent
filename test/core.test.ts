@@ -114,12 +114,16 @@ test('agent spec: names only tools the MCP server has, and carries the Markdown 
   for (const t of ACTION_TOOLS) assert.ok(def.manifest.instructions.includes(t), `instructions never mention ${t}`);
 });
 
-test('eligibility: src/ never calls a model provider directly', () => {
+test('eligibility: no code outside TrueForge calls a model, in the app, the scripts or the hosted site', () => {
   const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
-  for (const f of walk(join(ROOT, 'src'))) {
+  const code = ['src', 'scripts', 'agent', 'docs/api'].flatMap(d => walk(join(ROOT, d))).concat(walk(join(ROOT, 'web')).filter(f => /\.(js|html)$/.test(f)));
+  for (const f of code.filter(f => /\.(ts|js|mjs|html)$/.test(f))) {
     const src = readFileSync(f, 'utf8');
     assert.doesNotMatch(src, /from ['"](openai|@anthropic-ai\/sdk|@google\/genai|groq-sdk)['"]/, f);
     assert.doesNotMatch(src, /api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis/, f);
+    assert.doesNotMatch(src, /chat\/completions/, `${f} calls a model endpoint directly; model calls go through TrueForge`);
+    // TrueForge is given the gateway in src/config.ts; the hosted site and pages never see it.
+    if (f.startsWith(join(ROOT, 'docs')) || f.startsWith(join(ROOT, 'web'))) assert.doesNotMatch(src, /TFY_|\/api\/llm/, `${f} reaches the model gateway; model calls go through TrueForge`);
   }
 });
 

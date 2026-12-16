@@ -54,6 +54,6 @@ Every model call goes through TrueForge, and a test fails if one does not. Two s
 
 Change the file or the amount after approval and the claim is refused. Odd rows are flagged, never guessed; text hidden in a file does nothing. Three TrueForge pull requests with tests: #1786 (a misspelt approval name let a tool run unapproved), #1795 (the approval bar shows the amount) and #1796 (session metrics record the gateway's cost), each fixing an issue we filed.
 
-Open source used: TrueForge and its SDK, the MCP TypeScript SDK, zod, esbuild, tsx, TypeScript. AI tools: Claude Code helped write the code; models run on the TrueFoundry AI Gateway.
+Open source used: TrueForge and its SDK, the MCP TypeScript SDK, zod, esbuild, tsx, TypeScript. AI tools: Claude Code helped write the code; every model call goes through TrueForge.
 
 Team Incept: Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni · https://copey-claims.vercel.app · https://github.com/aashwindev/forge-finale-agent · Demo data is synthetic; not legal advice.
