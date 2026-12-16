@@ -79,8 +79,16 @@ test('web: an audit waits at every action; allow, deny with a reason, and the re
   assert.deepEqual(await (await get('/api/register')).json(), { filings: 2, claimed: 80000, booked: 80000 });
 
   // The event stream replays the whole run to a page that connects late.
-  const stream = await (await get(`/api/runs/${id}/events`)).body!.getReader().read();
-  const events = new TextDecoder().decode(stream.value).split('\n\n').filter(Boolean).map(l => JSON.parse(l.replace(/^data: /, '')).type);
+  // A chunk can hold any number of events, so read until the run's last event arrives.
+  const reader = (await get(`/api/runs/${id}/events`)).body!.getReader();
+  let text = '';
+  while (!/"type":"done"/.test(text)) {
+    const { value, done: ended } = await reader.read();
+    if (ended) break;
+    text += new TextDecoder().decode(value);
+  }
+  await reader.cancel();
+  const events = text.split('\n\n').filter(Boolean).map(l => JSON.parse(l.replace(/^data: /, '')).type);
   assert.deepEqual([events[0], events.at(-1), events.filter(t => t === 'approval').length], ['started', 'done', 4]);
 });
 

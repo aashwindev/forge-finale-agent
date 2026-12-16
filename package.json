@@ -2,7 +2,7 @@
   "name": "forge-finale",
   "version": "0.1.0",
   "private": true,
-  "description": "Copeybara: finds the compensation RBI rules say banks owe you, files it with your approval; the agent loop runs on TrueForge",
+  "description": "Copeybara: your bank owes you money, Copey gets it back. Finds the compensation RBI rules say banks owe you, files it with your approval; the agent loop runs on TrueForge",
   "license": "MIT",
   "type": "module",
   "engines": {
