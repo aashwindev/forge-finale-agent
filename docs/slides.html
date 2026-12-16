@@ -70,7 +70,7 @@ code{font:12.5pt Menlo,monospace;background:#E4F3DF;padding:1px 5px;border-radiu
 <tr><td>MCP + per-tool approval</td><td>Loopback MCP server with a bearer token; <code>file_claim</code> and <code>post_ledger_entry</code> gated by name; allow-listed and preloaded</td></tr>
 <tr><td>Sessions + fallback model</td><td>Every run, from phone to terminal, is a TrueForge session; on a model error it switches model in the same session</td></tr>
 <tr><td>Gateway provider + per-turn metrics</td><td>TrueFoundry gateway as a custom provider; tokens, cache hits and cost per run recorded by the eval in <code>evals/results/</code></td></tr>
-<tr><td><b>Contribution</b></td><td>Pull request <b>truefoundry/trueforge#1786</b> with a test: a misspelt name in <code>require_approval_for_tools</code> no longer lets the tool run unapproved. Issues #1787 (no cost in standalone mode), #1788 (approval bar hides arguments)</td></tr></table><div class="n">5</div></section>
+<tr><td><b>Contribution</b></td><td>Two PRs with tests: <b>truefoundry/trueforge#1786</b>, a misspelt approval name no longer lets a tool run unapproved; <b>#1795</b>, the approval bar shows the call arguments. Issues #1785, #1787, #1788</td></tr></table><div class="n">5</div></section>
 
 <section><div class="k">Evidence</div><h1>Measured, not claimed</h1>
 <div class="row">

@@ -38,7 +38,7 @@ table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:3px 0}td,th{bor
 <h2>Models</h2>
 <p>Every model call goes through TrueForge (a unit test enforces it): primary and fallback from <code>.env</code>; the fallback also runs the monthly watch. All through the TrueFoundry gateway: default <code>deepseek-v4.1-flash</code> (same score as Sonnet, 26× cheaper, 86% of input from prompt cache), fallback <code>claude-sonnet-5-5</code>. Every eval run together used $3.58 of the $50.</p>
 <h2>TrueForge contribution</h2>
-<p>Pull request <b>truefoundry/trueforge#1786</b> with a test: a misspelt tool name in <code>require_approval_for_tools</code> was accepted silently, so the tool ran unapproved; now it is an error. Issues #1785, #1787 (no cost in standalone mode), #1788 (approval bar hides arguments).</p>
+<p>Two pull requests with tests. <b>truefoundry/trueforge#1786</b>: a misspelt tool name in <code>require_approval_for_tools</code> let the tool run unapproved; now it is an error on every call path. <b>#1795</b>: the approval bar shows the call arguments, so a reviewer sees the amount. Issues #1785, #1787, #1788.</p>
 <h2>Limits and next</h2>
 <p>Four RBI rules; only national holidays are skipped in working days; statement import finds late reversals, not failures never reversed. Account Aggregator import works on a sandbox account. Next: a live AA partner, bills from email, and new rule cards (airline denied boarding, delayed insurance claims, tax-refund interest). Not legal advice.</p>
 </div></div>

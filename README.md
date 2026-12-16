@@ -32,7 +32,7 @@ The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundr
 | TrueForge depth (20) | **Generative UI**: every report arrives as a card the TrueForge chat draws (totals, due by bank as a chart, each claim with its source row and status), written in code and relayed unchanged. Two saved agents, an active monthly **schedule**, remote MCP with a bearer token, per-tool approval, tool allow-list, sessions over the SDK, **fallback model in the same session**, gateway as a provider, per-turn cost and cache metrics. Table: [TrueForge features used](#trueforge-features-used-and-where) |
 | Real problem (10) | Four RBI rules that pay per day of delay, owed whether or not you complain, almost never collected. A phone check anyone can use: https://copey-claims.vercel.app/check |
 | Cost and efficiency (10) | The model does no maths: about 5 calls a run, flat for 8 rows or 2,000. **Routed to a cheaper model with evidence**: DeepSeek V4.1 Flash matches Sonnet 5.5 at **USD 0.003 a run (26× cheaper), 9.8 s, 86% of input from cache**. All our eval runs used USD 3.58 of 50 |
-| Bonus: TrueForge contribution | Pull request [truefoundry/trueforge#1786](https://github.com/truefoundry/trueforge/pull/1786) with a test, and issues #1785, #1787, #1788. See [below](#trueforge-contribution) |
+| Bonus: TrueForge contribution | **Two pull requests with tests**: [#1786](https://github.com/truefoundry/trueforge/pull/1786) (a misspelt approval name no longer lets a tool run unapproved, on every call path) and [#1795](https://github.com/truefoundry/trueforge/pull/1795) (the approval bar shows the call arguments), plus issues #1785, #1787, #1788. See [below](#trueforge-contribution) |
 
 ## Results
 
@@ -192,10 +192,10 @@ Every model call goes through TrueForge. The models are named in `.env` (`TFY_MO
 
 | | What it fixes |
 | --- | --- |
-| Pull request [truefoundry/trueforge#1786](https://github.com/truefoundry/trueforge/pull/1786), with a test | A misspelt tool name in `require_approval_for_tools` was accepted silently, so the real tool ran with no approval. Now an unknown name is an error that names it and lists the server's tools. We hit this building Copey: one typo would have let `file_claim` file without a human |
+| Pull request [truefoundry/trueforge#1786](https://github.com/truefoundry/trueforge/pull/1786), with a test | A misspelt tool name in `require_approval_for_tools` was accepted silently, so the real tool ran with no approval. Now an unknown name is an error that names it and lists the server's tools, checked on listing and on every call path (deferred servers and Code Mode included, after the review bot found that gap), with a changeset. TrueForge core: 994 tests pass. We hit this building Copey: one typo would have let `file_claim` file without a human |
 | Issue [#1785](https://github.com/truefoundry/trueforge/issues/1785) | The bug above, with steps to reproduce (the pull request is linked to it) |
 | Issue [#1787](https://github.com/truefoundry/trueforge/issues/1787) | Standalone mode records no cost in session metrics, so a team using its own gateway sees USD 0 |
-| Issue [#1788](https://github.com/truefoundry/trueforge/issues/1788) | The approval bar shows only the tool name, not its arguments, so a reviewer approves without seeing the amount |
+| Issue [#1788](https://github.com/truefoundry/trueforge/issues/1788), fixed by pull request [#1795](https://github.com/truefoundry/trueforge/pull/1795) | The approval bar showed only the tool name, so a reviewer approved without seeing the amount. The bar now shows the call arguments (an MCP call's input), pretty-printed and cut at 2,000 characters. Tests added; TrueForge UI: 2,764 tests pass |
 
 ## Team Incept
 
