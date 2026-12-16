@@ -41,5 +41,5 @@ export function draftReport(s: Scan, asOfTyped?: string | null): Report {
   const summary = due.length
     ? `As of ${s.as_of}, compensation of Rs ${formatPaise(s.totals.due)} is owed to us and not received, from ${due.map(b => b.bank).join(', ')}. ${s.not_ours.length} failed payment(s) are owed to someone else and carry no claim; ${s.flags.filter(f => f.left_out).length} row(s) were flagged and left out.`
     : `As of ${s.as_of}, no compensation is owed to us that has not already arrived. ${s.not_ours.length} failed payment(s) are owed to someone else; ${s.flags.filter(f => f.left_out).length} row(s) were flagged and left out.`;
-  return { title: `Failed-payment compensation audit: ${s.file}`, summary, ...(asOfTyped ? { as_of: asOfTyped } : {}), figures: requiredFigures(s), flags: requiredFlags(s) };
+  return { title: `Compensation audit: ${s.file}`, summary, ...(asOfTyped ? { as_of: asOfTyped } : {}), figures: requiredFigures(s), flags: requiredFlags(s) };
 }

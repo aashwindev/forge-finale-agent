@@ -23,8 +23,8 @@ When chosen: write the task instructions in `agent/instructions.md`, the one-lin
 |---|---|---|---|
 | 1 | Loop runs in a TrueForge session; session shown | Agent saved in TrueForge; every run is a session | TrueForge UI → Agents → finance-agent → Sessions |
 | 2 | At least one MCP tool reads data or acts | `finance-tools` MCP server | Tool calls in the session |
-| 3 | Consequential steps wait for TrueForge tool approval | `require_approval_for_tools: [send_message, post_ledger_entry]`; unit test fails if an action tool is not gated | Allow/Deny card in the demo |
-| 4 | Every figure traces to its input | Row refs from `read_table`; `submit_report` rejects untraced or wrong figures in code | Report table with sources |
+| 3 | Consequential steps wait for TrueForge tool approval | `require_approval_for_tools: [file_claim, post_ledger_entry]`; unit test fails if an action tool is not gated | Allow/Deny card in the demo |
+| 4 | Every figure traces to its input | Row refs from `scan_failed_payments`; `submit_report` rejects untraced or wrong figures in code | Report table with sources |
 | 5 | Works on unseen input | Same instruction for every input; eval copies inputs into `inputs/` exactly as a judge's file is loaded | Live run on judges' files |
 
 ## 3. Rules checklist

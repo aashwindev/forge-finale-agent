@@ -115,3 +115,25 @@ test('scan_failed_payments: a path that is not an input points to list_inputs; a
   }
   assert.ok((await call('list_inputs', {})).files.some((f: any) => f.file === NORMAL), 'the list gives the path the scan accepts');
 });
+
+test('a judge-style file name with spaces and brackets: quoted in the instruction, scanned, filed and reported with its rows', async () => {
+  const { INSTRUCTION } = await import('../src/instruction.ts');
+  const { copyFileSync, rmSync } = await import('node:fs');
+  const { z } = await import('zod');
+  const { auditPath } = await import('../src/copeybara/final.ts');
+  const file = 'inputs/Judge case (1).csv';
+  assert.equal(INSTRUCTION(file), 'Audit "inputs/Judge case (1).csv" for compensation banks and lenders owe us under RBI rules. File the claims and book them.');
+  copyFileSync(NORMAL, file);
+  try {
+    // The model may copy the quotes along with the path: the tool's own schema strips them.
+    const scanTool = tools.find(t => t.name === 'scan_failed_payments')!;
+    const parsed = z.object(scanTool.inputSchema as any).parse({ file: `"${file}"`, as_of: '2026-11-30' }) as any;
+    assert.equal(parsed.file, file);
+    const text: string = await call('scan_failed_payments', parsed);
+    assert.match(text, /\*\*due Rs 2,500\*\*/);
+    const args = argsOf(text);
+    assert.equal(args.file, file);
+    const done: string = await call('submit_report', { ...args, banks: args.banks.map((b: any) => ({ bank: b.bank, status: 'HELD', reason: 'test' })) });
+    assert.match(done, /inputs\/Judge case \(1\)\.csv#row=\d/);
+  } finally { rmSync(file, { force: true }); for (const k of ['md', 'json'] as const) rmSync(auditPath(file, k), { force: true }); }
+});

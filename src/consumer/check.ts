@@ -141,7 +141,7 @@ function owed(c: CaseInput, o: OursRow, csv: string): Verdict {
   const caveat: Partial<Record<Kind, string>> = {
     PROPERTY: 'The lender owes this where the delay is its fault, and must tell you the reason for any delay (para 6).',
     CREDIT: 'The bank or lender has 21 of the 30 days and the credit bureau the rest; whichever was late pays its share (para 2).',
-    CARD: 'This applies once every due on the card is paid: the 7 working days count from then. Weekends are skipped; public holidays are not.',
+    CARD: 'This applies once every due on the card is paid: the 7 working days count from then. Weekends and national holidays are skipped.',
   };
   return {
     outcome: 'OWED', headline: `${o.bank} owes you ${rs(o.due)}`, lines: [...lines, open ? `It grows by ${rs(o.per_day)} every day until it is put right.` : '', caveat[c.kind] ?? ''].filter(Boolean),

@@ -21,7 +21,7 @@ test(`the engine agrees with an independent reading of the rubric on ${FILES} ra
   const fmt = (d: number) => new Date(d * 86400000).toISOString().slice(0, 10);
   const channels = Object.keys(card.channels);
   // The deadline from the rubric: calendar days, or for a working-day rule the Nth weekday after T.
-  const deadlineDay = (T: number, rule: any) => { if (!rule.working_days) return T + rule.deadline_days; let d = T, n = 0; while (n < rule.deadline_days) { d++; const w = new Date(d * 86400000).getUTCDay(); if (w !== 0 && w !== 6) n++; } return d; };
+  const deadlineDay = (T: number, rule: any) => { if (!rule.working_days) return T + rule.deadline_days; let d = T, n = 0; while (n < rule.deadline_days) { d++; const w = new Date(d * 86400000).getUTCDay(); if (w !== 0 && w !== 6 && !['01-26', '08-15', '10-02'].includes(new Date(d * 86400000).toISOString().slice(5, 10))) n++; } return d; };
   const base = day('2026-01-10')!;
   let files = 0, rowsChecked = 0, stops = 0;
   for (let f = 0; f < FILES; f++) {

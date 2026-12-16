@@ -14,6 +14,8 @@ export interface Law { name: string; id: string; date: string; title: string; ur
 export interface RuleCard {
   circular: { id: string; date: string; title: string; url: string; suo_moto: string };
   compensation_per_day_inr: number;
+  /** Month-day ("01-26") of the national holidays every bank is shut on; working-day deadlines skip them. */
+  national_holidays?: string[];
   laws: Record<string, Law>;
   outside_card: string[];
   channels: Record<string, ChannelRule>;
@@ -24,11 +26,14 @@ export const PAYMENTS_LAW = 'FAILED_PAYMENTS';
 export const lawOf = (rule: ChannelRule) => rule.law ?? PAYMENTS_LAW;
 /** Compensation per day of delay for a channel, in paise. */
 export const ratePaise = (rule: ChannelRule) => (rule.per_day_inr ?? RULE_CARD.compensation_per_day_inr) * 100;
-/** Day number of a deadline: calendar days, or for a working-day rule Monday to Friday only (public holidays are not skipped). */
+/** A national holiday (Republic Day, Independence Day, Gandhi Jayanti): every bank in India is shut. */
+const isNationalHoliday = (day: number) => (RULE_CARD.national_holidays ?? []).includes(new Date(day * 86400000).toISOString().slice(5, 10));
+/** Day number of a deadline: calendar days, or for a working-day rule Monday to Friday only, skipping national holidays
+ *  (state bank holidays differ by place and are not skipped). */
 export function deadlineOf(day: number, rule: ChannelRule): number {
   if (!rule.working_days) return day + rule.deadline_days;
   let d = day;
-  for (let n = rule.deadline_days; n > 0;) { d += 1; const wd = (d + 4) % 7; if (wd !== 0 && wd !== 6) n -= 1; } // day 0 was a Thursday
+  for (let n = rule.deadline_days; n > 0;) { d += 1; const wd = (((d + 4) % 7) + 7) % 7; if (wd !== 0 && wd !== 6 && !isNationalHoliday(d)) n -= 1; } // day 0 was a Thursday
   return d;
 }
 /** How a report cites a channel's clause: "Annex 3a" for the payments circular, "RBI/2023-24/60 para 6" for another law. */

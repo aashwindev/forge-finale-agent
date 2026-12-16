@@ -13,7 +13,7 @@
       }
     ],
     "config": {
-      "iteration_limit": 30,
+      "iteration_limit": 60,
       "dynamic_sub_agents": { "enabled": false },
       "ask_user_questions": { "enabled": false },
       "generative_ui": { "enabled": false },

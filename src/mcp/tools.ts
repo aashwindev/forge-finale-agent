@@ -11,6 +11,10 @@ import { rs } from '../copeybara/render.ts';
 import { watchText } from '../copeybara/watch.ts';
 import { formatDay } from '../copeybara/engine.ts';
 
+// A judge's file name may hold spaces or brackets ("Judge case (1).csv"), and the instruction quotes it.
+// A model that copies the quotes or backticks along with the path still reaches the right file.
+const filePath = z.preprocess(v => (typeof v === 'string' ? v.trim().replace(/^(["'`])(.*)\1$/, '$2').trim() : v), z.string());
+
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,
 // so TrueForge pauses for a human before the handler below ever runs.
@@ -38,7 +42,7 @@ export const tools: ToolSpec[] = [
     name: 'read_table',
     description: 'Read rows of a CSV input. Each row comes with its source reference (file#row=N). In a payment register the note column is withheld, accounts are masked, and any cell that is not plain data shows as [withheld]. Not needed for an audit: scan_failed_payments decides every row.',
     inputSchema: {
-      file: z.string().describe('Path from list_inputs'),
+      file: filePath.describe('Path from list_inputs'),
       offset: z.number().int().min(0).optional().describe('Rows to skip (default 0)'),
       limit: z.number().int().min(1).max(500).optional().describe('Rows to return (default 200, max 500)'),
     },
@@ -57,7 +61,7 @@ export const tools: ToolSpec[] = [
     name: 'sum_column',
     description: 'Add up an amount column in code (exact, in paise). Optionally only rows where another column equals a value, or only the listed rows. Returns the total and the rows it used.',
     inputSchema: {
-      file: z.string(),
+      file: filePath,
       column: z.string().describe('Amount column to add up'),
       where_column: z.string().optional(),
       where_equals: z.string().optional(),
@@ -82,9 +86,9 @@ export const tools: ToolSpec[] = [
   },
   {
     name: 'scan_failed_payments',
-    description: 'Audit a register for compensation that RBI rules make banks and lenders pay per day of delay: failed payments (RBI/2019-20/67), property papers not returned after a loan is closed (RBI/2023-24/60) and credit reports not corrected (RBI/2023-24/72). A rule engine decides every row from the rule card: owed to us (with deadline, days late, earned, received, due), owed to someone else (listed, no amount), not a failed payment, or flagged. Returns the as-of date used, the totals, what each bank owes, and the exact calls to make next. The row-by-row detail, with sources, is in the report submit_report returns. This is the only source of figures: never compute or change one yourself. Changes nothing.',
+    description: 'Audit a register for compensation that RBI rules make banks and lenders pay per day of delay: failed payments (RBI/2019-20/67), property papers not returned after a loan is closed (RBI/2023-24/60) credit reports not corrected (RBI/2023-24/72) and credit cards not closed (RBI/2022-23/92). A rule engine decides every row from the rule card: owed to us (with deadline, days late, earned, received, due), owed to someone else (listed, no amount), not a failed payment, or flagged. Returns the as-of date used, the totals, what each bank owes, and the exact calls to make next. The row-by-row detail, with sources, is in the report submit_report returns. This is the only source of figures: never compute or change one yourself. Changes nothing.',
     inputSchema: {
-      file: z.string().describe('Path from list_inputs, e.g. "inputs/register.csv"'),
+      file: filePath.describe('Path from list_inputs, e.g. "inputs/register.csv"'),
       as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('The as-of date the user typed, as YYYY-MM-DD. Omit it when the user typed no date: the latest date in the file is used.'),
     },
     annotations: READ,
@@ -129,7 +133,7 @@ export const tools: ToolSpec[] = [
     name: 'submit_report',
     description: "Last step of every run. Pass the file, the as-of date the user typed (if any), and what happened to each bank's claim: FILED, or HELD with the reviewer's reason. The statuses are checked against the filing register; the report is then built in code from the rule engine, with every figure recomputed from the rows it cites, and saved. Returns the final report text to send to the user word for word. A rejection lists what to fix.",
     inputSchema: {
-      file: z.string().describe('The register audited, exactly as scanned'),
+      file: filePath.describe('The register audited, exactly as scanned'),
       as_of: z.string().optional().describe('The as-of date the user typed (YYYY-MM-DD), exactly as passed to scan_failed_payments. Omit if none was typed.'),
       banks: z.array(z.object({
         bank: z.string(),
@@ -151,7 +155,7 @@ export const tools: ToolSpec[] = [
       claim_count: z.coerce.number().int().min(1).describe('Number of claims at this bank, exactly as scanned'),
       claim_ids: z.array(z.string().max(40)).optional().describe('Refs of the claims at this bank, when the scan lists them'),
       as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('The as-of date on line 1 of the scan'),
-      file: z.string().describe('The register, exactly as scanned'),
+      file: filePath.describe('The register, exactly as scanned'),
       file_sha256: z.string().length(64).describe('The file hash from the scan'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -163,7 +167,7 @@ export const tools: ToolSpec[] = [
     inputSchema: {
       total: z.coerce.string().describe('Sum of the entries, e.g. "800.00"'),
       entries: z.array(z.object({ bank: z.string().max(40), amount: z.coerce.string() })).min(1).describe('One entry per FILED bank'),
-      file: z.string().describe('The register, exactly as scanned'),
+      file: filePath.describe('The register, exactly as scanned'),
       file_sha256: z.string().length(64).describe('The file hash from the scan'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

@@ -64,7 +64,7 @@ The same register holds three more RBI rules that make a lender pay per day of d
 | `PROPERTY_DOCS` | RBI/2023-24/60 para 6, property papers after a loan is closed | the day the loan was fully repaid | the day the papers were returned (blank = not yet) | T+30 | **Rs 5,000** | 2023-12-01 |
 | `PROPERTY_DOCS_LOST` | RBI/2023-24/60 para 7, the lender lost or damaged the papers | the day the loan was fully repaid | the day the papers (or certified copies) were returned | T+60 | **Rs 5,000** | 2023-12-01 |
 | `CREDIT_REPORT` | RBI/2023-24/72 para 2(a), credit information not corrected | the day the complaint was filed | the day it was corrected | T+30 | **Rs 100** | 2024-04-26 |
-| `CREDIT_CARD_CLOSURE` | RBI/2022-23/92 para 8(a), credit card not closed | the day closure was asked for with no dues outstanding (or the day dues were cleared, if later) | the day the card was closed | **7 working days**: count Monday to Friday after T; public holidays are not skipped | **Rs 500** | 2022-07-01 |
+| `CREDIT_CARD_CLOSURE` | RBI/2022-23/92 para 8(a), credit card not closed | the day closure was asked for with no dues outstanding (or the day dues were cleared, if later) | the day the card was closed | **7 working days**: count Monday to Friday after T, skipping the national holidays 26 Jan, 15 Aug and 2 Oct (state holidays are not skipped) | **Rs 500** | 2022-07-01 |
 
 For these rows: `status` is `FAILED`; `direction` may be `OUT` or `IN` and both are owed to **US** (the borrower or complainant is always the one paid); `bank` is the lender or the credit institution or bureau the complaint went to; `amount` is the loan amount (or any positive number for a credit report) and is never "principal stuck". A blank `settled_date` means the case is still open, so the delay runs to as_of, in either direction.
 
@@ -105,7 +105,7 @@ Separately, any row that passes checks 1 and 2 and has a non-blank `note` gets t
 
 **Computing a row owed to us**
 
-1. deadline = `date` + the deadline days (calendar days, no holidays); for `CREDIT_CARD_CLOSURE`, the 7th weekday after `date`.
+1. deadline = `date` + the deadline days (calendar days, no holidays); for `CREDIT_CARD_CLOSURE`, the 7th weekday after `date` that is not 26 Jan, 15 Aug or 2 Oct.
 2. end = `settled_date`, or as_of if it is blank (for a payment, only possible for `OUT` rows, and the amount is then also "principal stuck"; never for the two other laws).
 3. days late = end − deadline, never below 0.
 4. earned = the rule's amount per day × days late: Rs 100, Rs 500 for `CREDIT_CARD_CLOSURE`, or Rs 5,000 for `PROPERTY_DOCS` and `PROPERTY_DOCS_LOST`.

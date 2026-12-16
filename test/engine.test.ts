@@ -148,3 +148,25 @@ test('credit card closure: 7 working days (weekends skipped), then Rs 500 a cale
   const s = run('K1,2026-12-03,SBI CARD,OUT,CREDIT_CARD_CLOSURE,1,FAILED,2026-12-21,,,', '2026-12-31');
   assert.deepEqual(s.ours.map(c => [c.deadline, c.days_late, c.earned, c.clause]), [['2026-12-14', 7, 350000, 'RBI/2022-23/92 para 8(a)']]);
 });
+
+test('working-day deadlines skip weekends for dates before 1970 too (negative day numbers)', async () => {
+  const { deadlineOf } = await import('../src/copeybara/engine.ts');
+  const rule = { annex: 'x', deadline_days: 7, owed_to: { OUT: 'US' as const, IN: 'US' as const }, basis: 'x', working_days: true };
+  const day = (iso: string) => Date.parse(iso) / 86400000;
+  const iso = (d: number) => new Date(d * 86400000).toISOString().slice(0, 10);
+  // Friday 3 Jan 1969 + 7 working days = Tuesday 14 Jan 1969 (Mon 6 to Fri 10, Mon 13, Tue 14).
+  assert.equal(iso(deadlineOf(day('1969-01-03'), rule)), '1969-01-14');
+  // The same week of the calendar after 1970 behaves the same: Friday 2 Jan 2026 + 7 = Tuesday 13 Jan 2026.
+  assert.equal(iso(deadlineOf(day('2026-01-02'), rule)), '2026-01-13');
+});
+
+test('working-day deadlines skip the national holidays every bank is shut on', async () => {
+  const { deadlineOf } = await import('../src/copeybara/engine.ts');
+  const rule = { annex: 'x', deadline_days: 7, owed_to: { OUT: 'US' as const, IN: 'US' as const }, basis: 'x', working_days: true };
+  const day = (iso: string) => Date.parse(iso) / 86400000;
+  const iso = (d: number) => new Date(d * 86400000).toISOString().slice(0, 10);
+  // Thursday 1 Oct 2026 + 7 working days: Fri 2 Oct is Gandhi Jayanti, so Mon 5 to Fri 9 and Mon 12, Tue 13.
+  assert.equal(iso(deadlineOf(day('2026-10-01'), rule)), '2026-10-13');
+  // Friday 23 Jan 2026: Mon 26 Jan is Republic Day, so Tue 27 to Fri 30, Mon 2 Feb, Tue 3, Wed 4.
+  assert.equal(iso(deadlineOf(day('2026-01-23'), rule)), '2026-02-04');
+});
