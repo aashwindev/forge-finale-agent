@@ -178,7 +178,7 @@ function render() {
   if (!server && filings.length && !$('run').children.length) $('run').append(nextSteps());
   $('file-note').textContent = server
     ? `${server.model ? `The agent runs on TrueForge (${server.model}).` : 'TrueForge is not running, so the tools run in order with no model.'} Each claim waits for you to allow it. Nothing is sent to a real bank: this is a demo with a mock grievance desk.`
-    : 'One claim per bank, each waiting for your Allow. Demo: claims go to a mock grievance desk, never a real bank.';
+    : 'Copey\'s agent runs on a model through the TrueFoundry AI Gateway, which TrueForge is built on; the rule engine decides every rupee. One claim per bank, each waiting for your Allow. Demo: claims go to a mock grievance desk, never a real bank.';
   renderTracker();
 }
 
@@ -232,7 +232,8 @@ function fileHere() {
   box.replaceChildren();
   $('file-go').setAttribute('disabled', '');
   const reg = register(), file = `my-money-${today()}.csv`, sha = fingerprint(reg);
-  const banks = [...new Set(owed.map(o => o.bank))];
+  let banks = [...new Set(owed.map(o => o.bank))];
+  const reasons = new Map<string, string>();
   const who = me();
   const wait = (ms: number) => new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
   const line = (t: string, cls = '') => { const p = h('p', cls, t); box.append(p); p.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return p; };
@@ -269,6 +270,7 @@ function fileHere() {
     await step('draft_letter', `bank: "${bank}", claims: ${rows.length}`, `${rows.length} letter${rows.length === 1 ? '' : 's'} citing ${[...new Set(rows.map(o => o.clause))].join(', ')}, signed ${who.name || '[your name]'}${acct ? `, a/c ${acct}` : ''}`);
     const card = h('div', 'approve');
     card.append(h('div', 'tag', 'Waiting for your approval · file_claim'), h('b', '', `File a claim on ${bank} for ${inr(amount)}`), h('small', '', `Covers ${rows.map(o => o.ref).join(', ')} · letter cites ${rows[0].clause}${acct ? ` · account ${acct}` : ''}`));
+    if (reasons.get(bank)) card.append(h('p', 'why-agent', `Copey: “${reasons.get(bank)}”`));
     const yes = h('button', 'btn ok', 'Allow'), no = h('button', 'btn deny', 'Deny');
     yes.dataset.sound = 'coin'; no.dataset.sound = 'low';
     const done = async (allow: boolean) => {
@@ -293,7 +295,29 @@ function fileHere() {
     const rowsIn = reg.trim().split('\n').length - 1;
     await step('read_register', `file: "${file}"`, `${rowsIn} payment${rowsIn === 1 ? '' : 's'} from ${sources.length} source${sources.length === 1 ? '' : 's'}`);
     await step('scan', `as_of: "${today()}"`, `${owed.length} owed to you, ${s.not_ours.length} owed to someone else, ${s.flags.filter(f => f.left_out).length} flagged · rule engine, not the model`, 520);
-    await step('group_by_bank', '', banks.map(b => `${b} ${inr(owed.filter(o => o.bank === b).reduce((a, o) => a + o.due, 0))}`).join(' · '));
+    // The agent: a model on the TrueFoundry AI Gateway reads the engine's findings through tools and puts each
+    // claim up for approval. Where it is not reachable (local static copy, offline) the same steps run without it.
+    const hold = h('div'); hold.append(h('span', 't', '▸ agent'), h('span', 'k', '(model on the TrueFoundry AI Gateway, thinking…)')); trace.append(hold);
+    let agent: { model: string; ms: number; steps: { tool: string; args: Record<string, unknown>; result: unknown }[]; proposals: { bank: string; reason: string }[]; summary: string; usage: { prompt_tokens: number; completion_tokens: number } } | null = null;
+    try {
+      const r = await post('/api/agent', { as_of: today(), not_ours: s.not_ours.length, flags: s.flags.filter(f => f.left_out).length, claims: owed.map(o => ({ bank: o.bank, ref: o.ref, rule: RULE_CARD.laws[o.law].name, clause: o.clause, days_late: o.days_late, due_inr: o.due / 100 })) });
+      if (r.ok) agent = await r.json();
+    } catch { /* offline */ }
+    hold.remove();
+    if (agent && agent.proposals?.length) {
+      const d = h('div'); d.append(h('span', 't', `▸ agent`), h('span', 'k', `(${agent.model.split('/').pop()} via TrueFoundry AI Gateway · ${(agent.ms / 1000).toFixed(1)} s · ${agent.usage.prompt_tokens + agent.usage.completion_tokens} tokens)`)); trace.append(d);
+      for (const st of agent.steps) {
+        const a = st.tool === 'propose_filing' ? `bank: "${String(st.args.bank)}"` : st.tool === 'finish' ? '' : '';
+        const res = st.result as Record<string, unknown>;
+        await step(`  ${st.tool}`, a, st.tool === 'read_findings' ? `${res.banks} bank${res.banks === 1 ? '' : 's'} owe you · ${res.owed_to_someone_else} owed to someone else · ${res.flagged} flagged` : st.tool === 'propose_filing' ? (res.ok ? `₹${Number(res.amount_inr).toLocaleString('en-IN')} from the engine · waiting for your Allow` : String(res.error)) : 'done', 200);
+      }
+      for (const p of agent.proposals) reasons.set(p.bank, p.reason);
+      // Only what the agent proposed and the engine owes; anything it skipped is still listed after.
+      banks = [...agent.proposals.map(p => p.bank).filter(b => banks.includes(b)), ...banks.filter(b => !agent!.proposals.some(p => p.bank === b))];
+      if (agent.summary) line(`Copey: ${agent.summary}`, 'agent-say');
+    } else {
+      await step('group_by_bank', '', banks.map(b => `${b} ${inr(owed.filter(o => o.bank === b).reduce((a, o) => a + o.due, 0))}`).join(' · '));
+    }
     next(0);
   })();
 }
