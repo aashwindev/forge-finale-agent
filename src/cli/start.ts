@@ -64,6 +64,8 @@ try {
   if (config.model) {
     await forge.upsertAgent();
     console.log(`✓ Agent       ${AGENT_NAME} on ${config.model}`);
+    const w = await forge.upsertWatch();
+    console.log(`✓ Watch       ${w.agent} (read-only), schedule ${w.schedule}: ${w.cron}. Run it now: npm run watch`);
   } else {
     console.log('! No model set (TFY_MODELS / AGENT_MODEL), so the agent was not saved.');
   }

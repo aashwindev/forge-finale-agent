@@ -1,0 +1,19 @@
+{
+  "name": "harjana-watch",
+  "description": "Harjana's monthly watch: read-only. Reports where every filed claim stands (paid, still owed, Ombudsman route open) and how much is owed in inputs/ that nobody has claimed. It cannot file, book or send anything: it has no action tool.",
+  "manifest": {
+    "model": { "type": "fixed", "name": "{{MODEL}}", "params": { "temperature": 0, "parallel_tool_calls": false } },
+    "instructions": "{{INSTRUCTIONS}}",
+    "mcp_servers": [
+      { "name": "finance-tools", "enable_tools": ["watch_claims"], "preload": true }
+    ],
+    "config": {
+      "iteration_limit": 4,
+      "dynamic_sub_agents": { "enabled": false },
+      "ask_user_questions": { "enabled": false },
+      "generative_ui": { "enabled": false },
+      "context_management": { "compaction": { "enabled": true }, "large_tool_response": { "enabled": false } },
+      "sandbox": { "enabled": false }
+    }
+  }
+}

@@ -6,7 +6,7 @@ import { ROOT } from '../src/config.ts';
 import { parseCsv, toPaise, formatPaise, resolveInput, loadTable, decodeText, tableFrom } from '../src/data.ts';
 import { checkReport } from '../src/report.ts';
 import { tools, ACTION_TOOLS } from '../src/mcp/tools.ts';
-import { agentDefinition } from '../src/forge.ts';
+import { agentDefinition, watchDefinition } from '../src/forge.ts';
 import { approvalFor, costUsd, scoreCase, summarize, type Case, type Run } from '../evals/score.ts';
 
 const SAMPLE = 'data/samples/example_transactions.csv';
@@ -183,4 +183,17 @@ test('loader: a semicolon or tab export is refused by name; a UTF-16 export is r
     const bytes = new Uint8Array([...bom, ...[...csv].flatMap(ch => (le ? [ch.charCodeAt(0), 0] : [0, ch.charCodeAt(0)]))]);
     assert.deepEqual(tableFrom('f.csv', decodeText(bytes)).rows, [['A1', '2026-11-04', '2,500']]);
   }
+});
+
+test('watch agent: read-only on a monthly schedule; it is given no tool that files, books or sends', () => {
+  const def = watchDefinition('some/model');
+  const enabled: string[] = def.manifest.mcp_servers.flatMap((s: any) => s.enable_tools);
+  assert.deepEqual(enabled, ['watch_claims']);
+  const byName = new Map(tools.map(t => [t.name, t]));
+  for (const t of enabled) assert.equal(byName.get(t)?.annotations.readOnlyHint, true, `${t} must be read-only`);
+  for (const t of ACTION_TOOLS) assert.ok(!enabled.includes(t));
+  const sch = JSON.parse(readFileSync(join(ROOT, 'agent/schedule.json'), 'utf8'));
+  assert.equal(sch.agent_name, def.name);
+  assert.deepEqual([sch.manifest.cron, sch.manifest.timezone, sch.manifest.status], ['0 9 1 * *', 'Asia/Kolkata', 'active']);
+  assert.match(def.manifest.instructions, /watch_claims/);
 });

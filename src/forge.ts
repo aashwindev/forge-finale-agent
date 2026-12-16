@@ -104,6 +104,29 @@ export class ForgeClient {
     else await this.api('POST', '/agents', def);
   }
 
+  /** Save the read-only watch agent and its monthly schedule. The watch has no action tool, so a scheduled run can never file. */
+  async upsertWatch(model = config.fallbackModel || config.model): Promise<{ agent: string; schedule: string; cron: string }> {
+    const def = watchDefinition(model);
+    const list = await this.api('GET', `/agents?agent_name=${encodeURIComponent(def.name)}`);
+    const existing = (list?.data ?? []).find((a: any) => a.name === def.name);
+    if (existing) await this.api('PUT', `/agents/${existing.id}`, { description: def.description, manifest: def.manifest });
+    else await this.api('POST', '/agents', def);
+    const sch = JSON.parse(readFileSync(config.scheduleFile, 'utf8'));
+    const all = await this.api('GET', '/schedules');
+    const found = (all?.data ?? []).find((x: any) => x.name === sch.name);
+    if (found) await this.api('PUT', `/schedules/${found.id}`, { name: sch.name, manifest: sch.manifest });
+    else await this.api('POST', '/schedules', sch);
+    return { agent: def.name, schedule: sch.name, cron: `${sch.manifest.cron} ${sch.manifest.timezone}` };
+  }
+
+  /** Start the monthly watch now, outside its cron. Returns the run TrueForge created. */
+  async runWatchNow(): Promise<any> {
+    const sch = JSON.parse(readFileSync(config.scheduleFile, 'utf8'));
+    const found = ((await this.api('GET', '/schedules'))?.data ?? []).find((x: any) => x.name === sch.name);
+    if (!found) throw new Error(`Schedule ${sch.name} is not saved: run npm start with a model configured.`);
+    return this.api('POST', `/schedules/${found.id}/runs`, {});
+  }
+
   /** Run one turn on a new session of the saved agent (or an inline spec), or on an existing session, answering every pause. */
   async runTurn(input: string, h: TurnHandlers, opts: { spec?: any; signal?: AbortSignal; sessionId?: string } = {}): Promise<TurnResult> {
     const signal = opts.signal;
@@ -198,6 +221,13 @@ export function agentDefinition(model = config.model): { name: string; descripti
   const def = JSON.parse(readFileSync(config.agentFile, 'utf8').replaceAll('{{MODEL}}', model));
   // The instructions live in Markdown so a prompt change reads as a normal diff.
   def.manifest.instructions = readFileSync(config.instructionsFile, 'utf8').trim();
+  return def;
+}
+
+export function watchDefinition(model = config.fallbackModel || config.model): { name: string; description: string; manifest: any } {
+  if (!model) throw new Error('No model set for the watch agent.');
+  const def = JSON.parse(readFileSync(config.watchAgentFile, 'utf8').replaceAll('{{MODEL}}', model));
+  def.manifest.instructions = readFileSync(config.watchInstructionsFile, 'utf8').trim();
   return def;
 }
 

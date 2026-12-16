@@ -1,0 +1,10 @@
+{
+  "name": "harjana-monthly-watch",
+  "agent_name": "harjana-watch",
+  "manifest": {
+    "cron": "0 9 1 * *",
+    "timezone": "Asia/Kolkata",
+    "status": "active",
+    "task": "Monthly watch: report where every filed claim stands and what is owed but not yet claimed."
+  }
+}

@@ -41,5 +41,8 @@ export const config = {
   outboxDir: resolve(ROOT, 'outbox'),
   reportsDir: resolve(ROOT, 'out'),
   agentFile: resolve(ROOT, 'agent/finance-agent.json'),
+  watchAgentFile: resolve(ROOT, 'agent/watch-agent.json'),
+  watchInstructionsFile: resolve(ROOT, 'agent/watch-instructions.md'),
+  scheduleFile: resolve(ROOT, 'agent/schedule.json'),
   instructionsFile: resolve(ROOT, 'agent/instructions.md'),
 };

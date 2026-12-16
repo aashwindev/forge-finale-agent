@@ -8,6 +8,8 @@ import { postLedgerEntry } from '../harjana/ledger.ts';
 import { finishAudit, submitArgs } from '../harjana/final.ts';
 import { bookedKey, filedByBank, readRegister } from '../harjana/register.ts';
 import { rs } from '../harjana/render.ts';
+import { watchText } from '../harjana/watch.ts';
+import { formatDay } from '../harjana/engine.ts';
 
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,
@@ -80,7 +82,7 @@ export const tools: ToolSpec[] = [
   },
   {
     name: 'scan_failed_payments',
-    description: 'Audit a payment register for compensation banks owe on failed payments (RBI turnaround-time circular). A rule engine decides every row from the rule card: owed to us (with deadline, days late, earned, received, due), owed to someone else (listed, no amount), not a failed payment, or flagged. Returns the as-of date used, the totals, what each bank owes, and the exact calls to make next. The row-by-row detail, with sources, is in the report submit_report returns. This is the only source of figures: never compute or change one yourself. Changes nothing.',
+    description: 'Audit a register for compensation that RBI rules make banks and lenders pay per day of delay: failed payments (RBI/2019-20/67), property papers not returned after a loan is closed (RBI/2023-24/60) and credit reports not corrected (RBI/2023-24/72). A rule engine decides every row from the rule card: owed to us (with deadline, days late, earned, received, due), owed to someone else (listed, no amount), not a failed payment, or flagged. Returns the as-of date used, the totals, what each bank owes, and the exact calls to make next. The row-by-row detail, with sources, is in the report submit_report returns. This is the only source of figures: never compute or change one yourself. Changes nothing.',
     inputSchema: {
       file: z.string().describe('Path from list_inputs, e.g. "inputs/register.csv"'),
       as_of: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('The as-of date the user typed, as YYYY-MM-DD. Omit it when the user typed no date: the latest date in the file is used.'),
@@ -115,6 +117,13 @@ export const tools: ToolSpec[] = [
         throw e;
       }
     },
+  },
+  {
+    name: 'watch_claims',
+    description: 'The monthly watch, read-only. For every claim filed so far: what the bank has paid since, what is still owed today, and whether the Ombudsman route is open. For every register in inputs/: how much is owed that has not been claimed. Returns the final text, written by code. Changes nothing.',
+    inputSchema: { today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('The date to count to, YYYY-MM-DD. Omit to use today (India time).') },
+    annotations: READ,
+    handler: async ({ today }) => watchText(today ?? formatDay(Math.floor((Date.now() + 330 * 60000) / 86400000))),
   },
   {
     name: 'submit_report',
