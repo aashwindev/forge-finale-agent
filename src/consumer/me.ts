@@ -39,6 +39,8 @@ const save = () => { store.set('copeybara.sources', JSON.stringify(sources)); st
 /** A short fingerprint of a register, so filings from the same records group into one case. */
 const fingerprint = (t: string) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return (x >>> 0).toString(16).padStart(8, '0'); };
 /** The person: their name signs each letter, and a copy of each filed claim goes to their email. */
+/** One claim per bank or lender, however many payments it covers. */
+const claimsOf = (rows: { bank: string }[]) => { const k = new Set(rows.map(o => o.bank)).size; return `${k} claim${k === 1 ? '' : 's'}`; };
 const me = (): { name: string; email: string } => { try { return { name: '', email: '', ...JSON.parse(store.get('copeybara.me') ?? '{}') }; } catch { return { name: '', email: '' }; } };
 const norm = (b: string) => b.trim().toUpperCase().replace(/\s+/g, ' ');
 /** Who signs the letter to this bank: the name, and the account number from the source the claim came from. */
@@ -162,7 +164,7 @@ function render() {
   const growing = owed.filter(o => o.settled_date === null).reduce((a, o) => a + o.per_day, 0);
   showTotal(s.totals.due);
   $('totalsub').textContent = owed.length
-    ? `${owed.length} claim${owed.length === 1 ? '' : 's'} on ${new Set(owed.map(o => o.bank)).size === 1 ? 'one bank or lender' : `${new Set(owed.map(o => o.bank)).size} banks and lenders`}${growing ? `, growing by ${inr(growing)} every day` : ''}. Worked out on this device by the rule engine.`
+    ? `${owed.length} ${owed.length === 1 ? 'thing' : 'things'} owed, filed as ${claimsOf(owed)}, one per bank or lender${growing ? `, growing by ${inr(growing)} every day` : ''}. Worked out on this device by the rule engine.`
     : 'Nothing owed to you in what you connected. Copeybara never claims money that is someone else\'s.';
 
   found.replaceChildren(...[...new Set(owed.map(o => o.bank))].map(bank => {
@@ -185,7 +187,7 @@ function render() {
   $('file').hidden = !owed.length;
   const toFile = server ? owed : owed.filter(o => !isFiled(o));
   stage(filed.length || filings.length ? 3 : owed.length ? 2 : sources.length ? 2 : 1);
-  $('file-go').textContent = toFile.length ? `File ${toFile.length} claim${toFile.length === 1 ? '' : 's'} with Copeybara` : '✓ All claims filed';
+  $('file-go').textContent = toFile.length ? `File ${claimsOf(toFile)} with Copeybara` : '✓ All claims filed';
   $('file-go').toggleAttribute('disabled', !toFile.length);
   if (!server && filings.length && !$('run').children.length) $('run').append(nextSteps());
   $('file-note').textContent = server
@@ -307,7 +309,7 @@ function fileHere() {
         const id = `CPY-${String(filings.length + 1).padStart(4, '0')}`;
         await step('file_claim', `bank: "${bank}", amount: ${amount / 100}`, `accepted by the grievance desk · claim ${id}`);
         filings.push({ id, file, file_sha256: sha, as_of: today(), bank, amount, claims: rows.map(o => ({ ref: o.ref, row: o.row, due: o.due, received: o.received })), recorded_at: new Date().toISOString() });
-        save(); n += rows.length; total += amount;
+        save(); n += 1; total += amount;
         line(`✓ Filed with ${bank}'s grievance desk · claim ${id}`, 'ok');
         fx()?.celebrate();
         await email(id, bank, amount, rows);
@@ -574,8 +576,15 @@ function aaFlow() {
 }
 
 /** The guided demo: every way in, one after another, with a caption for each, then the filing is left to the visitor. */
+let demoRunning = false;
 async function runDemo() {
+  if (demoRunning) return;
+  demoRunning = true; $('demo').setAttribute('disabled', '');
+  try { await demoSteps(); } finally { demoRunning = false; $('demo').removeAttribute('disabled'); }
+}
+async function demoSteps() {
   const cap = $('demo-cap');
+  if (!me().name) { store.set('copeybara.me', JSON.stringify({ ...me(), name: 'Priya Sharma' })); $<HTMLInputElement>('me-name').value = 'Priya Sharma'; }
   const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
   const say = (t: string) => { cap.textContent = t; cap.hidden = false; cap.classList.remove('pop'); void cap.offsetWidth; cap.classList.add('pop'); };
   sources = []; filings = []; filed = []; $('run').replaceChildren(); save(); render();

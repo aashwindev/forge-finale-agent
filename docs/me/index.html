@@ -93,7 +93,9 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--brand)
 #run p.ok{color:var(--ok);font-weight:600}
 .me-card{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f7fbf5;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0 14px}.me-card .where{grid-column:1/-1;margin:0}
 @media(max-width:560px){.me-card{grid-template-columns:1fr}}
-.flow li a{color:inherit;text-decoration:none}.flow li.done::before{content:'✓'}
+.flow li a{color:inherit;text-decoration:none;white-space:nowrap}
+#found .link,#run .link{white-space:nowrap}
+@media (max-width:640px){.flow{gap:4px}.flow li{font-size:11.5px;padding:4px 9px 4px 4px}.flow li::before{width:17px;height:17px;margin-right:4px}}.flow li.done::before{content:'✓'}
 .trace{font:12.5px/1.5 ui-monospace,Menlo,monospace;background:#0b1a12;color:#cfe0d4;border-radius:14px;padding:10px 12px;margin:10px 0;max-height:none}
 .trace div{opacity:0;animation:tin .25s forwards}.trace .t{color:#c4fa4f}.trace .k{color:#8fb39d}.trace .ok2{color:#9be15d}
 @keyframes tin{to{opacity:1}}
@@ -154,7 +156,7 @@ label.link{display:inline-block;margin-top:4px}
   <div class="hero">
     <div>
       <div class="over">Find my money</div>
-      <h1>Your bank owes you money. Copey gets it back.</h1>
+      <h1>Find every rupee you are owed. File it in one tap.</h1>
       <ol class="flow"><li class="on" id="fl1"><a href="#connect">Connect</a></li><li id="fl2"><a href="#found-h">See what you are owed</a></li><li id="fl3"><a href="#file-h">Approve and file</a></li></ol>
     </div>
     <div class="tot"><small>Owed to you now</small><div id="total">₹0</div><div id="totalsub"></div></div>
@@ -166,7 +168,7 @@ label.link{display:inline-block;margin-top:4px}
       <div class="sh"><h2>Connect your money</h2><button class="demo-btn" id="demo">▶ Watch the demo</button></div>
       <p class="hint">Read on this device. Nothing leaves it until you choose to file.</p>
       <div class="me-card">
-        <div><label for="me-name">Your name</label><input type="text" id="me-name" placeholder="As on your bank account" maxlength="60" autocomplete="name"></div>
+        <div><label for="me-name">Your name</label><input type="text" id="me-name" placeholder="As on your account" maxlength="60" autocomplete="name"></div>
         <div><label for="me-email">Your email</label><input type="email" id="me-email" placeholder="Copies of each claim go here" maxlength="120" autocomplete="email"></div>
         <p class="where">Every letter is signed with your name and the account or loan number it is about, and a copy of each filed claim is emailed to you.</p>
       </div>
@@ -316,7 +318,7 @@ label.link{display:inline-block;margin-top:4px}
 </div></div></main>
 <div id="demo-cap" class="demo-cap" hidden role="status"></div>
 <footer>Rules: RBI/2019-20/67 (failed payments, ₹100 a day), RBI/2023-24/60 (property papers, ₹5,000 a day), RBI/2023-24/72 (credit information, ₹100 a day), RBI/2022-23/92 para 8(a) (credit card closure, ₹500 a day). Figures come from Copeybara's rule engine; the agent only files what it computed, with your approval. Demo: the grievance desk is a mock and sample data is synthetic. Not legal advice.</footer>
-<script src="assets/me.js"></script>
+<script src="/me/assets/me.js"></script>
 <script src="/assets/fx.js"></script>
 </body>
 </html>

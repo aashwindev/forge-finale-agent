@@ -45,7 +45,8 @@ if (import.meta.filename === process.argv[1]) {
     writeFileSync(join(ROOT, 'web/assets', asset), js);
     const site = join(ROOT, 'docs', dir);
     mkdirSync(join(site, 'assets'), { recursive: true });
-    cpSync(join(ROOT, 'web', page), join(site, 'index.html'));
+    // Absolute on the hosted copy, so the page works at /check as well as /check/.
+    writeFileSync(join(site, 'index.html'), readFileSync(join(ROOT, 'web', page), 'utf8').replace(`src="assets/${asset}"`, `src="/${dir}/assets/${asset}"`));
     writeFileSync(join(site, 'assets', asset), js);
     console.log(`web/assets/${asset} and docs/${dir}/ written (${(js.length / 1024).toFixed(1)} KB)`);
   }

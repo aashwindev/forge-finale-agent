@@ -50,6 +50,8 @@
   paint();
   const style = document.createElement('style');
   style.textContent = `#fx-snd{position:fixed;right:16px;bottom:16px;z-index:50;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff2e;background:#0b1a12d9;color:#fff;font-size:17px;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 8px 24px -10px #000;transition:transform .2s}#fx-snd:hover{transform:scale(1.08)}
+body>footer,.foot{padding-bottom:72px!important}
+@media (max-width:640px){#fx-snd{width:34px;height:34px;right:10px;bottom:10px;font-size:14px;opacity:.85}}
 [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0ms)}
 [data-reveal].in{opacity:1;transform:none}
 @media (prefers-reduced-motion: reduce){[data-reveal]{opacity:1;transform:none;transition:none}}`;
