@@ -97,6 +97,8 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--brand)
 .trace{font:12.5px/1.5 ui-monospace,Menlo,monospace;background:#0b1a12;color:#cfe0d4;border-radius:14px;padding:10px 12px;margin:10px 0;max-height:none}
 .trace div{opacity:0;animation:tin .25s forwards}.trace .t{color:#c4fa4f}.trace .k{color:#8fb39d}.trace .ok2{color:#9be15d}
 @keyframes tin{to{opacity:1}}
+.notes{margin-top:14px;background:#fffaf0;border:1px solid #f0e0bd;border-radius:16px;padding:12px 14px}.notes h3{margin:0 0 6px;font-size:15px}.notes ul{margin:0;padding-left:18px}.notes li{font-size:13.5px;margin:5px 0;color:#4a3a12}.notes li a{color:var(--brand);font-weight:600}
+.aa-done{background:#eef7e9;border:1px solid #cfe5c4;border-radius:14px;padding:12px 14px;color:#15553a;font-weight:600}
 .why-agent{margin:8px 0 0;font-size:13.5px;color:#4a3a12;font-style:italic}#run p.agent-say{background:#eef7e9;border:1px solid #cfe5c4;border-radius:12px;padding:10px 12px;color:#15553a;font-size:14px}#run .err,.err{color:var(--held);font-weight:600}
 .approve{border:1px solid var(--accent);background:var(--warn);border-radius:20px;padding:14px;margin:10px 0}
 .approve .tag{font-size:10.5px;font-weight:750;letter-spacing:.17em;text-transform:uppercase;color:var(--warnText)}
@@ -172,7 +174,7 @@ label.link{display:inline-block;margin-top:4px}
         <button class="tile" data-open="p-aa"><i>🔗</i><b>Account Aggregator</b><span>Your bank, with RBI's consent system</span><em>Best</em></button>
         <button class="tile" data-open="p-st"><i>🏦</i><b>Bank statement</b><span>The file your bank lets you download</span></button>
         <button class="tile" data-open="p-mail"><i>✉️</i><b>Email</b><span>Bank alerts and lender letters</span></button>
-        <button class="tile" data-open="p-docs"><i>📄</i><b>Loans, credit, cards</b><span>Dates from your letters</span></button>
+        <button class="tile" data-open="p-docs"><i>📄</i><b>Loans, credit, cards</b><span>Or a failed payment, by hand</span></button>
       </div>
 
       <div class="panel" id="p-aa" hidden>
@@ -221,7 +223,8 @@ label.link{display:inline-block;margin-top:4px}
         <div class="why" id="st-bank-why" hidden>Enter the bank first: every claim and letter is addressed to it.</div>
         <div class="acts-row"><label class="btn file-label">Upload statement<input type="file" id="st-file" accept=".csv,text/csv"></label><button class="btn alt" id="st-sample">Use a sample</button></div>
         <details class="help"><summary>How do I get it?</summary>
-          <ol><li>Open your bank's net banking or app.</li><li>Go to <b>Accounts → Statement</b>.</li><li>Pick the last 3 months.</li><li>Download as <b>CSV</b>. Only Excel? Open it and save as CSV.</li></ol>
+          <ol><li>Open your bank's net banking or app.</li><li>Go to <b>Accounts → Statement</b>.</li><li>Pick the last 3 months.</li><li>Download as <b>CSV</b>. Only Excel or PDF? Open the Excel file and save as CSV; for a PDF, ask net banking for the Excel or CSV version.</li></ol>
+          <p>Read as downloaded from HDFC, ICICI, SBI, Axis and Kotak: Copey finds the table under the account details.</p>
           <p>Copey looks for money that left and came back late: failed ATM withdrawals, UPI and IMPS reversals, auto-debits returned.</p>
         </details>
       </div>
@@ -245,7 +248,16 @@ label.link{display:inline-block;margin-top:4px}
       </div>
 
       <div class="panel" id="p-docs" hidden>
-        <h3>📄 Loans, credit reports and cards</h3>
+        <h3>📄 Failed payments, loans, credit reports and cards</h3>
+        <form class="src" id="fail" autocomplete="off">
+          <h4>💸 A payment that failed <small>₹100 a day</small></h4>
+          <div class="row"><div><input type="text" id="fp-bank" placeholder="Your bank, e.g. SBI" required maxlength="40"></div><div><input type="number" id="fp-amt" placeholder="Amount, ₹" required min="1" max="10000000" step="1"></div></div>
+          <select id="fp-what"><option value="ATM|OUT">ATM took the money, gave no cash</option><option value="UPI_P2P|IN">Money sent to me never reached my account</option><option value="NACH_DEBIT_REVOKED|OUT">An auto-debit after I cancelled the mandate</option></select>
+          <div class="row"><div><label for="fp-date">It happened on</label><input type="date" id="fp-date" required></div><div><label for="fp-done">Money came back</label><input type="date" id="fp-done"></div></div>
+          <label class="check"><input type="checkbox" id="fp-open"> It never came back</label>
+          <p class="where">Where to find it: the debit SMS or the line in your passbook. Copey counts ₹100 for every day past the deadline, up to today.</p>
+          <div class="acts-row"><button class="btn alt">Add payment</button><button type="button" class="link" data-example="fail">Fill an example</button></div>
+        </form>
         <form class="src" id="loan" autocomplete="off">
           <h4>🏠 A closed loan <small>₹5,000 a day</small></h4>
           <div class="row"><div><input type="text" id="ln-bank" placeholder="Lender, e.g. Bajaj Finance" required maxlength="40"></div><div><input type="text" id="ln-acct" placeholder="Loan number" maxlength="24"></div></div>
@@ -284,6 +296,7 @@ label.link{display:inline-block;margin-top:4px}
       <p class="hint">Each claim shows the rule, the dates and the sum, and has a letter ready to send.</p>
       <div id="found"></div>
       <details id="others-w" hidden><summary>Checked, not claimed</summary><ul id="others"></ul></details>
+      <div id="notes-w" class="notes"><h3>Also worth a look</h3><ul id="notes"></ul></div>
       <div id="file" hidden><span id="file-h"></span>
         <button class="btn" id="file-go">File with Copeybara</button>
         <p class="hint" id="file-note" style="margin-top:8px"></p>
@@ -295,7 +308,7 @@ label.link{display:inline-block;margin-top:4px}
       <div id="tracker"></div>
       <div id="later-w" hidden>
         <p class="hint" style="margin-top:12px">A month later? Load your newer statement: Copeybara checks what each bank has paid since you filed.</p>
-        <div class="acts-row"><label class="btn alt file-label">Upload newer statement<input type="file" id="later-file" accept=".csv,text/csv"></label><button class="btn alt" id="later-sample">Use the sample, a month on</button></div>
+        <div class="acts-row"><label class="btn alt file-label">Upload newer statement<input type="file" id="later-file" accept=".csv,text/csv" title="Choose your newer statement (CSV)"></label><button class="btn alt" id="later-sample">Use the sample, a month on</button></div>
         <p class="hint" id="later-note" hidden></p>
       </div>
     </section>

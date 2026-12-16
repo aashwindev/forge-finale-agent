@@ -1,6 +1,6 @@
 import { tableFrom } from '../data.ts';
 import { RULE_CARD, StopError, scan, type OursRow, type Scan } from '../copeybara/engine.ts';
-import { caseCsv, kindOf, letter } from './check.ts';
+import { caseCsv, grievanceEmail, kindOf, letter, mailtoFor } from './check.ts';
 import { importStatement } from './statement.ts';
 import { importAa } from './aa.ts';
 import { readMail, splitMail } from './mail.ts';
@@ -18,7 +18,7 @@ import aaSandbox from '../../data/demo/aa-sbi.json' with { type: 'json' };
 // filed on this device, one Allow per bank, to the mock grievance desk, and tracked here with the same follow-up code.
 
 type SourceType = 'statement' | 'aa' | 'email' | 'loan' | 'credit' | 'card';
-interface Source { id: string; type: SourceType; label: string; rows: string; /** The account, loan or card number the claims from it are on. */ account?: string }
+interface Source { id: string; type: SourceType; label: string; rows: string; /** The account, loan or card number the claims from it are on. */ account?: string; /** What else the statement showed: double charges, fees. */ notes?: string[] }
 const ICON: Record<SourceType, string> = { statement: '🏦', aa: '🔗', email: '✉️', loan: '🏠', credit: '📊', card: '💳' };
 /** Motion and sound from /assets/fx.js, when it loaded. */
 const fx = () => (window as any).fx as { play(n: string): void; count(el: HTMLElement): void; celebrate(): void } | undefined;
@@ -51,7 +51,7 @@ const LAW_ICON: Record<string, string> = { FAILED_PAYMENTS: '🏧', PROPERTY_DOC
 function addStatement(text: string, bank: string, label: string, account?: string) {
   const r = importStatement(text, bank);
   sources = sources.filter(s => s.type !== 'statement' || s.label.split(' · ')[0] !== bank);
-  sources.push({ id: `st${Date.now().toString(36)}`, type: 'statement', label: `${bank} · ${label} · ${r.lines} lines, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n'), account: account || undefined });
+  sources.push({ id: `st${Date.now().toString(36)}`, type: 'statement', label: `${bank} · ${label} · ${r.lines} lines, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n'), account: account || undefined, notes: r.notes.map(n => n.text) });
   wow = true; save(); render();
 }
 
@@ -122,6 +122,17 @@ function addCase(type: 'loan' | 'credit' | 'card', bank: string, date: string, r
   wow = true; save(); render();
 }
 
+/** A failed payment entered by hand: one register row; the rule card decides who is owed and the deadline. */
+function addFailed(bank: string, what: string, amount: string, date: string, back: string) {
+  const [channel, dir] = what.split('|');
+  const id = `FP${Date.now().toString(36).toUpperCase()}`;
+  const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const name = bank.replace(/[^A-Za-z ]+/g, ' ').trim() || 'BANK';
+  sources.push({ id, type: 'statement', label: `${bank} · failed payment ₹${Number(amount).toLocaleString('en-IN')} on ${date}${back ? `, came back ${back}` : ', never came back'}`, rows: [id, date, name, dir, channel, Number(amount).toFixed(2), 'FAILED', back, ''].map(cell).join(',') });
+  $<HTMLFormElement>('fail').reset();
+  wow = true; save(); render();
+}
+
 function audit(): Scan | string {
   if (!sources.length) return 'Connect a statement or add a loan or complaint to see what you are owed.';
   try { return scan(tableFrom('my-money.csv', register()), today()); } catch (e) {
@@ -170,6 +181,7 @@ function render() {
   const fine = s.ours.filter(o => o.due === 0).map(o => `${o.ref}: put right in time or already paid. Nothing owed.`);
   others.replaceChildren(...[...notOurs, ...flags, ...fine].map(t => h('li', '', t)));
   $('others-w').hidden = !others.children.length;
+  renderNotes(s);
   $('file').hidden = !owed.length;
   const toFile = server ? owed : owed.filter(o => !isFiled(o));
   stage(filed.length || filings.length ? 3 : owed.length ? 2 : sources.length ? 2 : 1);
@@ -180,6 +192,17 @@ function render() {
     ? `${server.model ? `The agent runs on TrueForge (${server.model}).` : 'TrueForge is not running, so the tools run in order with no model.'} Each claim waits for you to allow it. Nothing is sent to a real bank: this is a demo with a mock grievance desk.`
     : 'Copey\'s agent runs on a model through the TrueFoundry AI Gateway, which TrueForge is built on; the rule engine decides every rupee. One claim per bank, each waiting for your Allow. Demo: claims go to a mock grievance desk, never a real bank.';
   renderTracker();
+}
+
+/** Beyond the four laws: what the statements showed, and the two places money hides that need the person to act. */
+function renderNotes(s: Scan) {
+  const items: (string | HTMLElement)[] = sources.flatMap(x => x.notes ?? []);
+  const open = s.ours.filter(o => o.settled_date === null && o.due > 0);
+  for (const o of open) items.unshift(`${o.bank} still has not put right ${o.ref} from ${o.date}: ${inr(o.per_day)} is added every day until it does. File now.`);
+  const link = (t: string, href: string, rest: string) => { const li = h('span'); const a = h('a', '', t) as HTMLAnchorElement; a.href = href; a.target = '_blank'; a.rel = 'noopener'; li.append(a, rest); return li; };
+  items.push(link('A payment you did not make?', 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11040', ' Report it to your bank within 3 days and RBI rules cap your loss at zero.'));
+  items.push(link('Forgotten deposits?', 'https://udgam.rbi.org.in', ' Accounts untouched for 10 years move to RBI\'s fund. Search your name on RBI\'s UDGAM and claim them back.'));
+  $('notes').replaceChildren(...items.map(t => { const li = h('li'); li.append(t); return li; }));
 }
 
 /** The three steps in the header: connect, see what is owed, approve and file. */
@@ -216,7 +239,12 @@ function claimRow(o: OursRow): HTMLElement {
   btn.onclick = () => { pre.hidden = !pre.hidden; };
   const copy = h('button', 'link', 'Copy');
   copy.onclick = async () => { try { await navigator.clipboard.writeText(pre.textContent ?? ''); copy.textContent = 'Copied'; } catch { pre.hidden = false; } };
-  const acts = h('div', 'acts'); acts.append(btn, copy);
+  // Send it yourself: the bank's grievance desk by email, or RBI's complaint portal. Copeybara never sends to a bank.
+  const mail = h('a', 'link', grievanceEmail(o.bank) ? `Email ${o.bank}` : 'Email it') as HTMLAnchorElement;
+  mail.onclick = () => { mail.href = mailtoFor(o.bank, pre.textContent ?? ''); };
+  mail.href = '#';
+  const cms = h('a', 'link', 'RBI complaint portal') as HTMLAnchorElement; cms.href = 'https://cms.rbi.org.in'; cms.target = '_blank'; cms.rel = 'noopener';
+  const acts = h('div', 'acts'); acts.append(btn, copy, mail, cms);
   r.append(acts, pre);
   r.append(h('small', 'basis', `${o.clause} · ${law.id.split(',')[0]} · source ${o.cite}`));
   return r;
@@ -534,7 +562,12 @@ function aaFlow() {
       if (i === steps.length - 1) setTimeout(() => {
         list.lastElementChild?.classList.add('done');
         addAa(reply(), bank(), 'Account Aggregator, test account');
-        setTimeout(() => { show(1); $<HTMLInputElement>('aa-code').value = ''; document.querySelector('#found')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 900);
+        setTimeout(() => {
+          const done = h('div', 'aa-done', `✓ ${bank()} ${masked()} connected. Copey checks it again every month.`);
+          const again = h('button', 'link', 'Connect another bank'); again.onclick = () => { done.remove(); again.remove(); show(1); $<HTMLInputElement>('aa-code').value = ''; };
+          $('aa-4').hidden = true; $('aa-flow').append(done, again);
+          document.querySelector('#found')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 900);
       }, 600);
     }, i * 550));
   };
@@ -574,6 +607,7 @@ function init() {
   $('st-bank').oninput = () => { $('st-bank').classList.remove('bad'); $('st-bank-why').hidden = true; };
   $('st-sample').onclick = () => addStatement(sampleStatement, bankName('HDFC Bank'), 'sample statement, Nov to Dec 2026', $<HTMLInputElement>('st-acct').value.trim() || '50100412345678');
   $<HTMLFormElement>('loan').onsubmit = e => { e.preventDefault(); if (!datesOk('ln-date', 'ln-done', $<HTMLInputElement>('ln-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('loan', v('ln-bank'), v('ln-date'), $<HTMLInputElement>('ln-open').checked ? '' : v('ln-done'), $<HTMLInputElement>('ln-lost').checked, v('ln-acct')); };
+  $<HTMLFormElement>('fail').onsubmit = e => { e.preventDefault(); if (!datesOk('fp-date', 'fp-done', $<HTMLInputElement>('fp-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addFailed(v('fp-bank'), $<HTMLSelectElement>('fp-what').value, v('fp-amt'), v('fp-date'), $<HTMLInputElement>('fp-open').checked ? '' : v('fp-done')); };
   $<HTMLFormElement>('card').onsubmit = e => { e.preventDefault(); if (!datesOk('cc-date', 'cc-done', $<HTMLInputElement>('cc-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('card', v('cc-bank'), v('cc-date'), $<HTMLInputElement>('cc-open').checked ? '' : v('cc-done'), false, v('cc-acct')); };
   for (const t of document.querySelectorAll<HTMLButtonElement>('.tile')) t.onclick = () => {
     const id = t.dataset.open!, open = !$(id).hidden;
@@ -592,6 +626,7 @@ function init() {
   // Worked examples, dated back from today so each one is late now.
   const ago = (d: number) => { const t = new Date(today()); t.setDate(t.getDate() - d); return t.toISOString().slice(0, 10); };
   const EXAMPLES: Record<string, [string, string][]> = {
+    fail: [['fp-bank', 'Canara Bank'], ['fp-amt', '5000'], ['fp-date', ago(19)]],
     loan: [['ln-bank', 'Bajaj Finance'], ['ln-acct', 'P400PLN81726354'], ['ln-date', ago(52)], ['ln-done', ago(6)]],
     credit: [['cr-bank', 'CIBIL'], ['cr-acct', 'DSP2611048823'], ['cr-date', ago(45)]],
     card: [['cc-bank', 'Axis Bank'], ['cc-acct', '4417'], ['cc-date', ago(20)], ['cc-done', ago(3)]],
@@ -600,8 +635,9 @@ function init() {
     const k = b.dataset.example!;
     for (const [id, v] of EXAMPLES[k]) { const el = $<HTMLInputElement>(id); el.value = v; el.setCustomValidity(''); }
     if (k === 'credit') $<HTMLInputElement>('cr-open').checked = true;
+    if (k === 'fail') $<HTMLInputElement>('fp-open').checked = true;
   };
-  for (const id of ['ln-date', 'ln-done', 'cr-date', 'cr-done', 'cc-date', 'cc-done']) { const el = $<HTMLInputElement>(id); el.min = '2015-01-01'; el.max = today(); el.oninput = () => el.setCustomValidity(''); }
+  for (const id of ['fp-date', 'fp-done', 'ln-date', 'ln-done', 'cr-date', 'cr-done', 'cc-date', 'cc-done']) { const el = $<HTMLInputElement>(id); el.min = '2015-01-01'; el.max = today(); el.oninput = () => el.setCustomValidity(''); }
   $('aa-file').onchange = e => readFile(e.target as HTMLInputElement, t => { try { addAa(t, 'My bank', 'Account Aggregator file'); } catch (err) { alert((err as Error).message); } });
   $<HTMLFormElement>('credit').onsubmit = e => { e.preventDefault(); if (!datesOk('cr-date', 'cr-done', $<HTMLInputElement>('cr-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('credit', v('cr-bank'), v('cr-date'), $<HTMLInputElement>('cr-open').checked ? '' : v('cr-done'), false, v('cr-acct')); };
   $('file-go').onclick = fileAll;
