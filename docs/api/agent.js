@@ -10,7 +10,7 @@ const TOOLS = [
   { type: 'function', function: { name: 'propose_filing', description: 'Put one claim on one bank up for the person to Allow or Deny. One call per bank. The amount comes from the engine, not from you.', parameters: { type: 'object', properties: { bank: { type: 'string' }, reason: { type: 'string', description: 'One sentence the person will read: what the bank did late and which RBI rule pays for it.' } }, required: ['bank', 'reason'], additionalProperties: false } } },
   { type: 'function', function: { name: 'finish', description: 'End the run with a two-sentence summary for the person.', parameters: { type: 'object', properties: { summary: { type: 'string' } }, required: ['summary'], additionalProperties: false } } },
 ];
-const SYSTEM = `You are Copey, the agent in Copeybara. Indian RBI rules make banks pay customers by the day when they are late. A deterministic rule engine has already worked out every amount. Your job: call read_findings, then call propose_filing once for every bank that owes this person money (never for money owed to someone else, never for flagged rows), then call finish. Never state an amount the engine did not give. Be brief and plain.`;
+const SYSTEM = `You are Copey, the agent in Copeybara. Indian RBI rules make banks pay customers by the day when they are late. A deterministic rule engine has already worked out every amount. Your job: call read_findings, then call propose_filing once for every bank that owes this person money (never for money owed to someone else, never for flagged rows), then call finish. Never state an amount the engine did not give. compensation_due_inr is the compensation the bank owes, not the payment's amount: never call it the payment. Be brief and plain.`;
 
 export default async function handler(req, res) {
   res.setHeader('cache-control', 'no-store');
@@ -20,10 +20,10 @@ export default async function handler(req, res) {
   if (now - minute.at > 60_000) minute = { at: now, n: 0 };
   if (++minute.n > 20) return res.status(429).json({ error: 'Busy. Try again in a minute.' });
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body ?? {};
-  const claims = (Array.isArray(b.claims) ? b.claims : []).slice(0, 60).map((c) => ({ bank: String(c.bank).slice(0, 60), ref: String(c.ref).slice(0, 40), rule: String(c.rule).slice(0, 80), clause: String(c.clause).slice(0, 40), days_late: Number(c.days_late) || 0, due_inr: Number(c.due_inr) || 0 }));
+  const claims = (Array.isArray(b.claims) ? b.claims : []).slice(0, 60).map((c) => ({ bank: String(c.bank).slice(0, 60), ref: String(c.ref).slice(0, 40), rule: String(c.rule).slice(0, 80), clause: String(c.clause).slice(0, 40), days_late: Number(c.days_late) || 0, compensation_due_inr: Number(c.due_inr) || 0 }));
   if (!claims.length) return res.status(400).json({ error: 'No claims to look at.' });
   const banks = [...new Set(claims.map((c) => c.bank))];
-  const findings = { as_of: String(b.as_of ?? '').slice(0, 10), owed_to_you: banks.map((bank) => ({ bank, total_inr: claims.filter((c) => c.bank === bank).reduce((a, c) => a + c.due_inr, 0), claims: claims.filter((c) => c.bank === bank) })), owed_to_someone_else: Number(b.not_ours) || 0, flagged: Number(b.flags) || 0 };
+  const findings = { as_of: String(b.as_of ?? '').slice(0, 10), owed_to_you: banks.map((bank) => ({ bank, compensation_total_inr: claims.filter((c) => c.bank === bank).reduce((a, c) => a + c.compensation_due_inr, 0), claims: claims.filter((c) => c.bank === bank) })), owed_to_someone_else: Number(b.not_ours) || 0, flagged: Number(b.flags) || 0 };
 
   const models = (process.env.TFY_MODELS || 'tfy-managed/deepseek-v4.1-flash').split(',').map((s) => s.trim()).filter(Boolean);
   const t0 = Date.now();
@@ -63,7 +63,7 @@ async function run(model, findings, banks) {
         const bank = banks.find((x) => x.toUpperCase() === String(args.bank ?? '').trim().toUpperCase());
         if (!bank) result = { ok: false, error: 'No claim on that bank in the findings.' };
         else if (proposals.some((p) => p.bank === bank)) result = { ok: false, error: 'Already proposed.' };
-        else { const total = findings.owed_to_you.find((x) => x.bank === bank).total_inr; proposals.push({ bank, reason: String(args.reason ?? '').slice(0, 300) }); result = { ok: true, bank, amount_inr: total, status: 'waiting for the person to Allow' }; }
+        else { const total = findings.owed_to_you.find((x) => x.bank === bank).compensation_total_inr; proposals.push({ bank, reason: String(args.reason ?? '').slice(0, 300) }); result = { ok: true, bank, amount_inr: total, status: 'waiting for the person to Allow' }; }
       } else if (call.function.name === 'finish') { summary = String(args.summary ?? '').slice(0, 600); result = { ok: true }; done = true; }
       else result = { ok: false, error: 'Unknown tool' };
       steps.push({ tool: call.function.name, args, result: call.function.name === 'read_findings' ? { banks: banks.length, owed_to_someone_else: findings.owed_to_someone_else, flagged: findings.flagged } : result });
