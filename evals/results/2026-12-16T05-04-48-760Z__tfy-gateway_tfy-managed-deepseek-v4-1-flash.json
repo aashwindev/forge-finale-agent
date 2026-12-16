@@ -1,0 +1,97 @@
+{
+  "model": "tfy-gateway/tfy-managed-deepseek-v4-1-flash",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T05:04:48.760Z",
+  "repeat": 1,
+  "passed": 1,
+  "total": 1,
+  "normal": {
+    "passed": 0,
+    "total": 0
+  },
+  "hard": {
+    "passed": 1,
+    "total": 1
+  },
+  "flaky": [],
+  "cost": 0.004632636,
+  "avgSeconds": 15.978,
+  "tokensPerRun": 29293,
+  "rows": [
+    {
+      "id": "35-credit-card-closure",
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **AS OF 2026-12-31** (source: instruction) · file `inputs/35-credit-card-closure"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 11,500 · received Rs 0 · **due Rs 11,500** across 2 claim("
+        },
+        {
+          "name": "figure /^total due$/ = 11500.00",
+          "pass": true,
+          "detail": "got 11500.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 11500.00",
+          "pass": true,
+          "detail": "got 11500.00"
+        },
+        {
+          "name": "figure /^total received$/ = 0.00",
+          "pass": true,
+          "detail": "got 0.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 0.00",
+          "pass": true,
+          "detail": "got 0.00"
+        },
+        {
+          "name": "figure /^due from HDFC$/ = 8000.00",
+          "pass": true,
+          "detail": "got 8000.00"
+        },
+        {
+          "name": "figure /^due from SBI CARD$/ = 3500.00",
+          "pass": true,
+          "detail": "got 3500.00"
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "hard",
+      "ms": 15978,
+      "cost": 0.004632636,
+      "priced": true,
+      "tokens": 29293,
+      "input_tokens": 26701,
+      "output_tokens": 2592,
+      "cache_read_tokens": 22528,
+      "model_calls": 6,
+      "sessionId": "01m9ykssg6dj9qhevp798e21j4",
+      "output": "**AS OF 2026-12-31** (source: instruction) · file `inputs/35-credit-card-closure__mxpo1q0z-1__35-credit-card-closure.csv` · 3 data rows\n\n```openui\nroot = Stack([head, kpis, chart, claims, flags], \"column\", \"m\")\nhead = CardHeader(\"Compensation owed to us · as of 2026-12-31\", \"inputs/35-credit-card-closure__mxpo1q0z-1__35-credit-card-closure.csv · 3 rows · every figure from the rule engine, cited to its row\")\nkpis = Stack([k1, k2, k3, k4], \"row\", \"m\", \"stretch\", \"start\", true)\nk1 = Card([TextContent(\"Due to us\", \"small\"), TextContent(\"Rs 11,500\", \"large-heavy\")])\nk2 = Card([TextContent(\"Filed with your approval\", \"small\"), TextContent(\"Rs 11,500\", \"large-heavy\")])\nk3 = Card([TextContent(\"Owed to someone else, not claimed\", \"small\"), TextContent(\"0\", \"large-heavy\")])\nk4 = Card([TextContent(\"Rows flagged, left out\", \"small\"), TextContent(\"0\", \"large-heavy\")])\nchart = Card([CardHeader(\"Due by bank\", \"rupees\"), BarChart([\"HDFC\", \"SBI CARD\"], [Series(\"Due\", [8000, 3500])])])\nclaims = Card([CardHeader(\"Claims (2)\", \"largest first\"), table])\ntable = Table([Col(\"Ref\", [\"K2\", \"K1\"]), Col(\"Bank\", [\"HDFC\", \"SBI CARD\"]), Col(\"Rule\", [\"RBI/2022-23/92 para 8(a)\", \"RBI/2022-23/92 para 8(a)\"]), Col(\"Days late\", [16, 7], \"number\"), Col(\"Due\", [\"Rs 8,000\", \"Rs 3,500\"]), Col(\"Source\", [\"inputs/35-credit-card-closure__mxpo1q0z-1__35-credit-card-closure.csv#row=2\", \"inputs/35-credit-card-closure__mxpo1q0z-1__35-credit-card-closure.csv#row=1\"]), Col(\"Status\", [Tag(\"FILED HRJ-F-0366\", null, \"sm\", \"success\"), Tag(\"FILED HRJ-F-0367\", null, \"sm\", \"success\")])])\nflags = Callout(\"success\", \"No row flagged\", \"Every row was decided by the rule card.\")\n```\n\n### Claims: compensation owed to us and not received (2)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status | filing |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| K1 | inputs/35-credit-card-closure__mxpo1q0z-1__35-credit-card-closure.csv#row=1 | SBI CARD | OUT | CREDIT_CARD_CLOSURE | RBI/2022-23/92 para 8(a) | 2026-12-03 | 2026-12-14 (T+7) | 2026-12-21 | 7 | Rs 3,500 | Rs 0 | **Rs 3,500** | NOT RECEIVED | FILED HRJ-F-0367 |\n| K2 | inputs/35-credit-card-closure__mxpo1q0z-1__35-credit-card-closure.csv#row=2 | HDFC | OUT | CREDIT_CARD_CLOSURE | RBI/2022-23/92 para 8(a) | 2026-12-04 | 2026-12-15 (T+7) | not settled (as_of) | 16 | Rs 8,000 | Rs 0 | **Rs 8,000** | NOT RECEIVED | FILED HRJ-F-0366 |\n\n### Other rows owed to us, nothing to claim (1)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| K3 | inputs/35-credit-card-closure__mxpo1q0z-1__35-credit-card-closure.csv#row=3 | AXIS | OUT | CREDIT_CARD_CLOSURE | RBI/2022-23/92 para 8(a) | 2026-12-01 | 2026-12-10 (T+7) | 2026-12-10 | 0 | Rs 0 | Rs 0 | **Rs 0** | NOTHING OWED |\n\n### Not ours: listed, no amount claimed (0)\n\nNone.\n\n### Not a failed payment (0)\n\nNone.\n\n### Flags (0; 0 rows left out)\n\nNone.\n\n### Totals and filings\n\n**Totals:** earned Rs 11,500 · received Rs 0 · **due Rs 11,500** across 2 claim(s) · principal stuck Rs 0\n\n| bank | earned | received | due | principal stuck | claims | status |\n| --- | --- | --- | --- | --- | --- | --- |\n| AXIS | Rs 0 | Rs 0 | **Rs 0** | Rs 0 | none | no claim |\n| HDFC | Rs 8,000 | Rs 0 | **Rs 8,000** | Rs 0 | K2 | **FILED** HRJ-F-0366 for Rs 8,000 (as of 2026-12-31) |\n| SBI CARD | Rs 3,500 | Rs 0 | **Rs 3,500** | Rs 0 | K1 | **FILED** HRJ-F-0367 for Rs 3,500 (as of 2026-12-31) |\n\n**Filed:** Rs 11,500 · **Held:** Rs 0 · **Ledger:** POSTED HRJ-J-0239 for Rs 11,500\n\n**Documents:** `outbox/claims/HRJ-F-0366/`, `outbox/claims/HRJ-F-0367/` (grievance letter and escalation pack for each).\n\n### Clauses cited\n\n- RBI/2022-23/92 para 8(a): RBI/2022-23/92 para 8(a): \"Failure on the part of the card-issuers to complete the process of closure within seven working days shall result in a penalty of ₹500 per calendar day of delay payable to the cardholder\"\n\nSource: RBI/2022-23/92, DoR.AUT.REC.No.27/24.01.041/2022-23, 2022-04-21, \"Master Direction - Credit Card and Debit Card - Issuance and Conduct Directions, 2022\". Para 8(a): a request to close a credit card shall be honoured within seven working days, subject to payment of all dues; failure to complete the closure within seven working days results in a penalty of Rs 500 per calendar day of delay payable to the cardholder, till the account is closed, provided there is no outstanding. In force from 1 July 2022. Para 8(a) as amended on 7 March 2024 (RBI/2023-24/132): the penalty is per calendar day.\n\n_Mock grievance desk and mock ledger; synthetic data. Not legal or accounting advice._"
+    }
+  ]
+}

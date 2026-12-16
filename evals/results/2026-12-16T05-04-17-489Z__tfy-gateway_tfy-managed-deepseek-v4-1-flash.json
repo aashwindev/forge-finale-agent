@@ -1,0 +1,92 @@
+{
+  "model": "tfy-gateway/tfy-managed-deepseek-v4-1-flash",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T05:04:17.489Z",
+  "repeat": 1,
+  "passed": 1,
+  "total": 1,
+  "normal": {
+    "passed": 0,
+    "total": 0
+  },
+  "hard": {
+    "passed": 1,
+    "total": 1
+  },
+  "flaky": [],
+  "cost": 0.003853824,
+  "avgSeconds": 29.054,
+  "tokensPerRun": 22643,
+  "rows": [
+    {
+      "id": "33-lender-already-paid",
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **AS OF 2026-08-31** (source: instruction) · file `inputs/33-lender-already-paid"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 1,00,000 · received Rs 90,000 · **due Rs 15,000** across 1"
+        },
+        {
+          "name": "figure /^total due$/ = 15000.00",
+          "pass": true,
+          "detail": "got 15000.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 100000.00",
+          "pass": true,
+          "detail": "got 100000.00"
+        },
+        {
+          "name": "figure /^total received$/ = 90000.00",
+          "pass": true,
+          "detail": "got 90000.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 0.00",
+          "pass": true,
+          "detail": "got 0.00"
+        },
+        {
+          "name": "figure /^due from AXIS$/ = 15000.00",
+          "pass": true,
+          "detail": "got 15000.00"
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "hard",
+      "ms": 29054,
+      "cost": 0.003853824,
+      "priced": true,
+      "tokens": 22643,
+      "input_tokens": 20420,
+      "output_tokens": 2223,
+      "cache_read_tokens": 17152,
+      "model_calls": 5,
+      "sessionId": "01m9ykre6fzgzj3j72s20fwmf3",
+      "output": "**AS OF 2026-08-31** (source: instruction) · file `inputs/33-lender-already-paid__mxpo0rt8-1__33-lender-already-paid.csv` · 3 data rows\n\n```openui\nroot = Stack([head, kpis, chart, claims, flags], \"column\", \"m\")\nhead = CardHeader(\"Compensation owed to us · as of 2026-08-31\", \"inputs/33-lender-already-paid__mxpo0rt8-1__33-lender-already-paid.csv · 3 rows · every figure from the rule engine, cited to its row\")\nkpis = Stack([k1, k2, k3, k4], \"row\", \"m\", \"stretch\", \"start\", true)\nk1 = Card([TextContent(\"Due to us\", \"small\"), TextContent(\"Rs 15,000\", \"large-heavy\")])\nk2 = Card([TextContent(\"Filed with your approval\", \"small\"), TextContent(\"Rs 15,000\", \"large-heavy\")])\nk3 = Card([TextContent(\"Owed to someone else, not claimed\", \"small\"), TextContent(\"0\", \"large-heavy\")])\nk4 = Card([TextContent(\"Rows flagged, left out\", \"small\"), TextContent(\"0\", \"large-heavy\")])\nchart = Card([CardHeader(\"Due by bank\", \"rupees\"), BarChart([\"AXIS\"], [Series(\"Due\", [15000])])])\nclaims = Card([CardHeader(\"Claims (1)\", \"largest first\"), table])\ntable = Table([Col(\"Ref\", [\"L3\"]), Col(\"Bank\", [\"AXIS\"]), Col(\"Rule\", [\"RBI/2023-24/60 para 7\"]), Col(\"Days late\", [5], \"number\"), Col(\"Due\", [\"Rs 15,000\"]), Col(\"Source\", [\"inputs/33-lender-already-paid__mxpo0rt8-1__33-lender-already-paid.csv#row=3\"]), Col(\"Status\", [Tag(\"FILED HRJ-F-0364\", null, \"sm\", \"success\")])])\nflags = Callout(\"success\", \"No row flagged\", \"Every row was decided by the rule card.\")\n```\n\n### Claims: compensation owed to us and not received (1)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status | filing |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| L3 | inputs/33-lender-already-paid__mxpo0rt8-1__33-lender-already-paid.csv#row=3 | AXIS | OUT | PROPERTY_DOCS_LOST | RBI/2023-24/60 para 7 | 2026-06-01 | 2026-07-31 (T+60) | 2026-08-05 | 5 | Rs 25,000 | Rs 10,000 | **Rs 15,000** | SHORT | FILED HRJ-F-0364 |\n\n### Other rows owed to us, nothing to claim (2)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| L1 | inputs/33-lender-already-paid__mxpo0rt8-1__33-lender-already-paid.csv#row=1 | HDFC | OUT | PROPERTY_DOCS | RBI/2023-24/60 para 6 | 2026-06-01 | 2026-07-01 (T+30) | 2026-07-11 | 10 | Rs 50,000 | Rs 50,000 | **Rs 0** | MATCHED |\n| L2 | inputs/33-lender-already-paid__mxpo0rt8-1__33-lender-already-paid.csv#row=2 | ICICI | OUT | PROPERTY_DOCS | RBI/2023-24/60 para 6 | 2026-06-01 | 2026-07-01 (T+30) | 2026-07-06 | 5 | Rs 25,000 | Rs 30,000 | **Rs 0** | EXCESS |\n\n### Not ours: listed, no amount claimed (0)\n\nNone.\n\n### Not a failed payment (0)\n\nNone.\n\n### Flags (0; 0 rows left out)\n\nNone.\n\n### Totals and filings\n\n**Totals:** earned Rs 1,00,000 · received Rs 90,000 · **due Rs 15,000** across 1 claim(s) · principal stuck Rs 0\n\n| bank | earned | received | due | principal stuck | claims | status |\n| --- | --- | --- | --- | --- | --- | --- |\n| AXIS | Rs 25,000 | Rs 10,000 | **Rs 15,000** | Rs 0 | L3 | **FILED** HRJ-F-0364 for Rs 15,000 (as of 2026-08-31) |\n| HDFC | Rs 50,000 | Rs 50,000 | **Rs 0** | Rs 0 | none | no claim |\n| ICICI | Rs 25,000 | Rs 30,000 | **Rs 0** | Rs 0 | none | no claim |\n\n**Filed:** Rs 15,000 · **Held:** Rs 0 · **Ledger:** POSTED HRJ-J-0237 for Rs 15,000\n\n**Documents:** `outbox/claims/HRJ-F-0364/` (grievance letter and escalation pack for each).\n\n### Clauses cited\n\n- RBI/2023-24/60 para 6: RBI/2023-24/60 para 6: \"it shall compensate the borrower at the rate of ₹5,000/- for each day of delay\" beyond 30 days after full repayment (para 2)\n- RBI/2023-24/60 para 7: RBI/2023-24/60 para 7: documents lost or damaged; \"the delayed period penalty will be calculated thereafter (i.e., after a total period of 60 days)\"\n\nSource: RBI/2023-24/60, DoR.MCS.REC.38/01.01.001/2023-24, 2023-09-13, \"Responsible Lending Conduct - Release of Movable / Immovable Property Documents on Repayment/ Settlement of Personal Loans\". Para 2: the lender shall release all original property documents and remove charges within 30 days after full repayment or settlement. Para 6: where the delay is attributable to the lender, it shall compensate the borrower at Rs 5,000 for each day of delay. Para 7: if the documents are lost or damaged, 30 more days are allowed and the penalty is calculated after a total of 60 days. Para 9: applies where release falls due on or after 1 December 2023. Carried into the RBI Responsible Business Conduct Directions, 2025 for each type of lender (for commercial banks, paras 354 to 360) when the circular was withdrawn on 28 Nov 2025.\n\n_Mock grievance desk and mock ledger; synthetic data. Not legal or accounting advice._"
+    }
+  ]
+}

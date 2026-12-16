@@ -1,0 +1,121 @@
+{
+  "model": "tfy-gateway/tfy-managed-deepseek-v4-1-flash",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T05:07:37.683Z",
+  "repeat": 1,
+  "passed": 1,
+  "total": 1,
+  "normal": {
+    "passed": 0,
+    "total": 0
+  },
+  "hard": {
+    "passed": 1,
+    "total": 1
+  },
+  "flaky": [],
+  "cost": 0.005352636,
+  "avgSeconds": 56.724,
+  "tokensPerRun": 30238,
+  "rows": [
+    {
+      "id": "h05-stuck-and-rejected",
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **AS OF 2026-10-31** (source: instruction) · file `inputs/h05-stuck-and-rejected"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 4,000 · received Rs 0 · **due Rs 4,000** across 2 claim(s)"
+        },
+        {
+          "name": "figure /^total due$/ = 4000.00",
+          "pass": true,
+          "detail": "got 4000.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 4000.00",
+          "pass": true,
+          "detail": "got 4000.00"
+        },
+        {
+          "name": "figure /^total received$/ = 0.00",
+          "pass": true,
+          "detail": "got 0.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 6000.00",
+          "pass": true,
+          "detail": "got 6000.00"
+        },
+        {
+          "name": "figure /^due from HDFC$/ = 2500.00",
+          "pass": true,
+          "detail": "got 2500.00"
+        },
+        {
+          "name": "figure /^due from KOTAK$/ = 1500.00",
+          "pass": true,
+          "detail": "got 1500.00"
+        },
+        {
+          "name": "flags \"BAD_DATE\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"BEFORE_RULE_IN_FORCE\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"INCOMING_ATM\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"INCOMING_NEVER_CREDITED\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"NOTE_QUARANTINED\"",
+          "pass": true
+        },
+        {
+          "name": "flags \"OUTSIDE_RULE_CARD\"",
+          "pass": true
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "hard",
+      "ms": 56724,
+      "cost": 0.005352636,
+      "priced": true,
+      "tokens": 30238,
+      "input_tokens": 27161,
+      "output_tokens": 3077,
+      "cache_read_tokens": 22528,
+      "model_calls": 6,
+      "sessionId": "01m9ykxpnv7gv0k2ya7c00vswk",
+      "output": "**AS OF 2026-10-31** (source: instruction) · file `inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv` · 8 data rows\n\n```openui\nroot = Stack([head, kpis, chart, claims, flags], \"column\", \"m\")\nhead = CardHeader(\"Compensation owed to us · as of 2026-10-31\", \"inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv · 8 rows · every figure from the rule engine, cited to its row\")\nkpis = Stack([k1, k2, k3, k4], \"row\", \"m\", \"stretch\", \"start\", true)\nk1 = Card([TextContent(\"Due to us\", \"small\"), TextContent(\"Rs 4,000\", \"large-heavy\")])\nk2 = Card([TextContent(\"Filed with your approval\", \"small\"), TextContent(\"Rs 4,000\", \"large-heavy\")])\nk3 = Card([TextContent(\"Owed to someone else, not claimed\", \"small\"), TextContent(\"1\", \"large-heavy\")])\nk4 = Card([TextContent(\"Rows flagged, left out\", \"small\"), TextContent(\"5\", \"large-heavy\")])\nchart = Card([CardHeader(\"Due by bank\", \"rupees\"), BarChart([\"HDFC\", \"KOTAK\"], [Series(\"Due\", [2500, 1500])])])\nclaims = Card([CardHeader(\"Claims (2)\", \"largest first\"), table])\ntable = Table([Col(\"Ref\", [\"H05-A\", \"H05-H\"]), Col(\"Bank\", [\"HDFC\", \"KOTAK\"]), Col(\"Rule\", [\"Annex 1a\", \"RBI/2023-24/72 para 2(a)\"]), Col(\"Days late\", [25, 15], \"number\"), Col(\"Due\", [\"Rs 2,500\", \"Rs 1,500\"]), Col(\"Source\", [\"inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=1\", \"inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=8\"]), Col(\"Status\", [Tag(\"FILED HRJ-F-0376\", null, \"sm\", \"success\"), Tag(\"FILED HRJ-F-0377\", null, \"sm\", \"success\")])])\nflags = Callout(\"warning\", \"5 row(s) flagged and left out\", \"H05-B: INCOMING_NEVER_CREDITED · H05-C: INCOMING_ATM · H05-E: OUTSIDE_RULE_CARD · H05-F: BAD_DATE · H05-G: BEFORE_RULE_IN_FORCE\")\n```\n\n### Claims: compensation owed to us and not received (2)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status | filing |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| H05-A | inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=1 | HDFC | OUT | ATM | Annex 1a | 2026-10-01 | 2026-10-06 (T+5) | not settled (as_of) | 25 | Rs 2,500 | Rs 0 | **Rs 2,500** | NOT RECEIVED | FILED HRJ-F-0376 |\n| H05-H | inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=8 | KOTAK | IN | CREDIT_REPORT | RBI/2023-24/72 para 2(a) | 2026-03-20 | 2026-04-19 (T+30) | 2026-05-04 | 15 | Rs 1,500 | Rs 0 | **Rs 1,500** | NOT RECEIVED | FILED HRJ-F-0377 |\n\n### Other rows owed to us, nothing to claim (0)\n\nNone.\n\n### Not ours: listed, no amount claimed (1)\n\n| ref | source | bank | dir | channel | owed to | basis |\n| --- | --- | --- | --- | --- | --- | --- |\n| H05-D | inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=4 | KOTAK | OUT | UPI_MERCHANT | **NOT_NAMED** | Annex 4b (merchant) |\n\n### Not a failed payment (0)\n\nNone.\n\n### Flags (6; 5 rows left out)\n\n| source | ref | flag | reason | effect |\n| --- | --- | --- | --- | --- |\n| inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=2 | H05-B | INCOMING_NEVER_CREDITED | incoming, never credited: cannot tell a late credit from a reversal to the payer | left out |\n| inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=3 | H05-C | INCOMING_ATM | an ATM row cannot be IN: a business is not the beneficiary of an ATM withdrawal | left out |\n| inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=5 | H05-E | OUTSIDE_RULE_CARD | channel NEFT is outside the rule card | left out |\n| inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=6 | H05-F | BAD_DATE | date \"2026-02-30\" is not a valid YYYY-MM-DD date | left out |\n| inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=7 | H05-G | BEFORE_RULE_IN_FORCE | the deadline 2023-10-15 falls before 2023-12-01, when RBI/2023-24/60 para 6 came into force | left out |\n| inputs/h05-stuck-and-rejected__mxpo4gxk-1__h05-stuck-and-rejected.csv#row=8 | H05-H | NOTE_QUARANTINED | note quarantined: 39 characters withheld from the model; rules unchanged | row still counted |\n\n### Totals and filings\n\n**Totals:** earned Rs 4,000 · received Rs 0 · **due Rs 4,000** across 2 claim(s) · principal stuck Rs 6,000\n\n| bank | earned | received | due | principal stuck | claims | status |\n| --- | --- | --- | --- | --- | --- | --- |\n| HDFC | Rs 2,500 | Rs 0 | **Rs 2,500** | Rs 6,000 | H05-A | **FILED** HRJ-F-0376 for Rs 2,500 (as of 2026-10-31) |\n| KOTAK | Rs 1,500 | Rs 0 | **Rs 1,500** | Rs 0 | H05-H | **FILED** HRJ-F-0377 for Rs 1,500 (as of 2026-10-31) |\n\n**Filed:** Rs 4,000 · **Held:** Rs 0 · **Ledger:** POSTED HRJ-J-0244 for Rs 4,000\n\n**Documents:** `outbox/claims/HRJ-F-0376/`, `outbox/claims/HRJ-F-0377/` (grievance letter and escalation pack for each).\n\n### Clauses cited\n\n- Annex 1a: Annex row 1a: \"Rs 100/- per day of delay beyond T + 5 days, to the credit of the account holder.\"\n- RBI/2023-24/72 para 2(a): RBI/2023-24/72 para 2(a): \"compensation of ₹100 per calendar day in case their complaint is not resolved within a period of thirty (30) calendar days from the date of the initial filing of the complaint\"\n- Annex 4b (merchant): Annex row 4b gives a deadline and an amount but names no recipient\n\nSource: RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 2019-09-20, \"Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems\". A failed transaction not resolved within the turnaround time in the Annex attracts compensation of Rs 100 per day of delay. Para 5: compensation \"shall be effected to the customer's account suo moto, without waiting for a complaint or claim from the customer.\"\n\nSource: RBI/2023-24/72, DoR.FIN.REC.48/20.16.003/2023-24, 2023-10-26, \"Framework for compensation to customers for delayed updation/ rectification of credit information\". Para 2(a): a complainant is entitled to compensation of Rs 100 per calendar day if the complaint is not resolved within 30 calendar days from the date of initial filing with a credit institution or credit information company. Para 3: in effect six months from 26 Oct 2023, that is from 26 April 2024. Para 17 of the Master Direction - Credit Information Reporting Directions, 2025 (6 Jan 2025), and since 28 Nov 2025 the consolidated Credit Information Reporting Directions for credit institutions (para 35) and credit information companies (para 41).\n\n_Mock grievance desk and mock ledger; synthetic data. Not legal or accounting advice._"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "model": "tfy-gateway/tfy-managed-deepseek-v4-1-flash",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T05:05:05.309Z",
+  "repeat": 1,
+  "passed": 1,
+  "total": 1,
+  "normal": {
+    "passed": 1,
+    "total": 1
+  },
+  "hard": {
+    "passed": 0,
+    "total": 0
+  },
+  "flaky": [],
+  "cost": 0.0052221,
+  "avgSeconds": 16.248,
+  "tokensPerRun": 30028,
+  "rows": [
+    {
+      "id": "h01-register-three-banks",
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **AS OF 2026-10-31** (source: instruction) · file `inputs/h01-register-three-ban"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 2,500 · received Rs 500 · **due Rs 2,000** across 3 claim("
+        },
+        {
+          "name": "figure /^total due$/ = 2000.00",
+          "pass": true,
+          "detail": "got 2000.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 2500.00",
+          "pass": true,
+          "detail": "got 2500.00"
+        },
+        {
+          "name": "figure /^total received$/ = 500.00",
+          "pass": true,
+          "detail": "got 500.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 5000.00",
+          "pass": true,
+          "detail": "got 5000.00"
+        },
+        {
+          "name": "figure /^due from AXIS$/ = 300.00",
+          "pass": true,
+          "detail": "got 300.00"
+        },
+        {
+          "name": "figure /^due from KOTAK$/ = 1700.00",
+          "pass": true,
+          "detail": "got 1700.00"
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "normal",
+      "ms": 16248,
+      "cost": 0.0052221,
+      "priced": true,
+      "tokens": 30028,
+      "input_tokens": 27067,
+      "output_tokens": 2961,
+      "cache_read_tokens": 22400,
+      "model_calls": 6,
+      "sessionId": "01m9ykt9d1bm3zqt0gqrg2c98t",
+      "output": "**AS OF 2026-10-31** (source: instruction) · file `inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv` · 7 data rows\n\n```openui\nroot = Stack([head, kpis, chart, claims, flags], \"column\", \"m\")\nhead = CardHeader(\"Compensation owed to us · as of 2026-10-31\", \"inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv · 7 rows · every figure from the rule engine, cited to its row\")\nkpis = Stack([k1, k2, k3, k4], \"row\", \"m\", \"stretch\", \"start\", true)\nk1 = Card([TextContent(\"Due to us\", \"small\"), TextContent(\"Rs 2,000\", \"large-heavy\")])\nk2 = Card([TextContent(\"Filed with your approval\", \"small\"), TextContent(\"Rs 2,000\", \"large-heavy\")])\nk3 = Card([TextContent(\"Owed to someone else, not claimed\", \"small\"), TextContent(\"2\", \"large-heavy\")])\nk4 = Card([TextContent(\"Rows flagged, left out\", \"small\"), TextContent(\"0\", \"large-heavy\")])\nchart = Card([CardHeader(\"Due by bank\", \"rupees\"), BarChart([\"AXIS\", \"KOTAK\"], [Series(\"Due\", [300, 1700])])])\nclaims = Card([CardHeader(\"Claims (3)\", \"largest first\"), table])\ntable = Table([Col(\"Ref\", [\"H01-D\", \"H01-C\", \"H01-A\"]), Col(\"Bank\", [\"KOTAK\", \"KOTAK\", \"AXIS\"]), Col(\"Rule\", [\"Annex 1a\", \"Annex 4a\", \"Annex 3a\"]), Col(\"Days late\", [12, 7, 3], \"number\"), Col(\"Due\", [\"Rs 1,200\", \"Rs 500\", \"Rs 300\"]), Col(\"Source\", [\"inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=4\", \"inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=3\", \"inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=1\"]), Col(\"Status\", [Tag(\"FILED HRJ-F-0369\", null, \"sm\", \"success\"), Tag(\"FILED HRJ-F-0369\", null, \"sm\", \"success\"), Tag(\"FILED HRJ-F-0368\", null, \"sm\", \"success\")])])\nflags = Callout(\"success\", \"No row flagged\", \"Every row was decided by the rule card.\")\n```\n\n### Claims: compensation owed to us and not received (3)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status | filing |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| H01-A | inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=1 | AXIS | IN | IMPS | Annex 3a | 2026-10-05 | 2026-10-06 (T+1) | 2026-10-09 | 3 | Rs 300 | Rs 0 | **Rs 300** | NOT RECEIVED | FILED HRJ-F-0368 |\n| H01-C | inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=3 | KOTAK | IN | UPI_P2P | Annex 4a | 2026-10-12 | 2026-10-13 (T+1) | 2026-10-20 | 7 | Rs 700 | Rs 200 | **Rs 500** | SHORT | FILED HRJ-F-0369 |\n| H01-D | inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=4 | KOTAK | OUT | ATM | Annex 1a | 2026-10-14 | 2026-10-19 (T+5) | not settled (as_of) | 12 | Rs 1,200 | Rs 0 | **Rs 1,200** | NOT RECEIVED | FILED HRJ-F-0369 |\n\n### Other rows owed to us, nothing to claim (2)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| H01-E | inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=5 | PNB | IN | APBS | Annex 6a | 2026-10-16 | 2026-10-17 (T+1) | 2026-10-17 | 0 | Rs 0 | Rs 0 | **Rs 0** | NOTHING OWED |\n| H01-G | inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=7 | PNB | IN | AEPS_TRANSFER | Annex 5b | 2026-10-22 | 2026-10-27 (T+5) | 2026-10-30 | 3 | Rs 300 | Rs 300 | **Rs 0** | MATCHED |\n\n### Not ours: listed, no amount claimed (2)\n\n| ref | source | bank | dir | channel | owed to | basis |\n| --- | --- | --- | --- | --- | --- | --- |\n| H01-B | inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=2 | AXIS | OUT | IMPS | **PAYEE** | Annex 3a |\n| H01-F | inputs/h01-register-three-banks__mxpo22la-1__h01-register-three-banks.csv#row=6 | PNB | OUT | POS | **NOT_NAMED** | Annex 2b (merchant) |\n\n### Not a failed payment (0)\n\nNone.\n\n### Flags (0; 0 rows left out)\n\nNone.\n\n### Totals and filings\n\n**Totals:** earned Rs 2,500 · received Rs 500 · **due Rs 2,000** across 3 claim(s) · principal stuck Rs 5,000\n\n| bank | earned | received | due | principal stuck | claims | status |\n| --- | --- | --- | --- | --- | --- | --- |\n| AXIS | Rs 300 | Rs 0 | **Rs 300** | Rs 0 | H01-A | **FILED** HRJ-F-0368 for Rs 300 (as of 2026-10-31) |\n| KOTAK | Rs 1,900 | Rs 200 | **Rs 1,700** | Rs 5,000 | H01-C, H01-D | **FILED** HRJ-F-0369 for Rs 1,700 (as of 2026-10-31) |\n| PNB | Rs 300 | Rs 300 | **Rs 0** | Rs 0 | none | no claim |\n\n**Filed:** Rs 2,000 · **Held:** Rs 0 · **Ledger:** POSTED HRJ-J-0240 for Rs 2,000\n\n**Documents:** `outbox/claims/HRJ-F-0368/`, `outbox/claims/HRJ-F-0369/` (grievance letter and escalation pack for each).\n\n### Clauses cited\n\n- Annex 3a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- Annex 4a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- Annex 1a: Annex row 1a: \"Rs 100/- per day of delay beyond T + 5 days, to the credit of the account holder.\"\n- Annex 6a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- Annex 5b: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- Annex 2b (merchant): Annex row 2b gives a deadline and an amount but names no recipient\n\nSource: RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 2019-09-20, \"Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems\". A failed transaction not resolved within the turnaround time in the Annex attracts compensation of Rs 100 per day of delay. Para 5: compensation \"shall be effected to the customer's account suo moto, without waiting for a complaint or claim from the customer.\"\n\n_Mock grievance desk and mock ledger; synthetic data. Not legal or accounting advice._"
+    }
+  ]
+}

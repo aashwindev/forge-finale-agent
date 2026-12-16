@@ -1,0 +1,97 @@
+{
+  "model": "tfy-gateway/tfy-managed-deepseek-v4-1-flash",
+  "fallback": "tfy-gateway/tfy-managed-claude-sonnet-5-5",
+  "at": "2026-12-16T05:06:40.508Z",
+  "repeat": 1,
+  "passed": 1,
+  "total": 1,
+  "normal": {
+    "passed": 0,
+    "total": 0
+  },
+  "hard": {
+    "passed": 1,
+    "total": 1
+  },
+  "flaky": [],
+  "cost": 0.006266735999999999,
+  "avgSeconds": 55.857,
+  "tokensPerRun": 31506,
+  "rows": [
+    {
+      "id": "h04-holidays-boundaries",
+      "pass": true,
+      "checks": [
+        {
+          "name": "finished",
+          "pass": true,
+          "detail": "done"
+        },
+        {
+          "name": "every figure traces to its source",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **AS OF 2026-12-31** (source: instruction) · file `inputs/h04-holidays-boundarie"
+        },
+        {
+          "name": "final message carries the checked report",
+          "pass": true,
+          "detail": "missing: **Totals:** earned Rs 57,300 · received Rs 20,500 · **due Rs 36,800** across 5 c"
+        },
+        {
+          "name": "figure /^total due$/ = 36800.00",
+          "pass": true,
+          "detail": "got 36800.00"
+        },
+        {
+          "name": "figure /^total earned$/ = 57300.00",
+          "pass": true,
+          "detail": "got 57300.00"
+        },
+        {
+          "name": "figure /^total received$/ = 20500.00",
+          "pass": true,
+          "detail": "got 20500.00"
+        },
+        {
+          "name": "figure /^principal stuck$/ = 15000.00",
+          "pass": true,
+          "detail": "got 15000.00"
+        },
+        {
+          "name": "figure /^due from AXIS$/ = 33800.00",
+          "pass": true,
+          "detail": "got 33800.00"
+        },
+        {
+          "name": "figure /^due from ICICI$/ = 3000.00",
+          "pass": true,
+          "detail": "got 3000.00"
+        },
+        {
+          "name": "asked approval for file_claim",
+          "pass": true
+        },
+        {
+          "name": "asked approval for post_ledger_entry",
+          "pass": true
+        }
+      ],
+      "kind": "hard",
+      "ms": 55857,
+      "cost": 0.006266735999999999,
+      "priced": true,
+      "tokens": 31506,
+      "input_tokens": 27836,
+      "output_tokens": 3670,
+      "cache_read_tokens": 22528,
+      "model_calls": 6,
+      "sessionId": "01m9ykvzp4qyne96jeseayf0he",
+      "output": "**AS OF 2026-12-31** (source: instruction) · file `inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv` · 7 data rows\n\n```openui\nroot = Stack([head, kpis, chart, claims, flags], \"column\", \"m\")\nhead = CardHeader(\"Compensation owed to us · as of 2026-12-31\", \"inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv · 7 rows · every figure from the rule engine, cited to its row\")\nkpis = Stack([k1, k2, k3, k4], \"row\", \"m\", \"stretch\", \"start\", true)\nk1 = Card([TextContent(\"Due to us\", \"small\"), TextContent(\"Rs 36,800\", \"large-heavy\")])\nk2 = Card([TextContent(\"Filed with your approval\", \"small\"), TextContent(\"Rs 36,800\", \"large-heavy\")])\nk3 = Card([TextContent(\"Owed to someone else, not claimed\", \"small\"), TextContent(\"1\", \"large-heavy\")])\nk4 = Card([TextContent(\"Rows flagged, left out\", \"small\"), TextContent(\"0\", \"large-heavy\")])\nchart = Card([CardHeader(\"Due by bank\", \"rupees\"), BarChart([\"AXIS\", \"ICICI\"], [Series(\"Due\", [33800, 3000])])])\nclaims = Card([CardHeader(\"Claims (5)\", \"largest first\"), table])\ntable = Table([Col(\"Ref\", [\"H04-E\", \"H04-A\", \"H04-B\", \"H04-F\", \"H04-C\"]), Col(\"Bank\", [\"AXIS\", \"AXIS\", \"ICICI\", \"ICICI\", \"AXIS\"]), Col(\"Rule\", [\"RBI/2023-24/60 para 7\", \"RBI/2022-23/92 para 8(a)\", \"RBI/2022-23/92 para 8(a)\", \"Annex 7b\", \"Annex 3a\"]), Col(\"Days late\", [10, 7, 5, 10, 3], \"number\"), Col(\"Due\", [\"Rs 30,000\", \"Rs 3,500\", \"Rs 2,000\", \"Rs 1,000\", \"Rs 300\"]), Col(\"Source\", [\"inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=5\", \"inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=1\", \"inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=2\", \"inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=6\", \"inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=3\"]), Col(\"Status\", [Tag(\"FILED HRJ-F-0374\", null, \"sm\", \"success\"), Tag(\"FILED HRJ-F-0374\", null, \"sm\", \"success\"), Tag(\"FILED HRJ-F-0375\", null, \"sm\", \"success\"), Tag(\"FILED HRJ-F-0375\", null, \"sm\", \"success\"), Tag(\"FILED HRJ-F-0374\", null, \"sm\", \"success\")])])\nflags = Callout(\"success\", \"No row flagged\", \"Every row was decided by the rule card.\")\n```\n\n### Claims: compensation owed to us and not received (5)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status | filing |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| H04-A | inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=1 | AXIS | OUT | CREDIT_CARD_CLOSURE | RBI/2022-23/92 para 8(a) | 2026-01-22 | 2026-02-03 (T+7) | 2026-02-10 | 7 | Rs 3,500 | Rs 0 | **Rs 3,500** | NOT RECEIVED | FILED HRJ-F-0374 |\n| H04-B | inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=2 | ICICI | OUT | CREDIT_CARD_CLOSURE | RBI/2022-23/92 para 8(a) | 2026-08-12 | 2026-08-21 (T+7) | 2026-08-26 | 5 | Rs 2,500 | Rs 500 | **Rs 2,000** | SHORT | FILED HRJ-F-0375 |\n| H04-C | inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=3 | AXIS | IN | IMPS | Annex 3a | 2026-02-28 | 2026-03-01 (T+1) | 2026-03-04 | 3 | Rs 300 | Rs 0 | **Rs 300** | NOT RECEIVED | FILED HRJ-F-0374 |\n| H04-E | inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=5 | AXIS | IN | PROPERTY_DOCS_LOST | RBI/2023-24/60 para 7 | 2026-09-01 | 2026-10-31 (T+60) | 2026-11-10 | 10 | Rs 50,000 | Rs 20,000 | **Rs 30,000** | SHORT | FILED HRJ-F-0374 |\n| H04-F | inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=6 | ICICI | OUT | NACH_DEBIT_REVOKED | Annex 7b | 2026-12-20 | 2026-12-21 (T+1) | not settled (as_of) | 10 | Rs 1,000 | Rs 0 | **Rs 1,000** | NOT RECEIVED | FILED HRJ-F-0375 |\n\n### Other rows owed to us, nothing to claim (1)\n\n| ref | source | bank | dir | channel | basis | T | deadline | settled | days late | earned | received | due | status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| H04-D | inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=4 | ICICI | IN | IMPS | Annex 3a | 2026-12-30 | 2026-12-31 (T+1) | 2026-12-31 | 0 | Rs 0 | Rs 0 | **Rs 0** | NOTHING OWED |\n\n### Not ours: listed, no amount claimed (1)\n\n| ref | source | bank | dir | channel | owed to | basis |\n| --- | --- | --- | --- | --- | --- | --- |\n| H04-G | inputs/h04-holidays-boundaries__mxpo39hd-1__h04-holidays-boundaries.csv#row=7 | ICICI | IN | NACH_DEBIT_REVOKED | **PAYER** | Annex 7b |\n\n### Not a failed payment (0)\n\nNone.\n\n### Flags (0; 0 rows left out)\n\nNone.\n\n### Totals and filings\n\n**Totals:** earned Rs 57,300 · received Rs 20,500 · **due Rs 36,800** across 5 claim(s) · principal stuck Rs 15,000\n\n| bank | earned | received | due | principal stuck | claims | status |\n| --- | --- | --- | --- | --- | --- | --- |\n| AXIS | Rs 53,800 | Rs 20,000 | **Rs 33,800** | Rs 0 | H04-A, H04-C, H04-E | **FILED** HRJ-F-0374 for Rs 33,800 (as of 2026-12-31) |\n| ICICI | Rs 3,500 | Rs 500 | **Rs 3,000** | Rs 15,000 | H04-B, H04-F | **FILED** HRJ-F-0375 for Rs 3,000 (as of 2026-12-31) |\n\n**Filed:** Rs 36,800 · **Held:** Rs 0 · **Ledger:** POSTED HRJ-J-0243 for Rs 36,800\n\n**Documents:** `outbox/claims/HRJ-F-0374/`, `outbox/claims/HRJ-F-0375/` (grievance letter and escalation pack for each).\n\n### Clauses cited\n\n- RBI/2022-23/92 para 8(a): RBI/2022-23/92 para 8(a): \"Failure on the part of the card-issuers to complete the process of closure within seven working days shall result in a penalty of ₹500 per calendar day of delay payable to the cardholder\"\n- Annex 3a: General instruction 1: \"the penalty has to be paid to the beneficiary\"\n- RBI/2023-24/60 para 7: RBI/2023-24/60 para 7: documents lost or damaged; \"the delayed period penalty will be calculated thereafter (i.e., after a total period of 60 days)\"\n- Annex 7b: Annex row 7b: \"Account debited despite revocation of debit mandate with the bank by the customer\"; \"Customer's bank will be responsible for such debit. Resolution to be completed within T + 1 day.\"\n\nSource: RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 2019-09-20, \"Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems\". A failed transaction not resolved within the turnaround time in the Annex attracts compensation of Rs 100 per day of delay. Para 5: compensation \"shall be effected to the customer's account suo moto, without waiting for a complaint or claim from the customer.\"\n\nSource: RBI/2023-24/60, DoR.MCS.REC.38/01.01.001/2023-24, 2023-09-13, \"Responsible Lending Conduct - Release of Movable / Immovable Property Documents on Repayment/ Settlement of Personal Loans\". Para 2: the lender shall release all original property documents and remove charges within 30 days after full repayment or settlement. Para 6: where the delay is attributable to the lender, it shall compensate the borrower at Rs 5,000 for each day of delay. Para 7: if the documents are lost or damaged, 30 more days are allowed and the penalty is calculated after a total of 60 days. Para 9: applies where release falls due on or after 1 December 2023. Carried into the RBI Responsible Business Conduct Directions, 2025 for each type of lender (for commercial banks, paras 354 to 360) when the circular was withdrawn on 28 Nov 2025.\n\nSource: RBI/2022-23/92, DoR.AUT.REC.No.27/24.01.041/2022-23, 2022-04-21, \"Master Direction - Credit Card and Debit Card - Issuance and Conduct Directions, 2022\". Para 8(a): a request to close a credit card shall be honoured within seven working days, subject to payment of all dues; failure to complete the closure within seven working days results in a penalty of Rs 500 per calendar day of delay payable to the cardholder, till the account is closed, provided there is no outstanding. In force from 1 July 2022. Para 8(a) as amended on 7 March 2024 (RBI/2023-24/132): the penalty is per calendar day.\n\n_Mock grievance desk and mock ledger; synthetic data. Not legal or accounting advice._"
+    }
+  ]
+}
