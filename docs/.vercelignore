@@ -1,3 +1,9 @@
-.env*
-.vercel
-*.md
+/*
+!index.html
+!check
+!me
+!assets
+!img
+!brief.pdf
+!slides.pdf
+!vercel.json
