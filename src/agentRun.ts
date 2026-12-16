@@ -1,8 +1,8 @@
 import { config } from './config.ts';
 import { ForgeClient, agentDefinition, type TurnHandlers, type TurnResult } from './forge.ts';
 
-// One agent run with resilience: retry the primary model once, then switch the
-// same TrueForge session to the fallback model and continue, so history survives.
+// One agent run with resilience: retry the primary model once, then run the task on the
+// fallback model in a new TrueForge session with the same task.
 
 export interface RunResult extends TurnResult { ms: number; usedFallback: boolean; attempts: string[] }
 
@@ -20,9 +20,10 @@ export async function runAgent(forge: ForgeClient, input: string, h: TurnHandler
   attempts.push(`${config.model} retry: ${r.status}`);
   if (r.status !== 'error' || !config.fallbackModel) return { ...r, ms: Date.now() - t0, usedFallback: false, attempts };
 
-  log(`switching session ${r.sessionId} to fallback model ${config.fallbackModel}`);
-  await forge.updateSessionAgent(r.sessionId, agentDefinition(config.fallbackModel).manifest);
-  const f = await forge.runTurn(cont, h, { sessionId: r.sessionId });
+  // TrueForge will not change the agent of a session it has named, so the fallback gets a new session with the
+  // same task. Filing is safe to repeat: file_claim refuses a claim the register already holds.
+  log(`starting a new session on fallback model ${config.fallbackModel}`);
+  const f = await forge.runTurn(input, h, { spec: agentDefinition(config.fallbackModel).manifest });
   attempts.push(`${config.fallbackModel}: ${f.status}`);
   return { ...f, toolCalls: [...r.toolCalls, ...f.toolCalls], ms: Date.now() - t0, usedFallback: true, attempts };
 }
