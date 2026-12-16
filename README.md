@@ -10,6 +10,30 @@ The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundr
 
 <p><img src="docs/img/phone.png" alt="The phone check: HDFC BANK owes you Rs 600" height="420"> <img src="docs/img/dashboard.png" alt="The dashboard: every rupee owed across four laws" height="420"></p>
 
+## For the judges: where to see each thing
+
+**The five must-haves**
+
+| Must-have | Where you see it |
+| --- | --- |
+| 1. Runs on TrueForge | Every run is a TrueForge session: UI at http://localhost:8790 → Agents → **finance-agent** → Sessions, with each turn and tool call. The repo never calls a model provider; `test/core.test.ts` ("eligibility: src/ never calls a model provider directly") fails if it does |
+| 2. Uses tools through MCP | Our MCP server ([`src/mcp/tools.ts`](src/mcp/tools.ts)): `scan_failed_payments` reads the register through the rule engine, `file_claim` and `post_ledger_entry` act, `submit_report` builds the checked report |
+| 3. A human approves anything consequential | `file_claim` (sends a claim) and `post_ledger_entry` (changes the books) are in `require_approval_for_tools`; the session pauses for **Allow / Deny**. `test/core.test.ts` ("safety: every action tool needs approval") fails if an action tool is not gated, and "agent spec: names only tools the MCP server has" catches a misspelt gate, the bug we fixed upstream in TrueForge |
+| 4. Every number traces to its input | Every figure carries `file#row=N`; `submit_report` recomputes each one from the rows it cites and rejects the report if any does not match ([`src/copeybara/final.ts`](src/copeybara/final.ts)) |
+| 5. Works on input it has not seen | [`docs/RUBRIC.md`](docs/RUBRIC.md) lets you make a case and its answer by hand; 26 of our 35 cases are hard ones; 600 random registers are checked against a second implementation on every `npm test` |
+
+**The seven criteria**
+
+| Criterion | The evidence |
+| --- | --- |
+| Live run (20) | Same one-line instruction for every input ([`src/instruction.ts`](src/instruction.ts)). Hard input is flagged or stopped, never guessed: unknown channel, impossible date, duplicate ref, missing column, a hidden instruction in a note. Run of show: [`docs/DEMO.md`](docs/DEMO.md) |
+| Measured accuracy (15) | **35 of 35, twice**, live on the default model; 35 of 35 on Sonnet 5.5; raw files per case in [`evals/results/`](evals/results/), summary in [`docs/RESULTS.md`](docs/RESULTS.md). `npm run eval` reruns it and prints the score |
+| Trust and safety (15) | Approval means what the reviewer saw: on Allow the file is hashed and the engine re-run, and a changed amount, file, date, bank or someone else's money is refused ([`test/claims.test.ts`](test/claims.test.ts), "refused: ..."). Never filed twice. Notes never reach the model. **0 claims ever filed for money owed to someone else** |
+| TrueForge depth (20) | Two saved agents, an active monthly **schedule**, remote MCP with a bearer token, per-tool approval, tool allow-list, sessions over the SDK, **fallback model in the same session**, gateway as a provider, per-turn cost and cache metrics. Table: [TrueForge features used](#trueforge-features-used-and-where) |
+| Real problem (10) | Four RBI rules that pay per day of delay, owed whether or not you complain, almost never collected. A phone check anyone can use: https://copey-claims.vercel.app/check |
+| Cost and efficiency (10) | The model does no maths: about 5 calls a run, flat for 8 rows or 2,000. **Routed to a cheaper model with evidence**: DeepSeek V4.1 Flash matches Sonnet 5.5 at **USD 0.003 a run (26× cheaper), 9.8 s, 86% of input from cache**. All our eval runs used USD 3.41 of 50 |
+| Bonus: TrueForge contribution | Pull request [truefoundry/trueforge#1786](https://github.com/truefoundry/trueforge/pull/1786) with a test, and issues #1785, #1787, #1788. See [below](#trueforge-contribution) |
+
 ## Results
 
 | | Correct | Wrong claims filed | Cost per run | Time per run |
