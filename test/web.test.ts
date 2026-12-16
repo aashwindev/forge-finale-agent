@@ -26,7 +26,7 @@ const until = async <T>(f: () => T | undefined | false): Promise<T> => { for (le
 const waiting = (id: string) => { const run = getRun(id)!; const answered = new Set(run.events.filter(e => e.type === 'decision').map(e => (e as any).id)); return run.events.find(e => e.type === 'approval' && !answered.has(e.id)) as Extract<RunEvent, { type: 'approval' }> | undefined; };
 
 test('web: pages are served, with headers that keep scripts and framing to this app', async () => {
-  for (const [path, text] of [['/', 'The law already owes you money'], ['/assets/landing.js', 'data-local'], ['/assets/brand/mark.svg', 'c4fa4f'], ['/app', 'Run the audit'], ['/check', 'What happened?'], ['/me', 'Found for you'], ['/assets/me.js', 'Copeybara phone check'], ['/assets/app.js', 'EventSource'], ['/desk/', 'Claims desk']] as const) {
+  for (const [path, text] of [['/', 'Your bank owes you money'], ['/assets/landing.js', 'data-local'], ['/assets/brand/mark.svg', 'c4fa4f'], ['/app', 'Run the audit'], ['/check', 'What happened?'], ['/me', 'Found for you'], ['/assets/me.js', 'Copeybara phone check'], ['/assets/app.js', 'EventSource'], ['/desk/', 'Claims desk']] as const) {
     const r = await get(path);
     assert.equal(r.status, 200, path);
     assert.ok((await r.text()).includes(text), path);
