@@ -1,6 +1,6 @@
 {
   "name": "finance-agent",
-  "description": "Harjana: audits a register for the compensation RBI rules make banks and lenders pay per day of delay (failed payments, property papers, credit reports, credit card closure), files one claim per bank and books the receivable. A rule engine computes every figure with its source row; every claim and every ledger entry waits for human approval.",
+  "description": "Copeybara: audits a register for the compensation RBI rules make banks and lenders pay per day of delay (failed payments, property papers, credit reports, credit card closure), files one claim per bank and books the receivable. A rule engine computes every figure with its source row; every claim and every ledger entry waits for human approval.",
   "manifest": {
     "model": { "type": "fixed", "name": "{{MODEL}}", "params": { "temperature": 0, "parallel_tool_calls": false } },
     "instructions": "{{INSTRUCTIONS}}",

@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { ROOT, config } from '../config.ts';
 import { listInputs, tableFrom, decodeText, MAX_ROWS } from '../data.ts';
-import { RULE_CARD, StopError, scan } from '../harjana/engine.ts';
-import { readRegister } from '../harjana/register.ts';
+import { RULE_CARD, StopError, scan } from '../copeybara/engine.ts';
+import { readRegister } from '../copeybara/register.ts';
 import { buildDesk } from '../../scripts/desk.ts';
 import { forgeStatus, getRun, startRun, type Mode } from './runs.ts';
 import { banksView, curve, evidence, followUpView, insight, letterPreview, probe } from './insight.ts';
@@ -13,7 +13,7 @@ import { caseCsv, checkCase, type CaseInput } from '../consumer/check.ts';
 
 // `npm run web`: the landing page and the reviewer app, on loopback only.
 //
-//   /            what Harjana is
+//   /            what Copeybara is
 //   /app         pick or upload a register, run the audit, answer each approval, read the report
 //   /desk/       every filing, letter, ledger entry and report so far
 //
@@ -176,7 +176,7 @@ if (import.meta.filename === process.argv[1]) {
   createApp().listen(port, host, async () => {
     if (host !== '127.0.0.1') for (const ip of lanAddresses()) console.log(`Phone page  http://${ip}:${port}/check   (open to the local network)`);
     const s = await forgeStatus();
-    console.log(`Harjana  http://localhost:${port}        landing page\n         http://localhost:${port}/app    run an audit and answer approvals\n         http://localhost:${port}/desk/  filings, letters, ledger, reports\n`);
+    console.log(`Copeybara  http://localhost:${port}        landing page\n         http://localhost:${port}/app    run an audit and answer approvals\n         http://localhost:${port}/desk/  filings, letters, ledger, reports\n`);
     console.log(s.model ? `Agent mode is available: TrueForge at ${s.url}, model ${s.model}.` : `TrueForge is not reachable at ${s.url} (or no model is configured), so only tools-only mode is available: no model in the loop.\nFor the agent: fill in .env, run \`npm start\`, then reload the page.`);
   });
 }

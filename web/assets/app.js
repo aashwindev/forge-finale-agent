@@ -1,6 +1,6 @@
 // The reviewer screen. It shows what the server sends and posts the reviewer's answers; it computes nothing.
 // Text from the server is set with textContent. The one exception is the final report, which the server
-// builds as HTML from the checked report with every value escaped (src/harjana/html.ts).
+// builds as HTML from the checked report with every value escaped (src/copeybara/html.ts).
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const api = async (path, body) => {

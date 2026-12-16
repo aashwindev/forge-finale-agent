@@ -1,5 +1,5 @@
 import { tableFrom } from '../data.ts';
-import { RULE_CARD, StopError, scan, type OursRow, type Scan } from '../harjana/engine.ts';
+import { RULE_CARD, StopError, scan, type OursRow, type Scan } from '../copeybara/engine.ts';
 import { caseCsv, kindOf, letter } from './check.ts';
 import { importStatement } from './statement.ts';
 import { h, post, streamRun } from './runview.ts';
@@ -17,10 +17,10 @@ const inr = (p: number) => '₹' + (p / 100).toLocaleString('en-IN', { maximumFr
 const HEADER = 'ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid';
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
-let sources: Source[] = JSON.parse(store.get('harjana.sources') ?? '[]');
+let sources: Source[] = JSON.parse(store.get('copeybara.sources') ?? '[]');
 let server: { model: string | null } | null = null;
-let filed: string[] = JSON.parse(store.get('harjana.filed') ?? '[]');
-const save = () => { store.set('harjana.sources', JSON.stringify(sources)); store.set('harjana.filed', JSON.stringify(filed)); };
+let filed: string[] = JSON.parse(store.get('copeybara.filed') ?? '[]');
+const save = () => { store.set('copeybara.sources', JSON.stringify(sources)); store.set('copeybara.filed', JSON.stringify(filed)); };
 
 const register = () => `${HEADER}\n${sources.map(s => s.rows.trim()).filter(Boolean).join('\n')}\n`;
 const LAW_ICON: Record<string, string> = { FAILED_PAYMENTS: '💳', PROPERTY_DOCS: '🏠', CREDIT_REPORT: '📊' };
@@ -68,7 +68,7 @@ function render() {
   $('total').textContent = inr(s.totals.due);
   $('totalsub').textContent = owed.length
     ? `${owed.length} claim${owed.length === 1 ? '' : 's'} on ${new Set(owed.map(o => o.bank)).size === 1 ? 'one bank or lender' : `${new Set(owed.map(o => o.bank)).size} banks and lenders`}${growing ? `, growing by ${inr(growing)} every day` : ''}. Worked out on this device by the rule engine.`
-    : 'Nothing owed to you in what you connected. Harjana never claims money that is someone else\'s.';
+    : 'Nothing owed to you in what you connected. Copeybara never claims money that is someone else\'s.';
 
   found.replaceChildren(...[...new Set(owed.map(o => o.bank))].map(bank => {
     const rows = owed.filter(o => o.bank === bank);
@@ -87,7 +87,7 @@ function render() {
   others.replaceChildren(...[...notOurs, ...flags, ...fine].map(t => h('li', '', t)));
   $('others-w').hidden = !others.children.length;
   $('file').hidden = !owed.length;
-  $('file-go').textContent = server ? `File ${owed.length} claim${owed.length === 1 ? '' : 's'} with Harjana` : 'Filing runs on the Harjana server';
+  $('file-go').textContent = server ? `File ${owed.length} claim${owed.length === 1 ? '' : 's'} with Copeybara` : 'Filing runs on the Copeybara server';
   $('file-go').toggleAttribute('disabled', !server);
   $('file-note').textContent = server
     ? `${server.model ? `The agent runs on TrueForge (${server.model}).` : 'TrueForge is not running, so the tools run in order with no model.'} Each claim waits for you to allow it. Nothing is sent to a real bank: this is a demo with a mock grievance desk.`
@@ -133,8 +133,8 @@ async function fileAll() {
 const STAGES = ['Filed', 'Bank has 30 days', 'Ombudsman open', 'Paid'];
 async function renderTracker() {
   const box = $('tracker');
-  if (!server) { box.replaceChildren(h('p', 'hint', 'Claims you file through Harjana are tracked here: what each bank has paid, what is still owed, and when the RBI Ombudsman route opens.')); return; }
-  const later: { file: string; as_of: string | null } | null = JSON.parse(store.get('harjana.later') ?? 'null');
+  if (!server) { box.replaceChildren(h('p', 'hint', 'Claims you file through Copeybara are tracked here: what each bank has paid, what is still owed, and when the RBI Ombudsman route opens.')); return; }
+  const later: { file: string; as_of: string | null } | null = JSON.parse(store.get('copeybara.later') ?? 'null');
   const target = later?.file ?? filed.at(-1);
   if (!target) { box.replaceChildren(h('p', 'hint', 'Nothing filed yet. File your claims above and they will be tracked here until they are paid.')); return; }
   // The register filed today is read as of today; a newer statement is read as of its own latest date.
@@ -164,7 +164,7 @@ async function newerStatement(text: string) {
   const up = await post('/api/inputs', { name, text: `${HEADER}\n${rows.join('\n')}\n` });
   const j = await up.json();
   if (!up.ok) { $('tracker').append(h('p', 'err', j.error)); return; }
-  store.set('harjana.later', JSON.stringify({ file: j.file, as_of: r.last_date }));
+  store.set('copeybara.later', JSON.stringify({ file: j.file, as_of: r.last_date }));
   renderTracker();
 }
 
@@ -183,7 +183,7 @@ function init() {
   $('file-go').onclick = fileAll;
   $('later-file').onchange = e => readFile(e.target as HTMLInputElement, newerStatement);
   $('later-sample').onclick = () => newerStatement(laterStatement);
-  $('reset').onclick = () => { sources = []; filed = []; try { localStorage.removeItem('harjana.later'); } catch { /* */ } save(); render(); };
+  $('reset').onclick = () => { sources = []; filed = []; try { localStorage.removeItem('copeybara.later'); } catch { /* */ } save(); render(); };
   // Served by the app at /me the quick check is /check; on a static host it is the sibling folder.
   $<HTMLAnchorElement>('quick').href = location.pathname.endsWith('/') ? '../check/' : '/check';
   fetch('/api/status').then(r => (r.ok ? r.json() : null)).then(s => { server = s && 'max_rows' in s ? { model: s.model } : null; $('later-w').hidden = !server; render(); }).catch(() => render());

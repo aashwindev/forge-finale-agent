@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { config } from '../src/config.ts';
-import { markdownToHtml, page } from '../src/harjana/html.ts';
+import { markdownToHtml, page } from '../src/copeybara/html.ts';
 
 config.outboxDir = mkdtempSync(join(tmpdir(), 'outbox-desk-'));
 config.reportsDir = mkdtempSync(join(tmpdir(), 'out-desk-'));
@@ -17,7 +17,7 @@ test('html: text from a document is escaped before any markup is added', () => {
   assert.match(html, /<td>A1<\/td><td>&lt;img src=x onerror=1&gt; <b>Rs 300<\/b> <code>a&amp;b<\/code><\/td>/);
   assert.match(html, /<ul><li>one &quot;quoted&quot;<\/li><\/ul>/);
   assert.match(html, /<p class="stop">STOP: bad &lt;b&gt;file&lt;\/b&gt;<\/p>/);
-  assert.match(page('a <b>', '<p>x</p>', 'c & d'), /<title>a &lt;b&gt; · Harjana<\/title>[\s\S]*<span>c &amp; d<\/span>/);
+  assert.match(page('a <b>', '<p>x</p>', 'c & d'), /<title>a &lt;b&gt; · Copeybara<\/title>[\s\S]*<span>c &amp; d<\/span>/);
 });
 
 test('html: amounts are right-aligned and FILED and HELD are marked', () => {

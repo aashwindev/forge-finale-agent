@@ -48,7 +48,7 @@ async function audit(file: string, asOf: string | undefined, deny: Record<string
   show(done.split('\n').filter(l => /^(REPORT|STOP|\*\*Totals|\*\*Filed|\| [A-Z ]+ \| Rs )/.test(l)).join('\n'));
 }
 
-console.log(dim('Harjana demo: tool code only. No model and no TrueForge are in this loop; the reviewer is scripted.'));
+console.log(dim('Copeybara demo: tool code only. No model and no TrueForge are in this loop; the reviewer is scripted.'));
 
 step('1. Month-end register, as of 30 Nov 2026. The reviewer allows HDFC and ICICI and denies SBI.');
 await audit('data/samples/normal.csv', '2026-11-30', { SBI: 'principal dispute is open' });

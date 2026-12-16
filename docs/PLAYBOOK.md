@@ -2,9 +2,9 @@
 
 Code freeze: **16 Dec 2026, 11:00 IST**, tag `finale`. Presentation: 6 min with a live run, then 5 min of questions. Judges score only what they see in the demo, the TrueForge session and the repo at freeze.
 
-## 1. Choosing the task (on this branch: Harjana)
+## 1. Choosing the task (on this branch: Copeybara)
 
-**Chosen on `harman/harjana`:** compensation banks owe on failed payments under the RBI turnaround-time circular. Against the questions below: a judge builds a register row in a minute and works the answer with the rule card and a calendar; the hard cases are natural (opposite direction, merchant rows, unknown channel, impossible dates, duplicate refs, hidden instructions); filing a claim and booking the receivable both need approval; all arithmetic is in the rule engine; the person is a small firm's accountant at month end.
+**Chosen on `harman/copeybara`:** compensation banks owe on failed payments under the RBI turnaround-time circular. Against the questions below: a judge builds a register row in a minute and works the answer with the rule card and a calendar; the hard cases are natural (opposite direction, merchant rows, unknown channel, impossible dates, duplicate refs, hidden instructions); filing a claim and booking the receivable both need approval; all arithmetic is in the rule engine; the person is a small firm's accountant at month end.
 
 Pick a task where a judge can work out the right answer by hand. The live run on judges' inputs (20) and measured accuracy (15) are a third of the score, and a hand-checkable answer is what makes both reliable. Go narrow: one job done end to end.
 

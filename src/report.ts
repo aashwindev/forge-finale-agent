@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from './config.ts';
 import { cell, formatPaise, loadTable, parseRef, toPaise, type Table } from './data.ts';
-import { scan, type Scan, type Totals } from './harjana/engine.ts';
+import { scan, type Scan, type Totals } from './copeybara/engine.ts';
 
 // The agent's final output. submit_report checks every figure against the inputs
 // in code before accepting it, so a number that cannot be traced never reaches the user.

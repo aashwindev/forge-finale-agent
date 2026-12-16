@@ -81,7 +81,7 @@ function show(v: Verdict) {
       parts.push(esc);
     }
     if (server) {
-      const go = h('button', 'btn agent', 'File it through Harjana\'s agent');
+      const go = h('button', 'btn agent', 'File it through Copeybara\'s agent');
       go.onclick = () => fileWithAgent(go);
       parts.push(h('h3', '', 'Or let the agent file it'), h('p', 'hint', 'Starts a real run on TrueForge. The claim waits for your approval before anything is filed.'), go, h('div', 'run'));
       (parts.at(-1) as HTMLElement).id = 'run';
@@ -97,7 +97,7 @@ async function fileWithAgent(btn: HTMLElement) {
   btn.setAttribute('disabled', '');
   const box = $('run');
   let r: Response;
-  try { r = await post('/api/check/run', input()); } catch { box.append(h('p', 'err', 'The laptop running Harjana cannot be reached.')); return; }
+  try { r = await post('/api/check/run', input()); } catch { box.append(h('p', 'err', 'The laptop running Copeybara cannot be reached.')); return; }
   const j = await r.json();
   if (!r.ok) { box.append(h('p', 'err', j.error ?? 'The run could not start.')); btn.removeAttribute('disabled'); return; }
   streamRun(j.id, box);

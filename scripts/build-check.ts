@@ -33,7 +33,7 @@ export async function bundleCheck(entry = 'page'): Promise<string> {
   const out = await build({
     entryPoints: [join(ROOT, `src/consumer/${entry}.ts`)], bundle: true, loader: { '.csv': 'text' }, write: false, format: 'iife', platform: 'browser',
     target: 'es2020', minify: true, legalComments: 'none', plugins: [browserStubs],
-    banner: { js: '/* Harjana phone check: built by `npm run build:check` from src/consumer/page.ts and data/rule-card.json. Do not edit. */' },
+    banner: { js: '/* Copeybara phone check: built by `npm run build:check` from src/consumer/page.ts and data/rule-card.json. Do not edit. */' },
   });
   return out.outputFiles[0].text;
 }

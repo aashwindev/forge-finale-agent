@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Harjana: one-page brief</title><style>
+<!doctype html><html><head><meta charset="utf-8"><title>Copeybara: one-page brief</title><style>
 @page{size:A4;margin:9mm 13mm}*{box-sizing:border-box}
 body{font:8.8pt/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#1c2430;margin:0}
 h1{font-size:22pt;margin:0;letter-spacing:-.5px;color:#0d3b4f}
@@ -13,8 +13,8 @@ table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:3px 0}td,th{bor
 .qr{float:right;width:24mm;margin:-14mm 0 0 6px;text-align:center;font-size:7pt;color:#556}.qr img{width:24mm;height:24mm;display:block}
 </style></head><body>
 <div class="qr"><img src="img/qr-check.png" alt="QR code">Try it on a phone</div>
-<h1>Harjana</h1>
-<div class="tag">India's laws make banks and lenders pay you for every day they are late. Harjana finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</div>
+<h1>Copeybara</h1>
+<div class="tag">India's laws make banks and lenders pay you for every day they are late. Copeybara finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</div>
 <div class="cols"><div>
 <h2>Problem</h2>
 <p>Four RBI rules set a deadline and a fixed amount per day of delay, payable whether or not the customer complains: failed payments (RBI/2019-20/67, ₹100 a day after T+1 or T+5, "suo moto"), property papers after a loan is closed (RBI/2023-24/60, <b>₹5,000 a day</b> after 30 days, 60 if lost), credit reports not corrected (RBI/2023-24/72, ₹100 a day after 30 days), and credit cards not closed (RBI/2022-23/92 para 8(a), ₹500 a day after 7 working days). Almost nobody collects, because nobody has time to check. The hard part is who is owed: for a failed transfer you sent, the rule pays the person you were paying.</p>
@@ -22,7 +22,7 @@ table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:3px 0}td,th{bor
 <p><b>Anyone</b> on a phone (<code>/check</code>, hosted, 30 seconds, nothing leaves the page). <b>A person each month</b> (<code>/me</code>): connect the CSV statement every bank lets you download, add closed loans and credit complaints, see every claim, file with approval, track each claim to payment. <b>A firm's accountant</b> (<code>/app</code>): a month's register of up to 2,000 payments. The CA firm with 200 clients is the channel.</p>
 <h2>How it works on TrueForge</h2>
 <div class="flow"><div><b>Rule engine</b>A rule card per law: deadline, ₹ per day, who is owed, in force from. Every figure in paise with its <code>file#row=N</code></div><div><b>Model relays</b>Sequences MCP tools; has no field for a number. The report is built and re-checked in code</div><div class="gate"><b>Person approves</b><code>file_claim</code>, <code>post_ledger_entry</code> gated by name; re-hashed and re-run on approval</div></div>
-<p>Two saved agents: <b>finance-agent</b> (files, approval-gated) and <b>harjana-watch</b> (read-only, one tool) on a TrueForge <b>schedule</b>, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: remote MCP with a bearer token, tool allow-list and preload, sessions and streamed turns through the SDK, fallback model inside the same session, the gateway as a custom provider, per-turn token and cost metrics, compaction.</p>
+<p>Two saved agents: <b>finance-agent</b> (files, approval-gated) and <b>copey-watch</b> (read-only, one tool) on a TrueForge <b>schedule</b>, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: remote MCP with a bearer token, tool allow-list and preload, sessions and streamed turns through the SDK, fallback model inside the same session, the gateway as a custom provider, per-turn token and cost metrics, compaction.</p>
 </div><div>
 <h2>Results</h2>
 <table><tr><th></th><th>Correct</th><th>Cost / run</th><th>Time</th></tr>

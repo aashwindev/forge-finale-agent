@@ -1,6 +1,6 @@
-# Harjana: the money India's laws say you are owed, found and claimed
+# Copeybara: the money India's laws say you are owed, found and claimed
 
-**RBI rules make banks and lenders pay you for every day they are late: ₹100 a day for a failed payment, ₹5,000 a day for property papers not returned after a loan is closed, ₹100 a day for a credit report not corrected, ₹500 a day for a credit card not closed. It is owed whether or not you complain. Almost nobody collects it, because nobody has the time to check. Harjana reads your records, finds every rupee the law says you are owed, proves it row by row, files the claim when you approve, and tracks it until you are paid.**
+**RBI rules make banks and lenders pay you for every day they are late: ₹100 a day for a failed payment, ₹5,000 a day for property papers not returned after a loan is closed, ₹100 a day for a credit report not corrected, ₹500 a day for a credit card not closed. It is owed whether or not you complain. Almost nobody collects it, because nobody has the time to check. Copeybara reads your records, finds every rupee the law says you are owed, proves it row by row, files the claim when you approve, and tracks it until you are paid.**
 
 Try it on your phone: **https://aashwindev.github.io/forge-finale-agent/check/** (30 seconds, nothing leaves the page) · the dashboard: **https://aashwindev.github.io/forge-finale-agent/me/**
 
@@ -27,16 +27,16 @@ Cost is measured from TrueForge's per-turn token metrics and the list prices in 
 | Credit report not corrected: RBI/2023-24/72, now para 17 of the Credit Information Reporting Directions, 2025 | 30 days from the complaint | ₹100 | every borrower with a wrong credit record |
 | Credit card not closed: RBI/2022-23/92 para 8(a), as amended 7 Mar 2024 | 7 working days | ₹500 | every cardholder who asked to close a card |
 
-Each is an entry in [`data/rule-card.json`](data/rule-card.json) with its clause, deadline, amount per day, recipient by direction and the date it came into force. The engine ([`src/harjana/engine.ts`](src/harjana/engine.ts)) holds no law-specific number.
+Each is an entry in [`data/rule-card.json`](data/rule-card.json) with its clause, deadline, amount per day, recipient by direction and the date it came into force. The engine ([`src/copeybara/engine.ts`](src/copeybara/engine.ts)) holds no law-specific number.
 
 ## Four ways in
 
 | Who | Where | What it does |
 | --- | --- | --- |
 | **Anyone, on a phone** | `/check`, also [hosted](https://aashwindev.github.io/forge-finale-agent/check/) | Pick what went wrong (ATM took money, loan closed and papers not back, credit report wrong, card not closed, money due came late), enter two dates, get "HDFC owes you ₹600" with the sum, the clause and a letter to send. Served by `npm run web` it can hand the case to the agent: a real TrueForge run whose claim waits for approval on the phone |
-| **A person, every month** | `/me`, also [hosted](https://aashwindev.github.io/forge-finale-agent/me/) | Connect a bank statement (the CSV every bank lets you download; Harjana pairs each debit with its late reversal), add closed loans and credit complaints. See every rupee owed across all four laws, file them all with one approval per bank, and track each claim from filing through the bank's 30 days and the Ombudsman until it is paid. Load next month's statement and it shows what each bank has paid since |
+| **A person, every month** | `/me`, also [hosted](https://aashwindev.github.io/forge-finale-agent/me/) | Connect a bank statement (the CSV every bank lets you download; Copeybara pairs each debit with its late reversal), add closed loans and credit complaints. See every rupee owed across all four laws, file them all with one approval per bank, and track each claim from filing through the bank's 30 days and the Ombudsman until it is paid. Load next month's statement and it shows what each bank has paid since |
 | **A firm's accountant** | `/app` and `npm run agent` | Audit a month's payment register: findings board, evidence per payment, each claim and the ledger entry stopping for Allow or Deny, the letter before you decide, "try to break it", bank scorecard (`/banks`), follow-up (`/followup`), claims desk (`/desk/`) |
-| **Nobody, on the 1st** | TrueForge schedule `harjana-monthly-watch` | A second, read-only agent runs at 09:00 IST on the 1st of each month: where every filed claim stands, what is still owed today, which cases can go to the Ombudsman, and money in `inputs/` nobody has claimed. It has no tool that files. `npm run watch` runs it now |
+| **Nobody, on the 1st** | TrueForge schedule `copey-monthly-watch` | A second, read-only agent runs at 09:00 IST on the 1st of each month: where every filed claim stands, what is still owed today, which cases can go to the Ombudsman, and money in `inputs/` nobody has claimed. It has no tool that files. `npm run watch` runs it now |
 
 ## Setup (from a clean clone)
 
@@ -57,7 +57,7 @@ npm run agent -- data/samples/normal.csv 2026-11-30
 npm run eval                # every test case, prints the score, cost and time
 ```
 
-`npm start` runs the pinned TrueForge (`0.189.0`) in local mode with its data in `.trueforge/`, and opens nothing to the network beyond loopback. The UI is at http://localhost:8790 → **Agents → finance-agent** (and **harjana-watch**, with its schedule). The web app is at http://localhost:8800. For the phone demo on a hotspot, set `WEB_HOST=0.0.0.0` and open the printed address on the phone.
+`npm start` runs the pinned TrueForge (`0.189.0`) in local mode with its data in `.trueforge/`, and opens nothing to the network beyond loopback. The UI is at http://localhost:8790 → **Agents → finance-agent** (and **copey-watch**, with its schedule). The web app is at http://localhost:8800. For the phone demo on a hotspot, set `WEB_HOST=0.0.0.0` and open the printed address on the phone.
 
 ## Input card
 
@@ -85,7 +85,7 @@ Phone /check · Dashboard /me · Reviewer /app · npm run agent · TrueForge UI 
                                      │
                                      ▼
               TrueForge (local) ── runs the loop, calls the model via the TrueFoundry gateway
-               agents: finance-agent (files, approval-gated)   harjana-watch (read-only, scheduled)
+               agents: finance-agent (files, approval-gated)   copey-watch (read-only, scheduled)
                                      │ MCP (Streamable HTTP, loopback, per-launch bearer token)
                                      ▼
               finance-tools MCP server (src/mcp)
@@ -94,7 +94,7 @@ Phone /check · Dashboard /me · Reviewer /app · npm run agent · TrueForge UI 
                 submit_report                                           builds and checks the report in code
                                      │
                                      ▼
-              rule engine (src/harjana/engine.ts) ◄── rule card per law (data/rule-card.json)
+              rule engine (src/copeybara/engine.ts) ◄── rule card per law (data/rule-card.json)
               also bundled into the phone and dashboard pages, so the same code runs in the browser
 ```
 

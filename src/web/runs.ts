@@ -5,8 +5,8 @@ import { resolveInput } from '../data.ts';
 import { ForgeClient, type Approval, type PendingCall } from '../forge.ts';
 import { runAgent } from '../agentRun.ts';
 import { INSTRUCTION } from '../instruction.ts';
-import { auditPath, relayLines } from '../harjana/final.ts';
-import { markdownToHtml } from '../harjana/html.ts';
+import { auditPath, relayLines } from '../copeybara/final.ts';
+import { markdownToHtml } from '../copeybara/html.ts';
 import { tools } from '../mcp/tools.ts';
 
 // One audit started from the web app. Two ways to run it:

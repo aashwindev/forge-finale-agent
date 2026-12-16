@@ -1,12 +1,12 @@
 import { formatPaise, listInputs, loadTable } from '../data.ts';
-import { loadScan } from '../harjana/audit.ts';
-import { Refused, draftFiling, fileClaim, grievanceLetter, MAX_LISTED_CLAIMS, type ClaimArgs } from '../harjana/claims.ts';
-import { RULE_CARD, StopError, formatDay, parseDay, registerFields, scan, showCell, type OursRow, type Scan } from '../harjana/engine.ts';
-import { average, percent, scorecard } from '../harjana/scorecard.ts';
-import { followUp } from '../harjana/followup.ts';
-import { markdownToHtml } from '../harjana/html.ts';
-import { filedByBank, readRegister } from '../harjana/register.ts';
-import { rs } from '../harjana/render.ts';
+import { loadScan } from '../copeybara/audit.ts';
+import { Refused, draftFiling, fileClaim, grievanceLetter, MAX_LISTED_CLAIMS, type ClaimArgs } from '../copeybara/claims.ts';
+import { RULE_CARD, StopError, formatDay, parseDay, registerFields, scan, showCell, type OursRow, type Scan } from '../copeybara/engine.ts';
+import { average, percent, scorecard } from '../copeybara/scorecard.ts';
+import { followUp } from '../copeybara/followup.ts';
+import { markdownToHtml } from '../copeybara/html.ts';
+import { filedByBank, readRegister } from '../copeybara/register.ts';
+import { rs } from '../copeybara/render.ts';
 
 // What the reviewer screen shows beside a run: the rule engine's findings as data, the evidence behind
 // each figure, the letter a claim would send, and what the action tools say to a call that cheats.

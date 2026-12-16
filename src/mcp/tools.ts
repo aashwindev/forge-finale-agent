@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import { cell, formatPaise, listInputs, loadTable, ref, resolveInput, toPaise } from '../data.ts';
-import { StopError, registerFields, showCell } from '../harjana/engine.ts';
-import { scanText } from '../harjana/render.ts';
-import { loadScan } from '../harjana/audit.ts';
-import { claimCalls, fileClaim, ledgerCall } from '../harjana/claims.ts';
-import { postLedgerEntry } from '../harjana/ledger.ts';
-import { finishAudit, submitArgs } from '../harjana/final.ts';
-import { bookedKey, filedByBank, readRegister } from '../harjana/register.ts';
-import { rs } from '../harjana/render.ts';
-import { watchText } from '../harjana/watch.ts';
-import { formatDay } from '../harjana/engine.ts';
+import { StopError, registerFields, showCell } from '../copeybara/engine.ts';
+import { scanText } from '../copeybara/render.ts';
+import { loadScan } from '../copeybara/audit.ts';
+import { claimCalls, fileClaim, ledgerCall } from '../copeybara/claims.ts';
+import { postLedgerEntry } from '../copeybara/ledger.ts';
+import { finishAudit, submitArgs } from '../copeybara/final.ts';
+import { bookedKey, filedByBank, readRegister } from '../copeybara/register.ts';
+import { rs } from '../copeybara/render.ts';
+import { watchText } from '../copeybara/watch.ts';
+import { formatDay } from '../copeybara/engine.ts';
 
 // The agent's tools. TrueForge decides when to call them; anything that sends a
 // message or changes a record is listed in the agent's require_approval_for_tools,

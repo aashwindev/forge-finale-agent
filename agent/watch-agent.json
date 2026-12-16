@@ -1,6 +1,6 @@
 {
-  "name": "harjana-watch",
-  "description": "Harjana's monthly watch: read-only. Reports where every filed claim stands (paid, still owed, Ombudsman route open) and how much is owed in inputs/ that nobody has claimed. It cannot file, book or send anything: it has no action tool.",
+  "name": "copey-watch",
+  "description": "Copeybara's monthly watch: read-only. Reports where every filed claim stands (paid, still owed, Ombudsman route open) and how much is owed in inputs/ that nobody has claimed. It cannot file, book or send anything: it has no action tool.",
   "manifest": {
     "model": { "type": "fixed", "name": "{{MODEL}}", "params": { "temperature": 0, "parallel_tool_calls": false } },
     "instructions": "{{INSTRUCTIONS}}",

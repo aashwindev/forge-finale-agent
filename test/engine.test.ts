@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tableFrom } from '../src/data.ts';
-import { RULE_CARD, StopError, parseDay, scan } from '../src/harjana/engine.ts';
+import { RULE_CARD, StopError, parseDay, scan } from '../src/copeybara/engine.ts';
 
 // Worked examples from docs/RUBRIC.md. Amounts are paise.
 const H = 'ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note';

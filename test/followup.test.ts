@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { tableFrom } from '../src/data.ts';
-import { scan } from '../src/harjana/engine.ts';
-import { followUp } from '../src/harjana/followup.ts';
-import type { Filing } from '../src/harjana/register.ts';
+import { scan } from '../src/copeybara/engine.ts';
+import { followUp } from '../src/copeybara/followup.ts';
+import type { Filing } from '../src/copeybara/register.ts';
 
 const FILE = 'data/samples/normal.csv';
 const text = readFileSync(FILE, 'utf8');

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../src/config.ts';
 import { tableFrom } from '../src/data.ts';
-import { scan } from '../src/harjana/engine.ts';
+import { scan } from '../src/copeybara/engine.ts';
 import { channelOf, importStatement, statementDate } from '../src/consumer/statement.ts';
 
 // Statement import: a raw bank statement becomes a register of debits and the reversals that undid them.

@@ -2,9 +2,9 @@
 
 The submitted brief is [`brief.pdf`](brief.pdf), rendered from [`brief.html`](brief.html) (print to PDF, A4). This file is the same content as text.
 
-## Harjana
+## Copeybara
 
-India's laws make banks and lenders pay you for every day they are late. Harjana finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.
+India's laws make banks and lenders pay you for every day they are late. Copeybara finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.
 
 ## Problem
 
@@ -20,7 +20,7 @@ Four RBI rules set a deadline and a fixed amount per day of delay, payable wheth
 - **Model relays**: Sequences MCP tools; has no field for a number. The report is built and re-checked in code
 - **Person approves**: `file_claim`, `post_ledger_entry` gated by name; re-hashed and re-run on approval
 
-Two saved agents: **finance-agent** (files, approval-gated) and **harjana-watch** (read-only, one tool) on a TrueForge **schedule**, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: remote MCP with a bearer token, tool allow-list and preload, sessions and streamed turns through the SDK, fallback model inside the same session, the gateway as a custom provider, per-turn token and cost metrics, compaction.
+Two saved agents: **finance-agent** (files, approval-gated) and **copey-watch** (read-only, one tool) on a TrueForge **schedule**, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: remote MCP with a bearer token, tool allow-list and preload, sessions and streamed turns through the SDK, fallback model inside the same session, the gateway as a custom provider, per-turn token and cost metrics, compaction.
 
 ## Results
 

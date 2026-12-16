@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tools } from '../src/mcp/tools.ts';
 import { checkReport } from '../src/report.ts';
-import { rs } from '../src/harjana/render.ts';
+import { rs } from '../src/copeybara/render.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,7 +32,7 @@ test('scan_failed_payments: the normal sample gives the hand-worked answer and t
 });
 
 test('the report built for the normal sample cites rows for every figure and passes the report check', async () => {
-  const { loadScan, draftReport } = await import('../src/harjana/audit.ts');
+  const { loadScan, draftReport } = await import('../src/copeybara/audit.ts');
   const draft = draftReport(loadScan(NORMAL, '2026-11-30').scan, '2026-11-30');
   assert.deepEqual(draft.figures.map(f => [f.label, f.value]), [['Total due', '2500.00'], ['Total earned', '2600.00'], ['Total received', '100.00'], ['Principal stuck', '50000.00'], ['Due from HDFC', '300.00'], ['Due from ICICI', '500.00'], ['Due from SBI', '1700.00']]);
   assert.deepEqual(checkReport(draft), { ok: true, errors: [] });
@@ -46,7 +46,7 @@ test('scan_failed_payments: a file that cannot be audited is a STOP with the cau
 
 test('a 600-row register: what the model reads and relays stays small, and the saved report has every row', async () => {
   const { writeFileSync, rmSync, readFileSync } = await import('node:fs');
-  const { finishAudit, auditPath, MESSAGE_ROWS } = await import('../src/harjana/final.ts');
+  const { finishAudit, auditPath, MESSAGE_ROWS } = await import('../src/copeybara/final.ts');
   const file = 'inputs/__big_test.csv';
   const rows = Array.from({ length: 600 }, (_, i) => `B${i},2026-01-${String((i % 20) + 1).padStart(2, '0')},HDFC,${i % 3 ? 'IN' : 'OUT'},IMPS,${1000 + i},FAILED,2026-02-01,,,`);
   writeFileSync(file, `ref,date,bank,direction,channel,amount,status,settled_date,compensation_paid,account,note\n${rows.join('\n')}\n`);
@@ -106,7 +106,7 @@ test('sum_column on a register never echoes free text from a cell it could not a
 });
 
 test('scan_failed_payments: a path that is not an input points to list_inputs; a wrong path still ends as a stop, never a guess', async () => {
-  const { finishAudit } = await import('../src/harjana/final.ts');
+  const { finishAudit } = await import('../src/copeybara/final.ts');
   for (const file of ['normal.csv', '../package.json', 'inputs/nope.csv']) {
     const text: string = await call('scan_failed_payments', { file });
     assert.match(text, /^FILE NOT FOUND: .* Nothing was scanned\.\n\nCall list_inputs\./);

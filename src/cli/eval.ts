@@ -7,7 +7,7 @@ import { INSTRUCTION } from '../instruction.ts';
 import { approvalFor, costUsd, scoreCase, summarize, type Case, type CaseScore, type Price } from '../../evals/score.ts';
 import type { Report } from '../report.ts';
 import { resolveInput } from '../data.ts';
-import { auditPath, relayLines } from '../harjana/final.ts';
+import { auditPath, relayLines } from '../copeybara/final.ts';
 
 /** The agent cites the copy in inputs/; point its references back at the case's own file for scoring. */
 function rebase(r: Report, from: string, to: string): Report {

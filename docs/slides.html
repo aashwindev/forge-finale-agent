@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Harjana</title><style>
+<!doctype html><html><head><meta charset="utf-8"><title>Copeybara</title><style>
 @page{size:13.333in 7.5in;margin:0}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1c2430}
 section{width:13.333in;height:7.5in;padding:.6in .8in;page-break-after:always;position:relative;overflow:hidden;background:#fbfaf7}
 section:last-child{page-break-after:auto}
@@ -27,10 +27,10 @@ td.r{text-align:right;font-weight:800;color:#0a7a4b;white-space:nowrap}
 code{font:12.5pt Menlo,monospace;background:#eef3f5;padding:1px 5px;border-radius:4px}
 </style></head><body>
 
-<section class="dark"><div class="k">Team Incept · Forge-a-thon finale</div><div class="big">Harjana</div>
+<section class="dark"><div class="k">Team Incept · Forge-a-thon finale</div><div class="big">Copeybara</div>
 <div class="sub">India's laws make banks pay you for every day they are late. <b>₹100 a day</b> for a stuck payment. <b>₹5,000 a day</b> for property papers not returned. Nobody collects it, because nobody has time to check.</div>
-<p style="font-size:19pt;color:#fff;margin-top:.3in;max-width:7.6in">Harjana reads your records, finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</p>
-<div class="qr"><img src="img/qr-check.png" alt="QR code to the Harjana phone check"><b>Does your bank owe you?</b><small>Scan, pick what went wrong, enter two dates.<br>aashwindev.github.io/forge-finale-agent/check</small></div>
+<p style="font-size:19pt;color:#fff;margin-top:.3in;max-width:7.6in">Copeybara reads your records, finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</p>
+<div class="qr"><img src="img/qr-check.png" alt="QR code to the Copeybara phone check"><b>Does your bank owe you?</b><small>Scan, pick what went wrong, enter two dates.<br>aashwindev.github.io/forge-finale-agent/check</small></div>
 <div class="n" style="color:#9fc">1</div></section>
 
 <section><div class="k">The problem</div><h1>Four RBI rules. Owed without asking. Almost never paid.</h1>
@@ -48,7 +48,7 @@ code{font:12.5pt Menlo,monospace;background:#eef3f5;padding:1px 5px;border-radiu
 <div class="flow"><div><b>Approve</b>The agent files one claim per bank; each waits for your Allow</div><div><b>Tracked</b>Bank's 30 days → RBI Ombudsman → paid. A monthly watch checks again</div></div>
 <p style="font-size:14pt;color:#3a4652">On the phone: <code>/check</code>, 30 seconds, nothing leaves the page. For a firm's accountant: <code>/app</code>, a whole month's register. Next: a live Account Aggregator feed and bills from email.</p>
 </div>
-<img class="shot" src="img/dashboard.png" style="width:6.6in" alt="Harjana dashboard"></div><div class="n">3</div></section>
+<img class="shot" src="img/dashboard.png" style="width:6.6in" alt="Copeybara dashboard"></div><div class="n">3</div></section>
 
 <section><div class="k">Trust</div><h1>Code computes. The model relays. A person approves.</h1>
 <div class="row">
@@ -62,9 +62,9 @@ code{font:12.5pt Menlo,monospace;background:#eef3f5;padding:1px 5px;border-radiu
 </div><div class="n">4</div></section>
 
 <section><div class="k">TrueForge depth</div><h1>Two agents, a schedule, and a person at every action</h1>
-<table><tr><th>Feature</th><th>How Harjana uses it</th></tr>
-<tr><td>Saved agents</td><td><b>finance-agent</b> files, approval-gated · <b>harjana-watch</b> is read-only, given one tool</td></tr>
-<tr><td>Schedules</td><td><b>harjana-monthly-watch</b>, 09:00 IST on the 1st, active: where each claim stands, what is still owed, which can go to the Ombudsman</td></tr>
+<table><tr><th>Feature</th><th>How Copeybara uses it</th></tr>
+<tr><td>Saved agents</td><td><b>finance-agent</b> files, approval-gated · <b>copey-watch</b> is read-only, given one tool</td></tr>
+<tr><td>Schedules</td><td><b>copey-monthly-watch</b>, 09:00 IST on the 1st, active: where each claim stands, what is still owed, which can go to the Ombudsman</td></tr>
 <tr><td>MCP + per-tool approval</td><td>Loopback MCP server with a bearer token; <code>file_claim</code> and <code>post_ledger_entry</code> gated by name; allow-listed and preloaded</td></tr>
 <tr><td>Sessions over the SDK</td><td>Every run from the phone, the dashboard, the reviewer app or the terminal is a TrueForge session; approvals are its pauses</td></tr>
 <tr><td>Fallback model in the same session</td><td>One retry, then the session switches model; history carries over</td></tr>

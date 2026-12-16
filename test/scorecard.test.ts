@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadScan } from '../src/harjana/audit.ts';
-import { average, percent, scorecard } from '../src/harjana/scorecard.ts';
+import { loadScan } from '../src/copeybara/audit.ts';
+import { average, percent, scorecard } from '../src/copeybara/scorecard.ts';
 
 const normal = () => loadScan('data/samples/normal.csv', '2026-11-30').scan;
 

@@ -1,5 +1,5 @@
 import { parseCsv, toPaise, formatPaise } from '../data.ts';
-import { parseDay } from '../harjana/engine.ts';
+import { parseDay } from '../copeybara/engine.ts';
 
 // A raw bank statement in, a payment register out. This is what "connect your bank" means today: the statement every
 // bank lets you download (an Account Aggregator feed carries the same fields). It finds each debit that was later

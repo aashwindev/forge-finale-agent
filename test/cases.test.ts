@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { ROOT, config } from '../src/config.ts';
 import { tools } from '../src/mcp/tools.ts';
 import { approvalFor, scoreCase, type Case, type Observed } from '../evals/score.ts';
-import { auditPath, relayLines } from '../src/harjana/final.ts';
+import { auditPath, relayLines } from '../src/copeybara/final.ts';
 
 // Every case in evals/cases/, run through the real tool code and scored by the same scorer `npm run eval` uses.
 // No model is involved: a scripted caller follows agent/instructions.md step by step and answers approvals

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../src/config.ts';
 import { tableFrom } from '../src/data.ts';
-import { StopError, scan } from '../src/harjana/engine.ts';
+import { StopError, scan } from '../src/copeybara/engine.ts';
 
 // A second implementation of the hand rule in docs/RUBRIC.md, written from the rubric and sharing no code with the
 // engine except the rule card. Random registers (valid rows, every kind of bad cell, duplicate refs, typed and

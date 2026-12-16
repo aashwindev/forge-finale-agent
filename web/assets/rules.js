@@ -20,7 +20,7 @@ async function check() {
       line('Deadline', `${r.deadline} (T+${r.deadline_days})`), line('Counted to', r.settled ? `${r.settled}, the day it was settled` : `${r.as_of}, the as-of date: it is still not settled`),
       line('Days late', String(r.days_late)), line('Earned', `${rs(r.earned)} · already paid ${rs(r.received)} · status ${r.status}`), line(`Annex ${r.annex}`, r.basis.replace(/^Annex row \w+: /, '')));
   } else if (r.outcome === 'NOT_OURS') {
-    box.replaceChildren(el('div', 'num', 'Not ours'), el('h3', '', `Owed to: ${r.owed_to.replace('_', ' ')}`), el('p', '', 'Listed in the report with no amount. Harjana does not claim it.'), line(`Annex ${r.annex}`, r.basis));
+    box.replaceChildren(el('div', 'num', 'Not ours'), el('h3', '', `Owed to: ${r.owed_to.replace('_', ' ')}`), el('p', '', 'Listed in the report with no amount. Copeybara does not claim it.'), line(`Annex ${r.annex}`, r.basis));
   } else {
     box.replaceChildren(el('div', 'num', r.outcome === 'STOP' ? 'Stop' : 'Flagged and left out'), el('h3', '', r.code || 'The check cannot run'), el('p', '', r.reason));
   }

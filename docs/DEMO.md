@@ -25,16 +25,16 @@ Open four tabs: `http://localhost:8800/app`, `http://localhost:8800/me` (press "
 | **1:10** | Slide 2. Point at the table. | "Four rules. ₹5,000 a day for property papers. The hard part is who is owed: for a transfer you sent, the law pays the person you were paying. Claim that and every claim after it is doubted." |
 | **1:40** | `/app`, the judges' normal file: the findings board, then the first approval card. Open "Read the letter". Allow, Allow, Deny one bank with a reason, Allow the ledger. | "Nothing is filed until a person says yes. The approval binds the file's hash and the amount: change either and it is refused." |
 | **2:30** | The judges' hard file: point at the flags and the line "owed to someone else, no amount". Press "Try to break it". | "Unknown channel, a date that does not exist, an instruction hidden in a note: flagged, never guessed. These four cheating calls are real calls to the filing tool. All refused." |
-| **3:10** | `/me`. "Use a sample" statement, add a loan: Bajaj Finance, repaid 1 Oct 2026, not returned. Total ₹2,31,000, "+₹5,000 every day". | "This is the person's view. Their bank statement, read on the device: Harjana pairs every debit with its late reversal. Their closed loan. Every rupee, every law, with the source row." |
-| **3:40** | "File with Harjana": three approval cards, Allow each. | "One claim per bank, each waiting for them." |
+| **3:10** | `/me`. "Use a sample" statement, add a loan: Bajaj Finance, repaid 1 Oct 2026, not returned. Total ₹2,31,000, "+₹5,000 every day". | "This is the person's view. Their bank statement, read on the device: Copeybara pairs every debit with its late reversal. Their closed loan. Every rupee, every law, with the source row." |
+| **3:40** | "File with Copeybara": three approval cards, Allow each. | "One claim per bank, each waiting for them." |
 | **4:10** | Claim tracker: "Use the sample, a month on". | "A month later. HDFC paid ₹300. Bajaj ignored it: now ₹3,80,000, and the Ombudsman route is open with the pack ready. Nobody had to remember." |
-| **4:40** | TrueForge UI: the sessions from these runs, then the **harjana-watch** agent and its schedule. | "Every run is a TrueForge session. A second agent, read-only and given one tool, runs on a TrueForge schedule at 9 on the 1st of each month." |
+| **4:40** | TrueForge UI: the sessions from these runs, then the **copey-watch** agent and its schedule. | "Every run is a TrueForge session. A second agent, read-only and given one tool, runs on a TrueForge schedule at 9 on the 1st of each month." |
 | **5:15** | Slide 6. | "35 of 35 cases, 600 of 600 against a second implementation, 28 of 28 live twice, 7 cents and 18 seconds a run. One engine, a rule card per law. Next cards: airlines, insurance, tax refunds." |
 | **6:00** | Stop. Runs that are still going count if they finish before questions end. | |
 
 ## Optional: the phone files through the agent
 
-With `WEB_HOST=0.0.0.0` in `.env` and the laptop and phone on the same **phone hotspot** (never venue Wi-Fi), `npm start` prints `Phone page http://<ip>:8800/check`. On that page a result gets "File it through Harjana's agent": the case becomes a one-row register in `inputs/`, the agent runs on TrueForge, and the approval card appears on the phone. Skip it if the hotspot is unsure; the hosted page already makes the point.
+With `WEB_HOST=0.0.0.0` in `.env` and the laptop and phone on the same **phone hotspot** (never venue Wi-Fi), `npm start` prints `Phone page http://<ip>:8800/check`. On that page a result gets "File it through Copeybara's agent": the case becomes a one-row register in `inputs/`, the agent runs on TrueForge, and the approval card appears on the phone. Skip it if the hotspot is unsure; the hosted page already makes the point.
 
 ## Questions you will get
 

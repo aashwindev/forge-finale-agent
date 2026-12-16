@@ -52,7 +52,7 @@ b.ok{color:var(--ok)}b.held{color:var(--held)}p.stop{background:#fdf1ec;border:1
 
 /** A whole page. `body` is trusted HTML built by this module; `title` and `crumb` are escaped here. */
 export function page(title: string, body: string, crumb = ''): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Harjana</title><style>${CSS}</style></head><body>
-<header><b>Harjana</b><a href="index.html">Claims desk</a>${crumb ? `<span>${esc(crumb)}</span>` : ''}</header>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Copeybara</title><style>${CSS}</style></head><body>
+<header><b>Copeybara</b><a href="index.html">Claims desk</a>${crumb ? `<span>${esc(crumb)}</span>` : ''}</header>
 <main>${body}<footer>Mock grievance desk and mock ledger; synthetic data. Every figure is computed by the rule engine from the rows it cites. Not legal or accounting advice.</footer></main></body></html>`;
 }

@@ -1,5 +1,5 @@
 // Where each filed claim stands against a later register. The server works out every amount, stage and date
-// (src/harjana/followup.ts); this page shows them.
+// (src/copeybara/followup.ts); this page shows them.
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const rupees = paise => 'Rs ' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });

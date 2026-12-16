@@ -4,9 +4,9 @@ import { appendFileSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rm
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, config } from '../src/config.ts';
-import { loadScan } from '../src/harjana/audit.ts';
-import { Refused, claimCalls, fileClaim, type ClaimArgs } from '../src/harjana/claims.ts';
-import { readRegister } from '../src/harjana/register.ts';
+import { loadScan } from '../src/copeybara/audit.ts';
+import { Refused, claimCalls, fileClaim, type ClaimArgs } from '../src/copeybara/claims.ts';
+import { readRegister } from '../src/copeybara/register.ts';
 
 // What an approval can and cannot authorise. The mock outbox lives in a temp folder for these tests,
 // and the register under test is a copy in inputs/ so it can be edited mid-run.
@@ -76,7 +76,7 @@ test('replay: approving the same claim twice files it once', () => {
 });
 
 test('ledger: only filed claims can be booked, at the filed amounts, once', async () => {
-  const { postLedgerEntry } = await import('../src/harjana/ledger.ts');
+  const { postLedgerEntry } = await import('../src/copeybara/ledger.ts');
   const all = calls();
   const base = { file: FILE, file_sha256: all[0].file_sha256 };
   const entries = (banks: string[]) => all.filter(c => banks.includes(c.bank)).map(c => ({ bank: c.bank, amount: c.amount }));
@@ -96,8 +96,8 @@ test('ledger: only filed claims can be booked, at the filed amounts, once', asyn
 });
 
 test('submit_report: a denied bank is HELD with the reason; a false FILED, a missing bank or an unbooked filing is rejected', async () => {
-  const { finishAudit } = await import('../src/harjana/final.ts');
-  const { postLedgerEntry } = await import('../src/harjana/ledger.ts');
+  const { finishAudit } = await import('../src/copeybara/final.ts');
+  const { postLedgerEntry } = await import('../src/copeybara/ledger.ts');
   const all = calls();
   for (const bank of ['HDFC', 'ICICI']) fileClaim(forBank(bank)); // the reviewer denies SBI
   const base = { file: FILE, as_of: '2026-11-30' };
@@ -122,15 +122,15 @@ test('submit_report: a denied bank is HELD with the reason; a false FILED, a mis
 });
 
 test('submit_report: a file that cannot be audited ends as a stop with no figures', async () => {
-  const { finishAudit } = await import('../src/harjana/final.ts');
+  const { finishAudit } = await import('../src/copeybara/final.ts');
   const done = finishAudit({ file: FILE, as_of: '2026-11-01' });
   assert.match(done.text, /^REPORT ACCEPTED[\s\S]*STOP: as_of 2026-11-01 is before 2026-11-30 \(row 8, date\)\. Nothing was scanned, filed or booked\.$/);
   assert.deepEqual([done.report!.figures.length, done.report!.flags[0].severity], [0, 'blocker']);
 });
 
 test('a later as-of date files only what has accrued since, as a supplementary claim, and books only that', async () => {
-  const { finishAudit } = await import('../src/harjana/final.ts');
-  const { postLedgerEntry } = await import('../src/harjana/ledger.ts');
+  const { finishAudit } = await import('../src/copeybara/final.ts');
+  const { postLedgerEntry } = await import('../src/copeybara/ledger.ts');
   const { tools } = await import('../src/mcp/tools.ts');
   const scanTool = (as_of: string): Promise<string> => tools.find(t => t.name === 'scan_failed_payments')!.handler({ file: FILE, as_of }) as Promise<string>;
   const first = calls();

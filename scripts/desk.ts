@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ROOT, config } from '../src/config.ts';
-import { formatDay, parseDay } from '../src/harjana/engine.ts';
-import { esc, markdownToHtml, page } from '../src/harjana/html.ts';
-import { bookedKey, readRegister } from '../src/harjana/register.ts';
-import { rs } from '../src/harjana/render.ts';
+import { formatDay, parseDay } from '../src/copeybara/engine.ts';
+import { esc, markdownToHtml, page } from '../src/copeybara/html.ts';
+import { bookedKey, readRegister } from '../src/copeybara/register.ts';
+import { rs } from '../src/copeybara/render.ts';
 
 // `npm run desk`: writes out/desk/, a small read-only site over what the agent has done so far:
 // every filing with its letter and escalation pack, every ledger entry, and every saved audit report.

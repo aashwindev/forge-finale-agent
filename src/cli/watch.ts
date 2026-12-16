@@ -1,5 +1,5 @@
 import { ForgeClient } from '../forge.ts';
-import { watchText } from '../harjana/watch.ts';
+import { watchText } from '../copeybara/watch.ts';
 
 // `npm run watch`: start the monthly watch now through its TrueForge schedule (the run shows under the schedule in the
 // TrueForge UI). `npm run watch -- --local` prints what the watch tool returns, with no model and no TrueForge.

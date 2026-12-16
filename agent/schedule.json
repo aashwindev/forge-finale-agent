@@ -1,6 +1,6 @@
 {
-  "name": "harjana-monthly-watch",
-  "agent_name": "harjana-watch",
+  "name": "copey-monthly-watch",
+  "agent_name": "copey-watch",
   "manifest": {
     "cron": "0 9 1 * *",
     "timezone": "Asia/Kolkata",

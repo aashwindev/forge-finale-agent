@@ -1,6 +1,6 @@
 import { tableFrom } from '../data.ts';
-import { RULE_CARD, StopError, formatDay, parseDay, scan, type OursRow } from '../harjana/engine.ts';
-import { rs } from '../harjana/render.ts';
+import { RULE_CARD, StopError, formatDay, parseDay, scan, type OursRow } from '../copeybara/engine.ts';
+import { rs } from '../copeybara/render.ts';
 
 // The consumer check: one thing that went wrong, in plain words, through the same rule engine as a full audit.
 // It builds a one-row register from a few answers and scans it, so every rupee on the phone screen comes from
@@ -109,7 +109,7 @@ export function checkCase(c: CaseInput): Verdict {
     return { ...base, outcome: 'NOT_YOURS', clause: n.clause, headline: 'This one is not owed to you', lines: [
       `For this kind of payment the RBI rule pays ${who}.`,
       n.owed_to === 'PAYEE' ? 'If the money left your account and did not reach them on time, tell them: they can claim it from their bank.' : '',
-      `${n.clause}: ${n.basis}`, 'Harjana never claims money that belongs to someone else.',
+      `${n.clause}: ${n.basis}`, 'Copeybara never claims money that belongs to someone else.',
     ].filter(Boolean) };
   }
   const f = s.flags.find(x => x.left_out);
@@ -184,6 +184,6 @@ export function letter(kind: Kind, today: string, o: OursRow): string {
     '[Your name]',
     '[Account or loan number]',
     '',
-    `Figures worked out by Harjana's rule engine from the dates above. Not legal advice.`,
+    `Figures worked out by Copeybara's rule engine from the dates above. Not legal advice.`,
   ].filter((l, i, xs) => l !== '' || xs[i - 1] !== '').join('\n');
 }

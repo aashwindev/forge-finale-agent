@@ -1,4 +1,4 @@
-// The bank scorecard. Every count, amount, share and average comes from the server (src/harjana/scorecard.ts);
+// The bank scorecard. Every count, amount, share and average comes from the server (src/copeybara/scorecard.ts);
 // this page lays them out. Bar widths and cell shades are presentation only.
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
