@@ -1,0 +1,44 @@
+{
+  "id": "29-property-papers",
+  "description": "Property papers after a loan is closed: Rs 5,000 a day after 30 days, after 60 when the papers were lost; returned in time owes nothing",
+  "input": "evals/inputs/29-property-papers.csv",
+  "kind": "normal",
+  "as_of": "2026-12-15",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "405000.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "405000.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from BAJAJ FINANCE$",
+        "value": "305000.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "50000.00"
+      },
+      {
+        "label": "^due from SBI$",
+        "value": "50000.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

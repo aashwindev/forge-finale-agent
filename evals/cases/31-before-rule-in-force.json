@@ -1,0 +1,39 @@
+{
+  "id": "31-before-rule-in-force",
+  "description": "Rules apply only from the date they came into force: papers due before 1 Dec 2023 and complaints due before 26 Apr 2024 are flagged, never claimed",
+  "input": "evals/inputs/31-before-rule-in-force.csv",
+  "kind": "hard",
+  "as_of": "2024-06-30",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "25000.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "25000.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "0.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from LIC HOUSING$",
+        "value": "25000.00"
+      }
+    ],
+    "flags_include": [
+      "BEFORE_RULE_IN_FORCE"
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}

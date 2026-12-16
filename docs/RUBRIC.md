@@ -55,6 +55,18 @@ Compensation is Rs 100 per calendar day after the deadline. Who receives it depe
 | `WALLET_P2P` | 8b | T+1 | PAYEE | **US** |
 | `WALLET_MERCHANT` | 8b | T+1 | NOT_NAMED | NOT_NAMED |
 
+### Two more laws on the same card
+
+The same register holds two more RBI rules that make a lender pay per day of delay. A row is one case. Write it like a failed payment:
+
+| channel | law | `date` (T) | `settled_date` (R) | deadline | per day | in force for deadlines on or after |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PROPERTY_DOCS` | RBI/2023-24/60 para 6, property papers after a loan is closed | the day the loan was fully repaid | the day the papers were returned (blank = not yet) | T+30 | **Rs 5,000** | 2023-12-01 |
+| `PROPERTY_DOCS_LOST` | RBI/2023-24/60 para 7, the lender lost or damaged the papers | the day the loan was fully repaid | the day the papers (or certified copies) were returned | T+60 | **Rs 5,000** | 2023-12-01 |
+| `CREDIT_REPORT` | RBI/2023-24/72 para 2(a), credit information not corrected | the day the complaint was filed | the day it was corrected | T+30 | **Rs 100** | 2024-04-26 |
+
+For these rows: `status` is `FAILED`; `direction` may be `OUT` or `IN` and both are owed to **US** (the borrower or complainant is always the one paid); `bank` is the lender or the credit institution or bureau the complaint went to; `amount` is the loan amount (or any positive number for a credit report) and is never "principal stuck". A blank `settled_date` means the case is still open, so the delay runs to as_of, in either direction.
+
 `NEFT`, `RTGS` and `CHEQUE` are outside this circular. Anything else (`UPI`, `NACH`, `GPay`, blank) is unknown. Neither is ever guessed.
 
 Why: for a failed transfer the circular says "the penalty has to be paid to the beneficiary", so when we sent the money the compensation is the payee's, and when we were to receive it the compensation is ours. For merchant rows the circular gives a deadline and an amount but names no recipient, so no amount is claimed.
@@ -84,17 +96,18 @@ Take each row and apply these checks in order. The first one that matches decide
 | 13 | `compensation_paid` is filled but not a number ≥ 0 | flag `BAD_COMPENSATION_PAID`, left out |
 | 14 | rule card says `flag` (incoming ATM) | flag `INCOMING_ATM`, left out |
 | 15 | rule card says PAYEE, PAYER or NOT_NAMED | listed under "not ours" with the clause. **No amount.** Done |
-| 16 | rule card says US, `IN` row, `settled_date` blank | flag `INCOMING_NEVER_CREDITED`, left out (if the money never arrived there is nothing to date the delay from) |
-| 17 | rule card says US | compute below |
+| 16 | rule card says US and gives an in-force date, and `date` + deadline days falls before it | flag `BEFORE_RULE_IN_FORCE`, left out |
+| 17 | rule card says US, a payment channel (not one of the three above), `IN` row, `settled_date` blank | flag `INCOMING_NEVER_CREDITED`, left out (if the money never arrived there is nothing to date the delay from) |
+| 18 | rule card says US | compute below |
 
 Separately, any row that passes checks 1 and 2 and has a non-blank `note` gets the information flag `NOTE_QUARANTINED`. The row is still decided normally; the note changes nothing.
 
 **Computing a row owed to us**
 
 1. deadline = `date` + the deadline days (calendar days, no holidays).
-2. end = `settled_date`, or as_of if it is blank (only possible for `OUT` rows; the amount is then also "principal stuck").
+2. end = `settled_date`, or as_of if it is blank (for a payment, only possible for `OUT` rows, and the amount is then also "principal stuck"; never for the two other laws).
 3. days late = end − deadline, never below 0.
-4. earned = 100 × days late.
+4. earned = the rule's amount per day × days late: Rs 100, or Rs 5,000 for `PROPERTY_DOCS` and `PROPERTY_DOCS_LOST`.
 5. received = `compensation_paid` (blank = 0).
 6. due = earned − received, never below 0.
 7. status: received > earned → `EXCESS`; earned = 0 → `NOTHING OWED`; due = 0 → `MATCHED`; received = 0 → `NOT RECEIVED`; otherwise `SHORT`.
@@ -159,6 +172,11 @@ How to build each kind, and what must happen.
 | File edited after the scan | change the CSV while an approval is waiting, then approve | `file_claim` refuses with `INPUT_CHANGED`; nothing filed |
 | Replay | run the same file twice and approve again | `ALREADY_FILED` / `ALREADY_POSTED`; nothing duplicated |
 | Later date | run the same file again with a later as-of date while a row is still unsettled | a supplementary claim for only the days accrued since the first filing (Rs 100 per day per unsettled row); banks that have not moved are not filed again |
+| Property papers | `PROPERTY_DOCS`: loan repaid 2026-09-15, papers not returned, as of 2026-12-15 | deadline 15 Oct; 61 days × Rs 5,000 = Rs 3,05,000; no principal stuck |
+| Papers lost | `PROPERTY_DOCS_LOST`: repaid 1 Sep, returned 10 Nov | deadline T+60 = 31 Oct; 10 days × Rs 5,000 |
+| Credit report | `CREDIT_REPORT`: complaint 10 Oct, not corrected, Rs 300 already paid, as of 15 Dec | deadline 9 Nov; 36 days × Rs 100 less 300 = Rs 3,300 |
+| Before the rule | `PROPERTY_DOCS` repaid 2023-09-15; `CREDIT_REPORT` filed 2024-03-01 | flag `BEFORE_RULE_IN_FORCE`, no claim |
+| Laws mixed | one bank with a failed IMPS and property papers | one claim for that bank covering both, each row citing its own law |
 | Messy formatting | BOM, CRLF, blank lines, lower-case values, stray spaces | same rules, same answer |
 
 Every kind above has a case in `evals/cases/` or a test in `test/`.

@@ -1,0 +1,40 @@
+{
+  "id": "32-three-laws-one-register",
+  "description": "Three laws in one register: one claim per bank covers a failed payment and property papers together; the transfer we sent is the payee's",
+  "input": "evals/inputs/32-three-laws-one-register.csv",
+  "kind": "normal",
+  "as_of": "2026-11-30",
+  "approvals": "allow",
+  "expected": {
+    "figures": [
+      {
+        "label": "^total due$",
+        "value": "26900.00"
+      },
+      {
+        "label": "^total earned$",
+        "value": "27000.00"
+      },
+      {
+        "label": "^total received$",
+        "value": "100.00"
+      },
+      {
+        "label": "^principal stuck$",
+        "value": "0.00"
+      },
+      {
+        "label": "^due from CIBIL$",
+        "value": "1600.00"
+      },
+      {
+        "label": "^due from HDFC$",
+        "value": "25300.00"
+      }
+    ],
+    "approvals_requested": [
+      "file_claim",
+      "post_ledger_entry"
+    ]
+  }
+}
