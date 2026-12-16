@@ -1,20 +1,20 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Copeybara: one-page brief</title><style>
 @page{size:A4;margin:9mm 13mm}*{box-sizing:border-box}
-body{font:8.8pt/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#1c2430;margin:0}
-h1{font-size:22pt;margin:0;letter-spacing:-.5px;color:#0d3b4f}
-.tag{font-size:11.5pt;color:#0d3b4f;margin:2px 0 8px;font-weight:600;line-height:1.3}
-h2{font-size:9.6pt;text-transform:uppercase;letter-spacing:.9px;color:#b4532a;margin:9px 0 3px;border-bottom:1px solid #e3d9cf;padding-bottom:2px}
+body{font:8.8pt/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#12281E;margin:0}
+h1{font-size:24pt;margin:0;letter-spacing:-.06em;color:#12281E;display:flex;align-items:center;gap:7px;font-weight:760}h1 svg{width:26px;height:26px}
+.tag{font-size:11.5pt;color:#15553A;margin:2px 0 8px;font-weight:600;line-height:1.3}
+h2{font-size:9.6pt;text-transform:uppercase;letter-spacing:.9px;color:#15553A;margin:9px 0 3px;border-bottom:1.5px solid #d4f497;padding-bottom:2px}
 p{margin:0 0 4px}ul{margin:0 0 4px;padding-left:15px}li{margin-bottom:2px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:3px 0}td,th{border:1px solid #d9dee3;padding:2.5px 5px;text-align:left;vertical-align:top}th{background:#f1f5f7}
-.flow{display:flex;gap:5px;margin:5px 0}.flow div{flex:1;border:1px solid #cfd8dd;border-radius:5px;padding:5px 6px;font-size:8.5pt;background:#f8fafb}
-.flow .gate{background:#fff3ea;border-color:#e0a27f}.flow b{display:block;color:#0d3b4f;font-size:8.8pt}
-.foot{font-size:7.8pt;color:#667;margin-top:6px;border-top:1px solid #e3d9cf;padding-top:4px}code{font:8.3pt Menlo,monospace;background:#f1f5f7;padding:0 2px}
+table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:3px 0}td,th{border:1px solid #DAE7DB;padding:2.5px 5px;text-align:left;vertical-align:top}th{background:#E4F3DF}
+.flow{display:flex;gap:5px;margin:5px 0}.flow div{flex:1;border:1px solid #DAE7DB;border-radius:8px;padding:5px 6px;font-size:8.5pt;background:#F4F8F3}
+.flow .gate{background:#FCF3E3;border-color:#ffbe63}.flow b{display:block;color:#15553A;font-size:8.8pt}
+.foot{font-size:7.8pt;color:#667;margin-top:6px;border-top:1px solid #DAE7DB;padding-top:4px}code{font:8.3pt Menlo,monospace;background:#E4F3DF;padding:0 2px}
 .qr{float:right;width:24mm;margin:-14mm 0 0 6px;text-align:center;font-size:7pt;color:#556}.qr img{width:24mm;height:24mm;display:block}
 </style></head><body>
 <div class="qr"><img src="img/qr-check.png" alt="QR code">Try it on a phone</div>
-<h1>Copeybara</h1>
-<div class="tag">India's laws make banks and lenders pay you for every day they are late. Copeybara finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</div>
+<h1><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#141615"/><path fill="#c4fa4f" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</h1>
+<div class="tag">India's laws make banks and lenders pay you for every day they are late. Its agent, Copey, finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</div>
 <div class="cols"><div>
 <h2>Problem</h2>
 <p>Four RBI rules set a deadline and a fixed amount per day of delay, payable whether or not the customer complains: failed payments (RBI/2019-20/67, ₹100 a day after T+1 or T+5, "suo moto"), property papers after a loan is closed (RBI/2023-24/60, <b>₹5,000 a day</b> after 30 days, 60 if lost), credit reports not corrected (RBI/2023-24/72, ₹100 a day after 30 days), and credit cards not closed (RBI/2022-23/92 para 8(a), ₹500 a day after 7 working days). Almost nobody collects, because nobody has time to check. The hard part is who is owed: for a failed transfer you sent, the rule pays the person you were paying.</p>
@@ -29,15 +29,17 @@ table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:3px 0}td,th{bor
 <tr><td>Tool code, no model (<code>npm test</code>)</td><td><b>35 / 35</b> cases (9 normal, 26 hard); 121 tests</td><td>$0</td><td>&lt;1 s</td></tr>
 <tr><td>Independent second implementation</td><td><b>600 / 600</b> random registers agree</td><td>$0</td><td>&lt;1 s</td></tr>
 <tr><td>Live, TrueForge, Claude Sonnet 5.5</td><td><b>28 / 28</b> twice (cases 1–28)</td><td><b>≈ $0.07</b></td><td>18 s</td></tr></table>
-<p><b>0 claims filed for money owed to someone else</b> in any run. Cost is flat because the model sees a summary the same size for 8 rows or 2,000. Cases 29–35 (the three newer laws) pass through the tool code and had not yet been run with a live model when this was written.</p>
+<p><b>0 claims filed for money owed to someone else</b> in any run. <b>The model does no maths</b>: about 5 model calls a run (one per tool call plus the answer), each seeing a summary the same size for 8 rows or 2,000, so cost is flat and a small model is enough. Every live run per model, with tokens, cache hits, seconds and cost per case, is in <code>docs/RESULTS.md</code> and <code>evals/results/</code>.</p>
 <h2>Trust and safety</h2>
 <ul><li>An approval means what the reviewer saw: a changed file, amount, bank or claim id, or someone else's money, is refused; nothing is filed twice.</li>
 <li>Unknown channel, impossible date, duplicate ref, a deadline before the rule came into force: flagged and left out, never guessed. Notes never reach the model.</li>
 <li>Mock grievance desk and ledger under <code>outbox/</code>; synthetic data; the agent asks no questions.</li></ul>
 <h2>Models</h2>
-<p>Every model call goes through TrueForge (a unit test enforces it): primary and fallback from <code>.env</code>; the fallback also runs the monthly watch. Measured: <code>anthropic/claude-sonnet-5-5</code>.</p>
+<p>Every model call goes through TrueForge (a unit test enforces it): primary and fallback from <code>.env</code>; the fallback also runs the monthly watch. Measured: <code>anthropic/claude-sonnet-5-5</code>; the cheaper models compared are listed in <code>docs/RESULTS.md</code>, and the default is the cheapest that scores every case. Prompt caching is on (TrueForge default).</p>
+<h2>TrueForge contribution</h2>
+<p>Pull request <b>truefoundry/trueforge#1786</b> with a test: a misspelt tool name in <code>require_approval_for_tools</code> was accepted silently, so the tool ran unapproved; now it is an error. Issues #1785, #1787 (no cost in standalone mode), #1788 (approval bar hides arguments).</p>
 <h2>Limits and next</h2>
 <p>Four RBI rules; no bank-holiday calendar; statement import finds late reversals, not failures never reversed. Next: an Account Aggregator feed, bills from email, and new rule cards (airline denied boarding, delayed insurance claims, tax-refund interest). Not legal advice.</p>
 </div></div>
-<div class="foot">Team Incept (Masters' Union): Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni · https://github.com/aashwindev/forge-finale-agent · Try it: https://copey-claims.vercel.app/check · Reused from Round 1 (LedgerForge) and declared: TrueForge client and loopback MCP patterns. Built with Claude Code.</div>
+<div class="foot">Team Incept (Masters' Union): Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni · https://github.com/aashwindev/forge-finale-agent · Try it: https://copey-claims.vercel.app/check · Reused and declared: TrueForge client and loopback MCP patterns from Round 1 (LedgerForge); the Copeybara brand and mascot from Divyam's earlier design system (no code). Built with Claude Code.</div>
 </body></html>

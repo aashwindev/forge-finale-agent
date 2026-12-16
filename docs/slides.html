@@ -1,37 +1,38 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Copeybara</title><style>
-@page{size:13.333in 7.5in;margin:0}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1c2430}
-section{width:13.333in;height:7.5in;padding:.6in .8in;page-break-after:always;position:relative;overflow:hidden;background:#fbfaf7}
+@page{size:13.333in 7.5in;margin:0}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#12281E;font-feature-settings:"tnum" 1}
+section{width:13.333in;height:7.5in;padding:.6in .8in;page-break-after:always;position:relative;overflow:hidden;background:#F4F8F3}
 section:last-child{page-break-after:auto}
-section.dark{background:linear-gradient(160deg,#0d3b4f,#155a76);color:#fff}
-h1{font-size:38pt;margin:0 0 .22in;color:#0d3b4f;letter-spacing:-1px;line-height:1.08}
+section.dark{background:radial-gradient(60% 80% at 90% 5%,#c4fa4f3d,transparent 60%),radial-gradient(50% 60% at 0% 100%,#15553a90,transparent 70%),linear-gradient(170deg,#173d2a,#0b1a12);color:#fff}
+h1{font-size:38pt;margin:0 0 .24in;color:#12281E;letter-spacing:-.045em;line-height:1.04;font-weight:760}
 .dark h1{color:#fff}
-.k{font-size:11pt;text-transform:uppercase;letter-spacing:2px;color:#b4532a;margin-bottom:.12in;font-weight:700}
-.dark .k{color:#e8a33d}
+.k{font-size:10.5pt;text-transform:uppercase;letter-spacing:.17em;color:#15553A;margin-bottom:.14in;font-weight:750}
+.dark .k{color:#c4fa4f}
 p,li{font-size:17pt;line-height:1.4}ul{padding-left:.3in;margin:.08in 0}li{margin-bottom:.08in}
-.big{font-size:64pt;font-weight:800;letter-spacing:-2px;line-height:1.02}
-.sub{font-size:23pt;color:#d3e6ee;margin-top:.22in;line-height:1.32;max-width:7.6in}
-.sub b{color:#ffd58f}
-.n{position:absolute;right:.5in;bottom:.32in;font-size:10pt;color:#99a}
-.row{display:flex;gap:.28in}.card{flex:1;background:#fff;border:1.5px solid #d9dee3;border-radius:14px;padding:.22in .26in}
-.card h3{margin:0 0 .08in;font-size:17pt;color:#0d3b4f}.card p{font-size:13.5pt;margin:0;line-height:1.38}
-.gate{background:#fff3ea;border-color:#e0a27f}
-table{border-collapse:collapse;width:100%;font-size:14.5pt}td,th{border:1px solid #d9dee3;padding:.08in .13in;text-align:left;background:#fff;vertical-align:top}th{background:#eef3f5;font-size:12.5pt}
-td.r{text-align:right;font-weight:800;color:#0a7a4b;white-space:nowrap}
-.qr{position:absolute;right:.8in;top:1.1in;background:#fff;border-radius:18px;padding:.2in;text-align:center;width:3.3in;color:#0d3b4f}
+.big{font-size:72pt;font-weight:760;letter-spacing:-.07em;line-height:1;display:flex;align-items:center;gap:.22in}.big svg{width:1in;height:1in}
+.sub{font-size:23pt;color:#cfe0d4;margin-top:.22in;line-height:1.32;max-width:7.6in}
+.sub b{color:#c4fa4f}
+.n{position:absolute;right:.5in;bottom:.32in;font-size:10pt;color:#476455}
+.row{display:flex;gap:.28in}.card{flex:1;background:#fff;border:1px solid #DAE7DB;border-radius:22px;padding:.24in .28in;box-shadow:0 10px 30px -14px #15553a40}
+.card h3{margin:0 0 .08in;font-size:17pt;color:#12281E;letter-spacing:-.02em}.card p{font-size:13.5pt;margin:0;line-height:1.38}
+.gate{background:#FCF3E3;border-color:#ffbe63}
+table{border-collapse:collapse;width:100%;font-size:14.5pt}td,th{border:1px solid #DAE7DB;padding:.08in .13in;text-align:left;background:#fff;vertical-align:top}th{background:#E4F3DF;font-size:12pt;color:#15553A;text-transform:uppercase;letter-spacing:.08em}
+td.r{text-align:right;font-weight:760;color:#15553A;white-space:nowrap}
+.qr{position:absolute;right:.8in;top:1.1in;background:linear-gradient(150deg,#d4f497,#e9f4df 55%,#fff);border-radius:30px;padding:.24in;text-align:center;width:3.4in;color:#12281E;box-shadow:0 30px 60px -24px #000c}
 .qr img{width:2.9in;height:2.9in;display:block}
-.qr b{display:block;font-size:15pt;margin-top:.08in}.qr small{font-size:10.5pt;color:#5b6875}
-.shot{border-radius:12px;border:1.5px solid #d9dee3;box-shadow:0 6px 24px #0d3b4f22}
-.stat{font-size:38pt;white-space:nowrap;font-weight:800;color:#0d3b4f;line-height:1}.stat+p{font-size:13pt;margin:.06in 0 0;line-height:1.35}
-.flow{display:flex;gap:.12in;align-items:stretch;margin:.1in 0 .25in}.flow div{flex:1;background:#fff;border:1.5px solid #d9dee3;border-radius:12px;padding:.14in .16in;font-size:13pt;line-height:1.35}
-.flow b{display:block;color:#0d3b4f;font-size:15pt;margin-bottom:.04in}
-code{font:12.5pt Menlo,monospace;background:#eef3f5;padding:1px 5px;border-radius:4px}
+.qr b{display:block;font-size:15pt;margin-top:.08in}.qr small{font-size:10.5pt;color:#476455}
+.shot{border-radius:22px;border:1px solid #DAE7DB;box-shadow:0 20px 40px -18px #15553a55}
+.stat{font-size:38pt;white-space:nowrap;font-weight:760;letter-spacing:-.05em;color:#12281E;line-height:1}.stat+p{font-size:13pt;margin:.06in 0 0;line-height:1.35}
+.flow{display:flex;gap:.12in;align-items:stretch;margin:.1in 0 .25in}.flow div{flex:1;background:#fff;border:1px solid #DAE7DB;border-radius:18px;padding:.14in .16in;font-size:13pt;line-height:1.35}
+.flow b{display:block;color:#15553A;font-size:15pt;margin-bottom:.04in}
+code{font:12.5pt Menlo,monospace;background:#E4F3DF;padding:1px 5px;border-radius:4px}
 </style></head><body>
 
-<section class="dark"><div class="k">Team Incept · Forge-a-thon finale</div><div class="big">Copeybara</div>
+<section class="dark"><div class="k">Team Incept · Forge-a-thon finale</div><div class="big"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" rx="24" fill="#141615"/><path fill="#c4fa4f" fill-rule="evenodd" transform="translate(11 17) scale(.8)" d="M10 73c2-17 10-33 19-46a7 7 0 0 1-3-6 8 8 0 0 1 15-3c6-2 13-1 20 1l27 6c4 1 6 3 6 7v17c0 7-4 10-10 11l-24 2-9 11H10Zm52-36a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg>copeybara</div>
 <div class="sub">India's laws make banks pay you for every day they are late. <b>₹100 a day</b> for a stuck payment. <b>₹5,000 a day</b> for property papers not returned. Nobody collects it, because nobody has time to check.</div>
-<p style="font-size:19pt;color:#fff;margin-top:.3in;max-width:7.6in">Copeybara reads your records, finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</p>
+<p style="font-size:19pt;color:#fff;margin-top:.3in;max-width:7.6in">Copey reads your records, finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</p>
 <div class="qr"><img src="img/qr-check.png" alt="QR code to the Copeybara phone check"><b>Does your bank owe you?</b><small>Scan, pick what went wrong, enter two dates.<br>copey-claims.vercel.app/check</small></div>
-<div class="n" style="color:#9fc">1</div></section>
+<img src="assets/brand/copey-done.webp" alt="" style="position:absolute;right:3.5in;bottom:.25in;width:1.7in">
+<div class="n" style="color:#8fae99">1</div></section>
 
 <section><div class="k">The problem</div><h1>Four RBI rules. Owed without asking. Almost never paid.</h1>
 <table><tr><th>When a bank or lender is late on</th><th>Deadline</th><th>It owes you</th><th>Rule</th></tr>
@@ -68,14 +69,15 @@ code{font:12.5pt Menlo,monospace;background:#eef3f5;padding:1px 5px;border-radiu
 <tr><td>MCP + per-tool approval</td><td>Loopback MCP server with a bearer token; <code>file_claim</code> and <code>post_ledger_entry</code> gated by name; allow-listed and preloaded</td></tr>
 <tr><td>Sessions over the SDK</td><td>Every run from the phone, the dashboard, the reviewer app or the terminal is a TrueForge session; approvals are its pauses</td></tr>
 <tr><td>Fallback model in the same session</td><td>One retry, then the session switches model; history carries over</td></tr>
-<tr><td>Gateway provider + per-turn metrics</td><td>TrueFoundry gateway as a custom provider; tokens and cost per run printed by the eval and on the phone</td></tr></table><div class="n">5</div></section>
+<tr><td>Gateway provider + per-turn metrics</td><td>TrueFoundry gateway as a custom provider; tokens, cache hits and cost per run recorded by the eval in <code>evals/results/</code></td></tr>
+<tr><td><b>Contribution</b></td><td>Pull request <b>truefoundry/trueforge#1786</b> with a test: a misspelt name in <code>require_approval_for_tools</code> no longer lets the tool run unapproved. Issues #1787 (no cost in standalone mode), #1788 (approval bar hides arguments)</td></tr></table><div class="n">5</div></section>
 
 <section><div class="k">Evidence</div><h1>Measured, not claimed</h1>
 <div class="row">
 <div class="card"><div class="stat">35 / 35</div><p>hand-worked cases through the tool code (9 normal, 26 hard), 121 tests</p></div>
 <div class="card"><div class="stat">600 / 600</div><p>random registers: a second implementation of the rubric agrees row by row</p></div>
 <div class="card"><div class="stat">28 / 28 ×2</div><p>live on TrueForge with a real model (cases 1 to 28), 15 and 16 Dec</p></div>
-<div class="card"><div class="stat">$0.07</div><p>per run, 18 s. Flat: the model never reads the register</p></div>
+<div class="card" style="background:linear-gradient(160deg,#173d2a,#0b1a12);border-color:#0b1a12;color:#fff"><div class="stat" style="color:#c4fa4f">0 maths</div><p style="color:#cfe0d4">done by the model. ~5 model calls a run, flat for 8 rows or 2,000, so a small model is enough. Cost per model: docs/RESULTS.md</p></div>
 </div>
 <p style="margin-top:.3in"><b>Vision.</b> One engine, a rule card per law, for every business and borrower in India; the CA firm with 200 clients is how it reaches them. Next cards: airline denied boarding (DGCA), delayed insurance claims (IRDAI), interest on tax refunds.</p>
 <p style="font-size:13.5pt;color:#5b6875"><b>Limits.</b> Four RBI rules. No bank-holiday calendar. Mock grievance desk and ledger, synthetic data. Statement import finds reversals, not failures never reversed. Not legal advice.</p><div class="n">6</div></section>
