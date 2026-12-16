@@ -55,7 +55,8 @@ function show(v: Verdict) {
   verdict = v;
   const box = $('result');
   box.hidden = false;
-  box.className = `result ${v.outcome.toLowerCase()}`;
+  // `is-` keeps the outcome apart from other classes on the page (`.check` is the checkbox row).
+  box.className = `result is-${v.outcome.toLowerCase()}`;
   const parts: HTMLElement[] = [h('div', 'tag', v.outcome === 'OWED' ? 'The law says you are owed' : v.outcome === 'NOT_YOURS' ? 'Checked' : v.outcome === 'NOTHING_YET' ? 'Checked' : 'One more thing'), h('h2', '', v.headline)];
   if (v.outcome === 'OWED' && v.open) parts.push(h('div', 'tick', `+₹${(v.per_day / 100).toLocaleString('en-IN')} every day it stays unresolved`));
   const ul = h('ul');
@@ -89,6 +90,47 @@ function show(v: Verdict) {
   }
   box.replaceChildren(...parts);
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (v.outcome === 'OWED') setTimeout(() => fx()?.celebrate(), 350);
+}
+
+/** Motion and sound from /assets/fx.js, when it loaded. */
+const fx = () => (window as any).fx as { play(n: string): void; celebrate(): void } | undefined;
+
+/** What is wrong with the answers, field by field, before the engine sees them. Empty when they can be checked. */
+function problems(): [string, string][] {
+  const v = (id: string) => $<HTMLInputElement>(id).value.trim();
+  const out: [string, string][] = [];
+  const min = '2015-01-01', now = v('f-today') || today();
+  const date = v('f-date'), done = $<HTMLInputElement>('f-open').checked ? '' : v('f-resolved');
+  if (!v('f-bank')) out.push(['f-bank', `Enter ${current.bank === 'Your bank' ? 'your bank' : current.bank.toLowerCase()}.`]);
+  if (!date) out.push(['f-date', `Pick the ${current.start.toLowerCase()}.`]);
+  else if (date < min) out.push(['f-date', 'That is before 2015. Check the year.']);
+  else if (date > now) out.push(['f-date', 'This date is in the future.']);
+  if (!$<HTMLInputElement>('f-open').checked && !done) out.push(['f-resolved', 'Pick the date, or tick "Not put right yet".']);
+  else if (done && done < min) out.push(['f-resolved', 'That is before 2015. Check the year.']);
+  else if (done && date && done < date) out.push(['f-resolved', `This is before the ${current.start.toLowerCase()}. It has to come after.`]);
+  else if (done && done > now) out.push(['f-resolved', 'This date is in the future.']);
+  if (current.amount) {
+    const a = v('f-amount');
+    if (!a) out.push(['f-amount', 'Enter the amount.']);
+    else if (!/^\d{1,9}(\.\d{1,2})?$/.test(a.replace(/,/g, '')) || Number(a.replace(/,/g, '')) <= 0) out.push(['f-amount', 'Enter rupees as a number, like 2000.']);
+  }
+  const paid = v('f-paid');
+  if (paid && !/^\d{1,9}(\.\d{1,2})?$/.test(paid.replace(/,/g, ''))) out.push(['f-paid', 'Enter rupees as a number, or leave it blank.']);
+  if (v('f-today') && v('f-today') < min) out.push(['f-today', 'Check the year.']);
+  return out;
+}
+
+function showProblems(list: [string, string][]) {
+  document.querySelectorAll('.bad').forEach(e => e.classList.remove('bad'));
+  document.querySelectorAll('.why').forEach(e => e.remove());
+  for (const [id, msg] of list) {
+    const el = $(id);
+    el.classList.add('bad');
+    el.setAttribute('aria-invalid', 'true');
+    el.insertAdjacentElement('afterend', h('div', 'why', msg));
+  }
+  if (list.length) { fx()?.play('low'); $(list[0][0]).focus(); }
 }
 
 function selectText(el: HTMLElement) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s?.removeAllRanges(); s?.addRange(r); }
@@ -113,8 +155,20 @@ function init() {
     grid.append(b);
   }
   $<HTMLInputElement>('f-today').value = today();
-  $<HTMLInputElement>('f-open').onchange = e => { $<HTMLInputElement>('f-resolved').disabled = (e.target as HTMLInputElement).checked; };
-  $('form').onsubmit = e => { e.preventDefault(); show(checkCase(input())); };
+  $<HTMLInputElement>('f-open').onchange = e => { $<HTMLInputElement>('f-resolved').disabled = (e.target as HTMLInputElement).checked; showProblems([]); };
+  // The browser's own picker stops at sensible years too.
+  for (const id of ['f-date', 'f-resolved', 'f-today']) { $<HTMLInputElement>(id).min = '2015-01-01'; }
+  for (const id of ['f-date', 'f-resolved']) $<HTMLInputElement>(id).max = today();
+  $<HTMLFormElement>('form').noValidate = true;
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    const bad = problems();
+    showProblems(bad);
+    if (bad.length) { $('result').hidden = true; return; }
+    show(checkCase(input()));
+  };
+  // Fix-as-you-go: a field's message clears once it is edited.
+  $('form').addEventListener('input', e => { const el = e.target as HTMLElement; if (!el.classList.contains('bad')) return; el.classList.remove('bad'); el.removeAttribute('aria-invalid'); if (el.nextElementSibling?.classList.contains('why')) el.nextElementSibling.remove(); });
   // Served by `npm run web`: the agent can take the case. On a static host this request fails and the page stays a calculator.
   fetch('/api/status').then(r => (r.ok ? r.json() : null)).then(s => { server = !!s && 'max_rows' in s; }).catch(() => {});
 }

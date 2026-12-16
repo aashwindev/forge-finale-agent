@@ -1,0 +1,41 @@
+From: Axis Bank Alerts <alerts@axis-demo.example>
+Subject: Debit alert: A/c XX7731
+Date: 06 Nov 2026
+
+INR 3,000.00 debited from A/c no. XX7731 on 06-11-2026 at ATM S1CN2281 (cash withdrawal). Ref no 310611223344. Not you? Call 1860-419-5555.
+---
+From: Axis Bank Alerts <alerts@axis-demo.example>
+Subject: Your credit card statement is ready
+Date: 10 Nov 2026
+
+Your Axis Bank credit card statement for October is ready. Total due INR 12,480.00, pay by 28-11-2026.
+---
+From: Axis Bank Alerts <alerts@axis-demo.example>
+Subject: Credit alert: A/c XX7731
+Date: 15 Nov 2026
+
+INR 3,000.00 credited to A/c no. XX7731 on 15-11-2026: reversal of failed ATM withdrawal, Ref no 310611223344.
+---
+From: Axis Bank Alerts <alerts@axis-demo.example>
+Subject: UPI debit alert
+Date: 20 Nov 2026
+
+Rs 1,200.00 debited from A/c XX7731 on 20-11-2026 by UPI to merchant FRESHBASKET STORE. UPI Ref 632011445566.
+---
+From: Axis Bank Alerts <alerts@axis-demo.example>
+Subject: UPI refund
+Date: 22 Nov 2026
+
+Rs 1,200.00 credited to A/c XX7731 on 22-11-2026: UPI refund from merchant FRESHBASKET STORE, UPI Ref 632011445566.
+---
+From: Axis Bank Alerts <alerts@axis-demo.example>
+Subject: Auto-debit alert
+Date: 01 Dec 2026
+
+Rs 2,499.00 debited from A/c XX7731 on 01-12-2026 by NACH auto-debit, mandate STREAMPLUS. Ref 990112345678.
+---
+From: Axis Bank Alerts <alerts@axis-demo.example>
+Subject: Credit alert: A/c XX7731
+Date: 12 Dec 2026
+
+Rs 2,499.00 credited to A/c XX7731 on 12-12-2026: NACH debit returned, Ref 990112345678.

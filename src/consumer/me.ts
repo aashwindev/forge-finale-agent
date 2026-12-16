@@ -3,6 +3,10 @@ import { RULE_CARD, StopError, scan, type OursRow, type Scan } from '../copeybar
 import { caseCsv, kindOf, letter } from './check.ts';
 import { importStatement } from './statement.ts';
 import { importAa } from './aa.ts';
+import { readMail, splitMail } from './mail.ts';
+import demoInbox from '../../data/demo/inbox.txt';
+import { followUp, type FollowUp } from '../copeybara/followup.ts';
+import type { Filing } from '../copeybara/register.ts';
 import { h, post, streamRun } from './runview.ts';
 import sampleStatement from '../../data/samples/statement.csv';
 import laterStatement from '../../data/demo/statement-later.csv';
@@ -10,13 +14,14 @@ import aaSandbox from '../../data/demo/aa-sbi.json' with { type: 'json' };
 
 // The dashboard: everything banks and lenders owe one person, found from what they connect, claimed with their
 // approval, and tracked until it is paid. Sources become one register; the rule engine decides every row, in the
-// browser. Filing and tracking go through the server (`npm run web`), where the agent runs on TrueForge.
+// browser. With the server (`npm run web`) the agent files on TrueForge; on the hosted site the same claims are
+// filed on this device, one Allow per bank, to the mock grievance desk, and tracked here with the same follow-up code.
 
-type SourceType = 'statement' | 'aa' | 'loan' | 'credit' | 'card';
+type SourceType = 'statement' | 'aa' | 'email' | 'loan' | 'credit' | 'card';
 interface Source { id: string; type: SourceType; label: string; rows: string }
-const ICON: Record<SourceType, string> = { statement: '🏦', aa: '🔗', loan: '🏠', credit: '📊', card: '💳' };
+const ICON: Record<SourceType, string> = { statement: '🏦', aa: '🔗', email: '✉️', loan: '🏠', credit: '📊', card: '💳' };
 /** Motion and sound from /assets/fx.js, when it loaded. */
-const fx = () => (window as any).fx as { play(n: string): void; count(el: HTMLElement): void } | undefined;
+const fx = () => (window as any).fx as { play(n: string): void; count(el: HTMLElement): void; celebrate(): void } | undefined;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const inr = (p: number) => '₹' + (p / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -26,7 +31,14 @@ const store = { get: (k: string) => { try { return localStorage.getItem(k); } ca
 let sources: Source[] = JSON.parse(store.get('copeybara.sources') ?? '[]');
 let server: { model: string | null } | null = null;
 let filed: string[] = JSON.parse(store.get('copeybara.filed') ?? '[]');
-const save = () => { store.set('copeybara.sources', JSON.stringify(sources)); store.set('copeybara.filed', JSON.stringify(filed)); };
+/** Claims filed on this device (hosted site), in the same shape the server's register keeps. */
+let filings: Filing[] = JSON.parse(store.get('copeybara.filings') ?? '[]');
+/** A connection was just made: the next rise in the total is a wow moment. */
+let wow = false;
+const save = () => { store.set('copeybara.sources', JSON.stringify(sources)); store.set('copeybara.filed', JSON.stringify(filed)); store.set('copeybara.filings', JSON.stringify(filings)); };
+/** A short fingerprint of a register, so filings from the same records group into one case. */
+const fingerprint = (t: string) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return (x >>> 0).toString(16).padStart(8, '0'); };
+const isFiled = (o: OursRow) => filings.some(f => f.bank === o.bank && f.claims.some(c => c.ref === o.ref));
 
 const register = () => `${HEADER}\n${sources.map(s => s.rows.trim()).filter(Boolean).join('\n')}\n`;
 const LAW_ICON: Record<string, string> = { FAILED_PAYMENTS: '🏧', PROPERTY_DOCS: '🏠', CREDIT_REPORT: '📊', CREDIT_CARD: '💳' };
@@ -35,7 +47,7 @@ function addStatement(text: string, bank: string, label: string) {
   const r = importStatement(text, bank);
   sources = sources.filter(s => s.type !== 'statement' || s.label.split(' · ')[0] !== bank);
   sources.push({ id: `st${Date.now().toString(36)}`, type: 'statement', label: `${bank} · ${label} · ${r.lines} lines, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n') });
-  save(); render();
+  wow = true; save(); render();
 }
 
 /** Account Aggregator FI data (ReBIT deposit schema): each account becomes a source, read by the same statement pairing. */
@@ -45,7 +57,56 @@ function addAa(text: string, bank: string, label: string) {
     sources = sources.filter(s => !(s.type === 'aa' && s.label.startsWith(`${bank} ${acct}`)));
     sources.push({ id: `aa${Date.now().toString(36)}`, type: 'aa', label: `${bank} ${acct} · ${label} · ${r.lines} transactions, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n') });
   }
-  save(); render();
+  wow = true; save(); render();
+}
+
+/** Dates that cannot be right are stopped at the form, with the browser's own message on the field. */
+function datesOk(start: string, done: string, open: boolean): boolean {
+  const a = $<HTMLInputElement>(start), b = $<HTMLInputElement>(done), now = today();
+  a.setCustomValidity(a.value && (a.value < '2015-01-01' || a.value > now) ? (a.value > now ? 'This date is in the future.' : 'That is before 2015. Check the year.') : '');
+  b.setCustomValidity(open ? '' : !b.value ? 'Pick the date, or tick the box below.' : b.value < a.value ? 'This is before the first date. It has to come after.' : b.value > now ? 'This date is in the future.' : '');
+  return (a.form as HTMLFormElement).reportValidity();
+}
+
+/** Bank alert emails: read into statement lines, then the same pairing and rule engine. */
+function addMail(text: string, bank: string | undefined, label: string): boolean {
+  const r = readMail(text, bank);
+  if (!r.alerts) return false;
+  const name = bank?.trim() || r.bank || 'My bank';
+  sources = sources.filter(s => !(s.type === 'email' && s.label.startsWith(`${name} · ${label}`)));
+  sources.push({ id: `em${Date.now().toString(36)}`, type: 'email', label: `${name} · ${label} · ${r.alerts} alert${r.alerts === 1 ? '' : 's'} read, ${r.ignored} skipped, ${r.pairs.length} reversed debit${r.pairs.length === 1 ? '' : 's'}`, rows: r.csv.split('\n').slice(1).join('\n') });
+  wow = true; save(); render();
+  return true;
+}
+
+/** The Gmail tile: the demo inbox, listed the way Copey reads it, then read in one go. */
+function mailFlow() {
+  $('mail-connect').onclick = () => {
+    $('mail-connect').hidden = true;
+    $('mail-inbox').hidden = false;
+    const list = $('mail-list');
+    list.replaceChildren(...splitMail(demoInbox).map((m, i) => {
+      const head = (k: string) => new RegExp(`^${k}:\\s*(.*)$`, 'mi').exec(m)?.[1] ?? '';
+      const hit = readMail(m, 'X').alerts > 0;
+      const li = h('li', hit ? 'hit' : 'skip');
+      li.style.animationDelay = `${i * 70}ms`;
+      const t = h('div'); t.append(h('b', '', head('Subject')), h('span', '', head('From').replace(/<.*>/, '').trim()));
+      li.append(t, h('time', '', head('Date')));
+      return li;
+    }));
+  };
+  $('mail-read').onclick = () => {
+    addMail(demoInbox, undefined, 'demo inbox');
+    $('mail-inbox').hidden = true; $('mail-connect').hidden = false; $('mail-connect').textContent = 'Read the demo inbox again';
+    document.querySelector('#found')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('mail-paste').onclick = () => {
+    const t = $<HTMLTextAreaElement>('mail-text').value;
+    const ok = t.trim() && addMail(t, $<HTMLInputElement>('mail-bank').value || undefined, 'pasted emails');
+    $('mail-why').textContent = ok ? '' : 'No debit or credit alert found. An alert needs an amount (INR, Rs or ₹), a date and the word debited or credited.';
+    $('mail-why').hidden = !!ok;
+    if (ok) $<HTMLTextAreaElement>('mail-text').value = ''; else fx()?.play('low');
+  };
 }
 
 function addCase(type: 'loan' | 'credit' | 'card', bank: string, date: string, resolved: string, lost: boolean) {
@@ -53,7 +114,7 @@ function addCase(type: 'loan' | 'credit' | 'card', bank: string, date: string, r
   const csv = caseCsv({ kind: type === 'loan' ? 'PROPERTY' : type === 'card' ? 'CARD' : 'CREDIT', bank, date, resolved, lost, today: today() });
   $<HTMLFormElement>(type).reset();
   sources.push({ id, type, label: `${bank} · ${type === 'loan' ? (lost ? 'loan closed, papers lost' : 'loan closed') : type === 'card' ? 'card closure asked' : 'credit report complaint'} ${date}${resolved ? `, put right ${resolved}` : ', not put right yet'}`, rows: csv.split('\n')[1].replace('"CHECK-1"', `"${id}"`) });
-  save(); render();
+  wow = true; save(); render();
 }
 
 function audit(): Scan | string {
@@ -76,7 +137,7 @@ function render() {
   }));
   $('nosources').hidden = sources.length > 0;
   const has = (t: SourceType[]) => sources.some(s => t.includes(s.type));
-  for (const [tile, types] of [['p-aa', ['aa']], ['p-st', ['statement']], ['p-docs', ['loan', 'credit', 'card']]] as [string, SourceType[]][]) document.querySelector(`[data-open="${tile}"]`)?.classList.toggle('got', has(types));
+  for (const [tile, types] of [['p-aa', ['aa']], ['p-st', ['statement']], ['p-mail', ['email']], ['p-docs', ['loan', 'credit', 'card']]] as [string, SourceType[]][]) document.querySelector(`[data-open="${tile}"]`)?.classList.toggle('got', has(types));
 
   const s = audit();
   const found = $('found');
@@ -105,12 +166,14 @@ function render() {
   others.replaceChildren(...[...notOurs, ...flags, ...fine].map(t => h('li', '', t)));
   $('others-w').hidden = !others.children.length;
   $('file').hidden = !owed.length;
-  stage(filed.length ? 3 : owed.length ? 2 : sources.length ? 2 : 1);
-  $('file-go').textContent = server ? `File ${owed.length} claim${owed.length === 1 ? '' : 's'} with Copeybara` : 'Filing runs on the Copeybara server';
-  $('file-go').toggleAttribute('disabled', !server);
+  const toFile = server ? owed : owed.filter(o => !isFiled(o));
+  stage(filed.length || filings.length ? 3 : owed.length ? 2 : sources.length ? 2 : 1);
+  $('file-go').textContent = toFile.length ? `File ${toFile.length} claim${toFile.length === 1 ? '' : 's'} with Copeybara` : '✓ All claims filed';
+  $('file-go').toggleAttribute('disabled', !toFile.length);
+  if (!server && filings.length && !$('run').children.length) $('run').append(nextSteps());
   $('file-note').textContent = server
     ? `${server.model ? `The agent runs on TrueForge (${server.model}).` : 'TrueForge is not running, so the tools run in order with no model.'} Each claim waits for you to allow it. Nothing is sent to a real bank: this is a demo with a mock grievance desk.`
-    : 'This page is the static version: every figure is real, and each claim has a letter you can send yourself. Run `npm run web` to have the agent file and track them.';
+    : 'One claim per bank, each waiting for your Allow. Demo: claims go to a mock grievance desk, never a real bank.';
   renderTracker();
 }
 
@@ -125,7 +188,8 @@ function showTotal(p: number) {
   const el = $('total');
   if (p === shown) { el.textContent = inr(p); return; }
   const from = shown, t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (p > from) fx()?.play('coin');
+  if (p > from) { if (wow) setTimeout(() => fx()?.celebrate(), 500); else fx()?.play('coin'); }
+  wow = false;
   shown = p;
   if (still) { el.textContent = inr(p); return; }
   const step = (now: number) => { const k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = inr(Math.round((from + (p - from) * e) / 100) * 100); if (k < 1) requestAnimationFrame(step); else el.textContent = inr(p); };
@@ -153,7 +217,96 @@ function claimRow(o: OursRow): HTMLElement {
   return r;
 }
 
+/** On the hosted site: one approval per bank, then the filing is recorded on this device for the tracker. */
+function fileHere() {
+  const s = audit();
+  if (typeof s === 'string') return;
+  const owed = s.ours.filter(o => o.due > 0 && !isFiled(o));
+  const box = $('run');
+  box.replaceChildren();
+  $('file-go').setAttribute('disabled', '');
+  const reg = register(), file = `my-money-${today()}.csv`, sha = fingerprint(reg);
+  const banks = [...new Set(owed.map(o => o.bank))];
+  const line = (t: string, cls = '') => { const p = h('p', cls, t); box.append(p); p.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return p; };
+  let n = 0, total = 0;
+  const next = (i: number) => {
+    if (i >= banks.length) {
+      if (n) {
+        line(`Filed ${n} claim${n === 1 ? '' : 's'} for ${inr(total)}. Copey tracks ${n === 1 ? 'it' : 'them'} below.`, 'ok');
+        box.append(nextSteps());
+      }
+      render();
+      return;
+    }
+    const bank = banks[i], rows = owed.filter(o => o.bank === bank), amount = rows.reduce((a, o) => a + o.due, 0);
+    const card = h('div', 'approve');
+    card.append(h('div', 'tag', 'Waiting for your approval'), h('b', '', `File a claim on ${bank} for ${inr(amount)}`), h('small', '', `Covers ${rows.map(o => o.ref).join(', ')} · letter cites ${rows[0].clause}`));
+    const yes = h('button', 'btn ok', 'Allow'), no = h('button', 'btn deny', 'Deny');
+    yes.dataset.sound = 'coin'; no.dataset.sound = 'low';
+    const done = (allow: boolean) => {
+      row.replaceWith(h('div', `decided ${allow ? 'yes' : 'no'}`, allow ? 'Allowed' : 'Denied'));
+      if (allow) {
+        const id = `CPY-${String(filings.length + 1).padStart(4, '0')}`;
+        filings.push({ id, file, file_sha256: sha, as_of: today(), bank, amount, claims: rows.map(o => ({ ref: o.ref, row: o.row, due: o.due, received: o.received })), recorded_at: new Date().toISOString() });
+        save(); n += rows.length; total += amount;
+        line(`✓ Filed with ${bank}'s grievance desk · claim ${id}`, 'ok');
+        fx()?.celebrate();
+      } else line(`✗ Not filed with ${bank}. You can still send the letter yourself.`, 'err');
+      setTimeout(() => next(i + 1), allow ? 700 : 200);
+    };
+    yes.onclick = () => done(true); no.onclick = () => done(false);
+    const row = h('div', 'actions'); row.append(yes, no); card.append(row);
+    box.append(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  next(0);
+}
+
+/** After filing: the report to keep, and the tracker. */
+function nextSteps(): HTMLElement {
+  const row = h('div', 'acts-row');
+  const rep = h('button', 'btn', 'Open claim report');
+  rep.onclick = openReport;
+  const tr = h('button', 'btn alt', 'See the tracker');
+  tr.onclick = () => $('tracker').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.append(rep, tr);
+  return row;
+}
+
+const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+/** A printable report of every claim filed from this device: totals, each claim's rule and sum, and its letter. */
+function openReport() {
+  const s = audit();
+  const rows = typeof s === 'string' ? [] : s.ours;
+  const byRef = new Map(rows.map(o => [`${o.bank}\u0000${o.ref}`, o]));
+  const total = filings.reduce((a, f) => a + f.amount, 0);
+  const body = filings.map(f => {
+    const claims = f.claims.map(c => byRef.get(`${f.bank}\u0000${c.ref}`)).filter((o): o is OursRow => !!o);
+    const opens = new Date(Date.parse(f.as_of) + 30 * 86400000).toISOString().slice(0, 10);
+    return `<section><header><div><small>${esc(f.id)} · filed ${esc(f.as_of)}</small><h2>${esc(f.bank)}</h2></div><b>${inr(f.amount)}</b></header>
+      <table><tr><th>Payment</th><th>Rule</th><th>Dates</th><th>Sum</th></tr>${claims.map(o => `<tr><td>${esc(o.ref)}</td><td>${esc(RULE_CARD.laws[o.law].name)}<br><small>${esc(o.clause)} · ${esc(RULE_CARD.laws[o.law].id.split(',')[0])}</small></td><td>started ${esc(o.date)}<br>deadline ${esc(o.deadline)}<br>${o.days_late} days late</td><td>${inr(o.due)}<br><small>${o.days_late} × ${inr(o.per_day)}${o.received ? `, less ${inr(o.received)} paid` : ''}</small></td></tr>`).join('')}</table>
+      <p class="next">The bank has 30 days. Not paid by ${esc(opens)}? Take it to the RBI Ombudsman, free, at https://cms.rbi.org.in.</p>
+      ${claims.map(o => `<pre>${esc(letter(kindOf(o), f.as_of, o))}</pre>`).join('')}</section>`;
+  }).join('');
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Copeybara claim report</title><style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:#12281e;background:#f4f8f3;margin:0;padding:32px 18px}main{max-width:820px;margin:0 auto}
+  .top{background:linear-gradient(170deg,#173d2a,#0b1a12);color:#fff;border-radius:22px;padding:24px 26px;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+  .top small{color:#c4fa4f;letter-spacing:.17em;text-transform:uppercase;font-size:11px;font-weight:700}.top h1{margin:6px 0 0;font-size:30px;letter-spacing:-.04em}.top b{font-size:40px;color:#c4fa4f;letter-spacing:-.05em}
+  section{background:#fff;border:1px solid #dae7db;border-radius:20px;padding:20px;margin-top:16px;break-inside:avoid-page}header{display:flex;justify-content:space-between;align-items:baseline}header h2{margin:2px 0 8px;font-size:20px}header b{font-size:22px;color:#15553a}
+  small{color:#476455}table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;color:#476455;font-weight:600;border-bottom:1px solid #dae7db;padding:6px}td{border-bottom:1px solid #eef3ed;padding:8px 6px;vertical-align:top}
+  pre{white-space:pre-wrap;font:12.5px/1.55 ui-monospace,Menlo,monospace;background:#fbfdfa;border:1px solid #dae7db;border-radius:12px;padding:12px;margin:12px 0 0}.next{background:#fcf3e3;color:#865119;border-radius:12px;padding:8px 12px;font-size:13.5px}
+  .bar{display:flex;gap:8px;margin:14px 0}.bar button{font:inherit;font-weight:650;border:0;border-radius:999px;padding:10px 18px;background:#15553a;color:#fff;cursor:pointer}
+  footer{color:#476455;font-size:12px;margin-top:18px}@media print{body{background:#fff;padding:0}.bar{display:none}.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  </style></head><body><main><div class="top"><div><small>Copeybara claim report</small><h1>${filings.length} filing${filings.length === 1 ? '' : 's'}, ${new Set(filings.map(f => f.bank)).size} bank${new Set(filings.map(f => f.bank)).size === 1 ? '' : 's'}</h1></div><b>${inr(total)}</b></div>
+  <div class="bar"><button onclick="print()">Save as PDF</button></div>${body}
+  <footer>Every sum was worked out by Copeybara's rule engine from the rows cited. Demo: claims go to a mock grievance desk and sample data is synthetic. Not legal advice. Made ${esc(new Date().toLocaleString('en-IN'))}.</footer></main></body></html>`;
+  const w = window.open(URL.createObjectURL(new Blob([html], { type: 'text/html' })), '_blank');
+  if (!w) alert('Allow pop-ups for this site to open the report.');
+}
+
 async function fileAll() {
+  if (!server) return fileHere();
   const box = $('run');
   box.replaceChildren();
   $('file-go').setAttribute('disabled', '');
@@ -164,13 +317,20 @@ async function fileAll() {
   const r = await post('/api/runs', { file: uj.file, as_of: today(), mode: server?.model ? 'agent' : 'tools' });
   const j = await r.json();
   if (!r.ok) { box.append(h('p', 'err', j.error)); return; }
-  streamRun(j.id, box, () => { filed = [...new Set([...filed, uj.file])]; save(); renderTracker(); });
+  streamRun(j.id, box, () => {
+    filed = [...new Set([...filed, uj.file])]; save(); renderTracker();
+    const row = h('div', 'acts-row');
+    const desk = h('a', 'btn', 'Open the claims desk') as HTMLAnchorElement; desk.href = '/desk/'; desk.target = '_blank';
+    const tr = h('button', 'btn alt', 'See the tracker'); tr.onclick = () => $('tracker').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    row.append(desk, tr); box.append(row);
+  });
 }
 
 const STAGES = ['Filed', 'Bank has 30 days', 'Ombudsman open', 'Paid'];
 async function renderTracker() {
+  $('later-w').hidden = !(server ? filed.length : filings.length);
+  if (!server) return renderLocalTracker();
   const box = $('tracker');
-  if (!server) { box.replaceChildren(h('p', 'hint', 'Claims you file through Copeybara are tracked here: what each bank has paid, what is still owed, and when the RBI Ombudsman route opens.')); return; }
   const later: { file: string; as_of: string | null } | null = JSON.parse(store.get('copeybara.later') ?? 'null');
   const target = later?.file ?? filed.at(-1);
   if (!target) { box.replaceChildren(h('p', 'hint', 'Nothing filed yet. File your claims above and they will be tracked here until they are paid.')); return; }
@@ -179,7 +339,22 @@ async function renderTracker() {
   const r = await fetch(`/api/followup?file=${encodeURIComponent(target)}${asOf ? `&as_of=${asOf}` : ''}`);
   const f = await r.json();
   if (f.stop || !r.ok) { box.replaceChildren(h('p', 'err', f.stop ?? f.error)); return; }
-  const cases = (f.cases ?? []) as any[];
+  drawTracker(f, !!later);
+}
+
+/** The hosted site's tracker: the filings on this device, read against today's records or a newer statement. */
+function renderLocalTracker() {
+  const box = $('tracker');
+  if (!filings.length) { box.replaceChildren(h('p', 'hint', 'Nothing filed yet. File your claims above and they will be tracked here until they are paid.')); return; }
+  const later: { csv: string; as_of: string } | null = JSON.parse(store.get('copeybara.laterLocal') ?? 'null');
+  try { drawTracker(followUp(filings, scan(tableFrom('my-money.csv', later?.csv ?? register()), later?.as_of ?? today())), !!later); } catch (e) {
+    box.replaceChildren(h('p', 'err', e instanceof StopError ? e.message : 'These records could not be read.'));
+  }
+}
+
+function drawTracker(f: FollowUp, later: boolean) {
+  const box = $('tracker');
+  const cases = f.cases ?? [];
   if (!cases.length) { box.replaceChildren(h('p', 'hint', 'No filed claim matches these records yet.')); return; }
   const head = h('p', 'hint', `As of ${f.as_of}${later ? ', read from your newer statement' : ''}: ${inr(f.totals.paid_since)} paid since filing, ${inr(f.totals.due_now)} still owed.`);
   box.replaceChildren(head, ...cases.map(c => {
@@ -188,7 +363,7 @@ async function renderTracker() {
     const top = h('div', 'bt'); top.append(h('b', '', c.bank), h('span', 'amt', c.stage === 'CLOSED' ? 'Paid' : `${inr(c.due_now)} owed`));
     const bar = h('ol', 'steps');
     STAGES.forEach((t, i) => bar.append(h('li', i < step ? 'done' : i === step ? 'now' : '', t)));
-    card.append(top, bar, h('p', '', `Filed ${c.filed_on} (${c.filings.join(', ')}) · claimed ${inr(c.claimed)} · paid since ${inr(c.paid_since)}. ${c.stage === 'WAITING' ? `Ombudsman route opens ${c.opens}.` : c.stage === 'ESCALATE' ? `Take it to the RBI Ombudsman by ${c.last_day}: the escalation pack is ready in the claims desk.` : c.stage === 'LAPSED' ? 'The Ombudsman window has passed.' : 'Closed.'}`));
+    card.append(top, bar, h('p', '', `Filed ${c.filed_on} (${c.filings.join(', ')}) · claimed ${inr(c.claimed)} · paid since ${inr(c.paid_since)}. ${c.stage === 'WAITING' ? `Ombudsman route opens ${c.opens}.` : c.stage === 'ESCALATE' ? `Take it to the RBI Ombudsman, free, at cms.rbi.org.in by ${c.last_day}.` : c.stage === 'LAPSED' ? 'The Ombudsman window has passed.' : 'Closed.'}`));
     return card;
   }));
 }
@@ -197,6 +372,13 @@ async function newerStatement(text: string) {
   // A later statement read against what was filed: the same refs, so the follow-up sees what each bank has paid since.
   const r = importStatement(text, (sources.find(s => s.type === 'statement')?.label.split(' · ')[0]) ?? 'BANK');
   const rows = [...r.csv.split('\n').slice(1).filter(Boolean), ...sources.filter(s => s.type !== 'statement').map(s => s.rows)];
+  if (!server) {
+    store.set('copeybara.laterLocal', JSON.stringify({ csv: `${HEADER}\n${rows.join('\n')}\n`, as_of: r.last_date ?? today() }));
+    renderTracker();
+    const f = (() => { try { return followUp(filings, scan(tableFrom('later.csv', `${HEADER}\n${rows.join('\n')}\n`), r.last_date ?? today())); } catch { return null; } })();
+    if (f && f.totals.paid_since > 0) fx()?.celebrate();
+    return;
+  }
   const name = `me-later-${Date.now().toString(36)}.csv`;
   const up = await post('/api/inputs', { name, text: `${HEADER}\n${rows.join('\n')}\n` });
   const j = await up.json();
@@ -215,14 +397,42 @@ function readFile(input: HTMLInputElement, then: (text: string) => void) {
 /** The Account Aggregator consent journey, against the sandbox account: bank and mobile, OTP, consent, fetch. */
 function aaFlow() {
   const show = (n: number) => { for (let i = 1; i <= 4; i++) $(`aa-${i}`).hidden = i !== n; };
-  $('aa-otp').onclick = () => {
-    if (!/^\d{10}$/.test($<HTMLInputElement>('aa-phone').value.trim())) { fx()?.play('low'); $<HTMLInputElement>('aa-phone').focus(); return; }
-    show(2); $<HTMLInputElement>('aa-code').focus();
+  // A real one-time code by email on the hosted site (docs/api/otp.js, Resend). Where that endpoint is missing
+  // (the local server, a plain static copy) the step says so and takes any 6 digits.
+  let token: string | null = null, sandbox = false;
+  const why = (id: string, t: string) => { $(id).textContent = t; $(id).hidden = !t; if (t) fx()?.play('low'); };
+  const send = async () => {
+    const email = $<HTMLInputElement>('aa-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { why('aa-why', 'Enter your email address.'); $('aa-email').focus(); return; }
+    why('aa-why', ''); $('aa-otp').setAttribute('disabled', ''); $('aa-otp').textContent = 'Sending…';
+    try {
+      const r = await post('/api/otp', { action: 'send', email });
+      const j = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
+      if (r.ok && j?.token) { token = j.token; sandbox = false; $('aa-sent').textContent = `Code sent to ${email}. Check your inbox (and spam). It expires in 10 minutes.`; }
+      else if (j?.error && r.status !== 404 && r.status !== 503) { why('aa-why', j.error); return; }
+      else { sandbox = true; $('aa-sent').textContent = 'Email codes need the hosted site. Here, any 6 digits will do.'; }
+      show(2); $<HTMLInputElement>('aa-code').focus();
+    } catch { sandbox = true; $('aa-sent').textContent = 'Offline: any 6 digits will do.'; show(2); }
+    finally { $('aa-otp').removeAttribute('disabled'); $('aa-otp').textContent = 'Send code'; }
   };
-  $('aa-verify').onclick = () => {
-    if (!/^\d{6}$/.test($<HTMLInputElement>('aa-code').value.trim())) { fx()?.play('low'); $<HTMLInputElement>('aa-code').focus(); return; }
-    show(3);
+  $('aa-otp').onclick = send;
+  $('aa-email').onkeydown = e => { if ((e as KeyboardEvent).key === 'Enter') send(); };
+  $('aa-back').onclick = () => { show(1); $<HTMLInputElement>('aa-code').value = ''; why('aa-why2', ''); };
+  const verify = async () => {
+    const code = $<HTMLInputElement>('aa-code').value.trim();
+    if (!/^\d{6}$/.test(code)) { why('aa-why2', 'Enter the 6-digit code.'); $('aa-code').focus(); return; }
+    if (!sandbox) {
+      $('aa-verify').setAttribute('disabled', '');
+      try {
+        const r = await post('/api/otp', { action: 'verify', token, code });
+        const j = await r.json();
+        if (!j.ok) { why('aa-why2', j.error ?? 'That code is not right.'); return; }
+      } catch { why('aa-why2', 'Could not check the code. Try again.'); return; } finally { $('aa-verify').removeAttribute('disabled'); }
+    }
+    why('aa-why2', ''); fx()?.play('tick'); show(3);
   };
+  $('aa-verify').onclick = verify;
+  $('aa-code').onkeydown = e => { if ((e as KeyboardEvent).key === 'Enter') verify(); };
   $('aa-deny').onclick = () => { show(1); $<HTMLInputElement>('aa-code').value = ''; };
   $('aa-allow').onclick = () => {
     show(4);
@@ -242,11 +452,41 @@ function aaFlow() {
   };
 }
 
+/** The guided demo: every way in, one after another, with a caption for each, then the filing is left to the visitor. */
+async function runDemo() {
+  const cap = $('demo-cap');
+  const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+  const say = (t: string) => { cap.textContent = t; cap.hidden = false; cap.classList.remove('pop'); void cap.offsetWidth; cap.classList.add('pop'); };
+  sources = []; filings = []; filed = []; $('run').replaceChildren(); save(); render();
+  $('connect').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const open = (id: string) => { for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = p.id !== id; for (const x of document.querySelectorAll<HTMLElement>('.tile')) x.classList.toggle('on', x.dataset.open === id); };
+  say('1 of 4 · Account Aggregator: consent approved, SBI sends the statement'); open('p-aa'); await wait(1400);
+  addAa(JSON.stringify(aaSandbox), 'SBI', 'Account Aggregator, sandbox'); await wait(1800);
+  say('2 of 4 · A bank statement: HDFC, downloaded from net banking'); open('p-st'); await wait(1200);
+  addStatement(sampleStatement, 'HDFC Bank', 'sample statement, Nov to Dec 2026'); await wait(1800);
+  say('3 of 4 · Email: Axis Bank alerts, read for debits that came back late'); open('p-mail'); await wait(1200);
+  addMail(demoInbox, undefined, 'demo inbox'); await wait(1800);
+  say('4 of 4 · A loan closed 52 days ago, papers back only last week'); open('p-docs'); await wait(1200);
+  const t = new Date(today()); const ago = (d: number) => { const x = new Date(t); x.setDate(x.getDate() - d); return x.toISOString().slice(0, 10); };
+  addCase('loan', 'Bajaj Finance', ago(52), ago(6), false); await wait(1600);
+  open('');
+  say('Your turn: file the claims. Each one waits for your Allow.');
+  $('file-go').classList.add('nudge');
+  $('file').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('file-go').addEventListener('click', () => { $('file-go').classList.remove('nudge'); cap.hidden = true; }, { once: true });
+}
+
 function init() {
-  $('st-file').onchange = e => readFile(e.target as HTMLInputElement, t => { try { addStatement(t, $<HTMLInputElement>('st-bank').value || 'My bank', 'uploaded statement'); } catch (err) { alert((err as Error).message); } });
-  $('st-sample').onclick = () => addStatement(sampleStatement, 'HDFC Bank', 'sample statement, Nov to Dec 2026');
-  $<HTMLFormElement>('loan').onsubmit = e => { e.preventDefault(); const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('loan', v('ln-bank'), v('ln-date'), $<HTMLInputElement>('ln-open').checked ? '' : v('ln-done'), $<HTMLInputElement>('ln-lost').checked); };
-  $<HTMLFormElement>('card').onsubmit = e => { e.preventDefault(); const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('card', v('cc-bank'), v('cc-date'), $<HTMLInputElement>('cc-open').checked ? '' : v('cc-done'), false); };
+  // The name typed here is the bank every claim and letter from this statement is addressed to.
+  const bankName = (fallback: string) => $<HTMLInputElement>('st-bank').value.trim().replace(/\s+/g, ' ') || fallback;
+  $('st-file').onchange = e => readFile(e.target as HTMLInputElement, t => {
+    if (!$<HTMLInputElement>('st-bank').value.trim()) { $('st-bank').classList.add('bad'); $('st-bank').focus(); fx()?.play('low'); $('st-bank-why').hidden = false; return; }
+    try { addStatement(t, bankName('My bank'), 'uploaded statement'); } catch (err) { alert((err as Error).message); }
+  });
+  $('st-bank').oninput = () => { $('st-bank').classList.remove('bad'); $('st-bank-why').hidden = true; };
+  $('st-sample').onclick = () => addStatement(sampleStatement, bankName('HDFC Bank'), 'sample statement, Nov to Dec 2026');
+  $<HTMLFormElement>('loan').onsubmit = e => { e.preventDefault(); if (!datesOk('ln-date', 'ln-done', $<HTMLInputElement>('ln-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('loan', v('ln-bank'), v('ln-date'), $<HTMLInputElement>('ln-open').checked ? '' : v('ln-done'), $<HTMLInputElement>('ln-lost').checked); };
+  $<HTMLFormElement>('card').onsubmit = e => { e.preventDefault(); if (!datesOk('cc-date', 'cc-done', $<HTMLInputElement>('cc-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('card', v('cc-bank'), v('cc-date'), $<HTMLInputElement>('cc-open').checked ? '' : v('cc-done'), false); };
   for (const t of document.querySelectorAll<HTMLButtonElement>('.tile')) t.onclick = () => {
     const id = t.dataset.open!, open = !$(id).hidden;
     for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = true;
@@ -254,15 +494,31 @@ function init() {
     if (!open) { $(id).hidden = false; t.classList.add('on'); }
   };
   aaFlow();
+  mailFlow();
+  // Worked examples, dated back from today so each one is late now.
+  const ago = (d: number) => { const t = new Date(today()); t.setDate(t.getDate() - d); return t.toISOString().slice(0, 10); };
+  const EXAMPLES: Record<string, [string, string][]> = {
+    loan: [['ln-bank', 'Bajaj Finance'], ['ln-date', ago(52)], ['ln-done', ago(6)]],
+    credit: [['cr-bank', 'CIBIL'], ['cr-date', ago(45)]],
+    card: [['cc-bank', 'Axis Bank'], ['cc-date', ago(20)], ['cc-done', ago(3)]],
+  };
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-example]')) b.onclick = () => {
+    const k = b.dataset.example!;
+    for (const [id, v] of EXAMPLES[k]) { const el = $<HTMLInputElement>(id); el.value = v; el.setCustomValidity(''); }
+    if (k === 'credit') $<HTMLInputElement>('cr-open').checked = true;
+  };
+  for (const id of ['ln-date', 'ln-done', 'cr-date', 'cr-done', 'cc-date', 'cc-done']) { const el = $<HTMLInputElement>(id); el.min = '2015-01-01'; el.max = today(); el.oninput = () => el.setCustomValidity(''); }
   $('aa-file').onchange = e => readFile(e.target as HTMLInputElement, t => { try { addAa(t, 'My bank', 'Account Aggregator file'); } catch (err) { alert((err as Error).message); } });
-  $<HTMLFormElement>('credit').onsubmit = e => { e.preventDefault(); const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('credit', v('cr-bank'), v('cr-date'), $<HTMLInputElement>('cr-open').checked ? '' : v('cr-done'), false); };
+  $<HTMLFormElement>('credit').onsubmit = e => { e.preventDefault(); if (!datesOk('cr-date', 'cr-done', $<HTMLInputElement>('cr-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('credit', v('cr-bank'), v('cr-date'), $<HTMLInputElement>('cr-open').checked ? '' : v('cr-done'), false); };
   $('file-go').onclick = fileAll;
+  $('demo').onclick = () => { runDemo(); };
+  if (new URLSearchParams(location.search).has('demo')) setTimeout(runDemo, 600);
   $('later-file').onchange = e => readFile(e.target as HTMLInputElement, newerStatement);
   $('later-sample').onclick = () => newerStatement(laterStatement);
-  $('reset').onclick = () => { sources = []; filed = []; try { localStorage.removeItem('copeybara.later'); } catch { /* */ } save(); render(); };
+  $('reset').onclick = () => { sources = []; filed = []; filings = []; $('run').replaceChildren(); try { localStorage.removeItem('copeybara.later'); localStorage.removeItem('copeybara.laterLocal'); } catch { /* */ } save(); render(); };
   // Served by the app at /me the quick check is /check; on a static host it is the sibling folder.
   $<HTMLAnchorElement>('quick').href = location.pathname.endsWith('/') ? '../check/' : '/check';
-  fetch('/api/status').then(r => (r.ok ? r.json() : null)).then(s => { server = s && 'max_rows' in s ? { model: s.model } : null; $('later-w').hidden = !server; render(); }).catch(() => render());
+  fetch('/api/status').then(r => (r.ok ? r.json() : null)).then(s => { server = s && 'max_rows' in s ? { model: s.model } : null; render(); }).catch(() => render());
   render();
 }
 

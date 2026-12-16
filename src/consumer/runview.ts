@@ -15,7 +15,10 @@ export function streamRun(id: string, box: HTMLElement, onDone?: (e: any) => voi
     else if (e.type === 'session') line(`TrueForge session ${e.id}`, 'mono');
     else if (e.type === 'tool') line(`→ ${e.name}`, 'mono');
     else if (e.type === 'approval') approval(e, id, box);
-    else if (e.type === 'decision') line(e.allow ? '✓ Allowed' : `✗ Denied${e.reason ? `: ${e.reason}` : ''}`, e.allow ? 'ok' : 'err');
+    else if (e.type === 'decision') {
+      line(e.allow ? '✓ Allowed' : `✗ Denied${e.reason ? `: ${e.reason}` : ''}`, e.allow ? 'ok' : 'err');
+      if (e.allow) (window as any).fx?.celebrate(); // a claim filed: the wow moment
+    }
     else if (e.type === 'done') {
       es.close();
       const cost = e.cost_usd != null ? ` · model cost $${Number(e.cost_usd).toFixed(4)}` : '';

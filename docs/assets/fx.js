@@ -84,5 +84,44 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => watch(document)); else watch(document);
 
-  window.fx = { play, count, watch };
+  // Copey's tune: a short, bouncy marimba line over a plucked bass, made in the browser. It plays on the wow
+  // moments only (money found, a claim filed), never on page load.
+  const mallet = (freq, at, dur, vol) => { tone(freq, at, dur, vol, 'sine'); tone(freq * 4, at, dur * 0.25, vol * 0.18, 'sine'); };
+  const tune = () => {
+    if (!heard || !on) return;
+    const N = { C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880, C6: 1046.5, G3: 196, C3: 130.81, A3: 220, F3: 174.61 };
+    const b = 0.15; // one step
+    [['C5', 0], ['E5', 1], ['G5', 2], ['A5', 3], ['G5', 4], ['E5', 5], ['G5', 6], ['C6', 8]].forEach(([n, s]) => mallet(N[n], s * b, n === 'C6' ? 0.7 : 0.22, 0.06));
+    [['C3', 0], ['G3', 2], ['A3', 4], ['F3', 6], ['C3', 8]].forEach(([n, s]) => tone(N[n], s * b, 0.28, 0.07, 'triangle'));
+  };
+
+  // Confetti in the brand colours, on a canvas that removes itself. Off for reduced motion.
+  const confetti = (n = 140) => {
+    if (still) return;
+    const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
+    c.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60';
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    document.body.append(c);
+    const g = c.getContext('2d'); g.scale(dpr, dpr);
+    const colours = ['#c4fa4f', '#15553a', '#ffbe63', '#e4f3df', '#0b1a12', '#9be15d'];
+    const bits = Array.from({ length: n }, (_, i) => {
+      const left = i % 2 === 0, a = (left ? -60 : -120) * Math.PI / 180 + (Math.random() - 0.5) * 0.9, v = 9 + Math.random() * 9;
+      return { x: left ? 0 : innerWidth, y: innerHeight * 0.75, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, w: 6 + Math.random() * 6, h: 4 + Math.random() * 6, c: colours[i % colours.length] };
+    });
+    const t0 = performance.now();
+    const step = now => {
+      g.clearRect(0, 0, innerWidth, innerHeight);
+      for (const p of bits) {
+        p.vy += 0.32; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); g.restore();
+      }
+      if (now - t0 < 3200) requestAnimationFrame(step); else c.remove();
+    };
+    requestAnimationFrame(step);
+  };
+
+  /** A wow moment: confetti and Copey's tune. */
+  const celebrate = () => { confetti(); tune(); };
+
+  window.fx = { play, count, watch, celebrate };
 })();

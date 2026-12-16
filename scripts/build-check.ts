@@ -32,7 +32,7 @@ export const resolve = join, relative = (a, b) => b, basename = p => p.split('/'
 
 export async function bundleCheck(entry = 'page'): Promise<string> {
   const out = await build({
-    entryPoints: [join(ROOT, `src/consumer/${entry}.ts`)], bundle: true, loader: { '.csv': 'text' }, write: false, format: 'iife', platform: 'browser',
+    entryPoints: [join(ROOT, `src/consumer/${entry}.ts`)], bundle: true, loader: { '.csv': 'text', '.txt': 'text' }, write: false, format: 'iife', platform: 'browser',
     target: 'es2020', minify: true, legalComments: 'none', plugins: [browserStubs],
     banner: { js: '/* Copeybara phone check: built by `npm run build:check` from src/consumer/page.ts and data/rule-card.json. Do not edit. */' },
   });

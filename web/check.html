@@ -11,6 +11,7 @@
 <style>
 :root{--ink:#12281E;--mute:#476455;--line:#DAE7DB;--bg:#F4F8F3;--card:#fff;--brand:#15553A;--brand2:#164530;--lime:#c4fa4f;--lime2:#d4f497;--mint:#E4F3DF;--accent:#ffbe63;--warn:#FCF3E3;--warnText:#865119;--ok:#15553A;--held:#865119;--soft:#E4F3DF;--night:#0b1a12;--shadow:0 1px 2px #12281e0d,0 10px 30px -12px #15553a33}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
 a{color:var(--brand)}
@@ -58,12 +59,12 @@ input:disabled{background:#eef3ed;color:#9aab9f}
 .result .tag{font-size:10.5px;font-weight:750;letter-spacing:.17em;text-transform:uppercase;color:var(--mute);padding-right:90px}
 .result h2{font-size:30px;line-height:1.08;letter-spacing:-.05em;margin:8px 0 10px;color:var(--ink);font-weight:760;padding-right:84px}
 .result::before{content:"";position:absolute;right:10px;top:8px;width:86px;height:96px;background:url(/assets/brand/copey-checking.webp) center/contain no-repeat}
-.result.owed{border:1px solid #cfe9b0;background:radial-gradient(70% 60% at 100% 0%,#ffffffb0,transparent 70%),linear-gradient(150deg,#d4f497 0%,#e9f4df 45%,#fff 100%)}
-.result.owed::before{background-image:url(/assets/brand/copey-done.webp)}
-.result.owed .tag{color:var(--brand)}
-.result.owed h2{color:#0e3d29}
-.result.check::before{background-image:url(/assets/brand/copey-worried.webp)}
-.result.not_yours h2,.result.check h2{color:#3a3014}
+.result.is-owed{border:1px solid #cfe9b0;background:radial-gradient(70% 60% at 100% 0%,#ffffffb0,transparent 70%),linear-gradient(150deg,#d4f497 0%,#e9f4df 45%,#fff 100%)}
+.result.is-owed::before{background-image:url(/assets/brand/copey-done.webp)}
+.result.is-owed .tag{color:var(--brand)}
+.result.is-owed h2{color:#0e3d29}
+.result.is-check::before{background-image:url(/assets/brand/copey-worried.webp)}
+.result.is-not_yours h2,.result.is-check h2{color:#3a3014}
 .tick{display:inline-block;background:var(--warn);color:var(--warnText);border:1px solid #f6dfb8;border-radius:999px;padding:4px 12px;font-weight:650;font-size:13.5px;margin-bottom:6px}
 .result ul{margin:12px 0;padding-left:20px}
 .result li{margin:5px 0}
@@ -78,7 +79,11 @@ input:disabled{background:#eef3ed;color:#9aab9f}
 #run p{margin:6px 0;font-size:14px}
 #run .mono{font:12.5px ui-monospace,"SF Mono",Menlo,monospace;color:#2f4a3c}
 #run .ok{color:var(--ok);font-weight:650}#run .err{color:#a1361b;font-weight:650}
+input.bad,select.bad{border-color:#c2410c;background:#fff7f2;box-shadow:0 0 0 3px #c2410c1f}
+.why{color:#a1361b;font-size:13px;font-weight:600;margin-top:6px}
 .err{color:#a1361b;font-weight:650}
+input.bad,select.bad{border-color:#c2410c;background:#fff7f2;box-shadow:0 0 0 3px #c2410c1f}
+.why{color:#a1361b;font-size:13px;font-weight:600;margin-top:6px}
 .approve{border:1px solid var(--accent);background:var(--warn);border-radius:22px;padding:14px 16px;margin:12px 0}
 .approve .tag{color:var(--warnText)}
 .approve b{display:block;margin:4px 0 2px;font-size:19px;letter-spacing:-.03em}
@@ -125,5 +130,6 @@ footer a{color:var(--brand)}
 </div></main>
 <footer>Worked out on your phone by Copeybara's rule engine, the same code that audits a firm's whole register. Nothing you type leaves this page unless you choose to file through the agent. Rules: RBI/2019-20/67 (failed payments), RBI/2023-24/60 (property papers), RBI/2023-24/72 (credit information), RBI/2022-23/92 para 8(a) (credit card closure). Not legal advice. <a href="https://github.com/aashwindev/forge-finale-agent">Source on GitHub</a></footer>
 <script src="assets/consumer.js"></script>
+<script src="/assets/fx.js"></script>
 </body>
 </html>
