@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { networkInterfaces } from 'node:os';
 import { ROOT, config } from '../config.ts';
 import { listInputs, tableFrom, decodeText, MAX_ROWS } from '../data.ts';
 import { RULE_CARD, StopError, scan } from '../harjana/engine.ts';
@@ -8,6 +9,7 @@ import { readRegister } from '../harjana/register.ts';
 import { buildDesk } from '../../scripts/desk.ts';
 import { forgeStatus, getRun, startRun, type Mode } from './runs.ts';
 import { banksView, curve, evidence, followUpView, insight, letterPreview, probe } from './insight.ts';
+import { caseCsv, checkCase, type CaseInput } from '../consumer/check.ts';
 
 // `npm run web`: the landing page and the reviewer app, on loopback only.
 //
@@ -80,6 +82,7 @@ export function createApp(): Server {
         if (path === '/') return page(res, 'landing.html');
         if (path === '/app') return page(res, 'app.html');
         if (path === '/rules') return page(res, 'rules.html');
+        if (path === '/check') return page(res, 'check.html');
         if (path === '/banks') return page(res, 'banks.html');
         if (path === '/followup') return page(res, 'followup.html');
         if (path === '/api/rules') return json(res, 200, { circular: RULE_CARD.circular, per_day_inr: RULE_CARD.compensation_per_day_inr, outside_card: RULE_CARD.outside_card, channels: RULE_CARD.channels });
@@ -130,6 +133,18 @@ export function createApp(): Server {
           return json(res, 200, { file: `inputs/${name}` });
         }
         if (path === '/api/check') return json(res, 200, checkOne(b));
+        if (path === '/api/check/run') {
+          // A case from the phone page becomes a one-row register in inputs/, and the agent audits it like any other.
+          const c: CaseInput = { kind: b.kind, method: b.method, bank: String(b.bank ?? ''), date: String(b.date ?? ''), resolved: String(b.resolved ?? ''), amount: String(b.amount ?? ''), paid: String(b.paid ?? ''), lost: !!b.lost, today: String(b.today ?? '') };
+          if (checkCase(c).outcome !== 'OWED') return json(res, 400, { error: 'Nothing is owed on this case, so there is nothing to file.' });
+          mkdirSync(config.inputsDir, { recursive: true });
+          const name = `phone-${c.today}-${Date.now().toString(36)}.csv`;
+          writeFileSync(join(config.inputsDir, name), caseCsv(c).replace('CHECK-1', `PH-${Date.now().toString(36).toUpperCase()}`));
+          const status = await forgeStatus();
+          const mode: Mode = status.model ? 'agent' : 'tools';
+          const run = startRun({ file: `inputs/${name}`, as_of: c.today, mode });
+          return json(res, 200, { id: run.id, mode, model: status.model, file: `inputs/${name}` });
+        }
         if (path === '/api/probe') return json(res, 200, probe(String(b.file ?? ''), String(b.as_of ?? ''), String(b.kind ?? '')));
         if (path === '/api/runs') {
           const mode: Mode = b.mode === 'agent' ? 'agent' : 'tools';
@@ -154,10 +169,17 @@ export function createApp(): Server {
 
 if (import.meta.filename === process.argv[1]) {
   const port = config.webPort;
-  // Loopback only: this app can file claims in the mock register, so it is not offered to the network.
-  createApp().listen(port, '127.0.0.1', async () => {
+  // Loopback only by default: this app can file claims in the mock register. WEB_HOST=0.0.0.0 opens it to the local
+  // network for the phone demo (a phone hotspot, never a shared Wi-Fi); the outbox is still a mock.
+  const host = process.env.WEB_HOST || '127.0.0.1';
+  createApp().listen(port, host, async () => {
+    if (host !== '127.0.0.1') for (const ip of lanAddresses()) console.log(`Phone page  http://${ip}:${port}/check   (open to the local network)`);
     const s = await forgeStatus();
     console.log(`Harjana  http://localhost:${port}        landing page\n         http://localhost:${port}/app    run an audit and answer approvals\n         http://localhost:${port}/desk/  filings, letters, ledger, reports\n`);
     console.log(s.model ? `Agent mode is available: TrueForge at ${s.url}, model ${s.model}.` : `TrueForge is not reachable at ${s.url} (or no model is configured), so only tools-only mode is available: no model in the loop.\nFor the agent: fill in .env, run \`npm start\`, then reload the page.`);
   });
+}
+
+function lanAddresses(): string[] {
+  return Object.values(networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a!.address);
 }

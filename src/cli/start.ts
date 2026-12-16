@@ -73,8 +73,8 @@ try {
 
 // The landing page and reviewer app come up with the stack, on loopback. If the port is taken the stack still runs.
 const web = createApp();
-const webUp = await new Promise<boolean>(res => { web.once('error', () => res(false)); web.listen(config.webPort, '127.0.0.1', () => res(true)); });
-console.log(webUp ? `✓ Web app     http://localhost:${config.webPort}  (run an audit at /app, filings at /desk/)` : `! Web app not started: port ${config.webPort} is in use. Set WEB_PORT in .env, or it is already running from \`npm run web\`.`);
+const webUp = await new Promise<boolean>(res => { web.once('error', () => res(false)); web.listen(config.webPort, process.env.WEB_HOST || '127.0.0.1', () => res(true)); });
+console.log(webUp ? `✓ Web app     http://localhost:${config.webPort}  (run an audit at /app, the phone check at /check, filings at /desk/)${process.env.WEB_HOST ? `; open to the network on ${process.env.WEB_HOST}` : ''}` : `! Web app not started: port ${config.webPort} is in use. Set WEB_PORT in .env, or it is already running from \`npm run web\`.`);
 
 console.log(`\nReady. Open http://localhost:${config.webPort}/app, or ${config.trueforgeUrl} → Agents → ${AGENT_NAME}, or run \`npm run agent -- <file>\` in another terminal. Ctrl+C stops everything.`);
 

@@ -19,7 +19,8 @@
     "reset": "tsx scripts/reset.ts",
     "desk": "tsx scripts/desk.ts",
     "demo": "tsx scripts/demo.ts",
-    "web": "tsx src/web/server.ts"
+    "web": "tsx src/web/server.ts",
+    "build:check": "tsx scripts/build-check.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^5.6.0"
   }
