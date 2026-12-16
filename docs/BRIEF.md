@@ -1,18 +1,57 @@
 # One-page brief
 
-The submitted brief is [`brief.pdf`](brief.pdf), rendered from [`brief.html`](brief.html) (print to PDF, A4, no headers or footers). This file is the same content as text.
+The submitted brief is [`brief.pdf`](brief.pdf), rendered from [`brief.html`](brief.html) (print to PDF, A4). This file is the same content as text.
 
-## The user and the task
-The accountant or finance lead of a small firm, at month end. RBI circular RBI/2019-20/67 gives banks T+1 or T+5 days to resolve a failed transaction and sets compensation of Rs 100 per day after that, payable without a complaint. Nobody has time to check every failed IMPS, UPI, NACH or ATM entry against a deadline, so the money is never asked for. Harjana takes the month's payment register and finds every rupee owed to the firm, claims it from each bank, and books the receivable. The hard part is who is owed: for a failed transfer the circular pays the beneficiary, so when the firm sent the money the compensation is the payee's, and for merchant payments the circular names no recipient. Harjana claims only rows owed to the firm and lists the rest with no amount.
+## Harjana
 
-## How the agent works on TrueForge
-TrueForge runs the loop. One MCP server; the agent is given five of its tools. `scan_failed_payments` runs a rule engine that decides every row from a rule card and computes every figure with its `file#row=N` source. `file_claim` (one per bank) and `post_ledger_entry` are approval-gated by name: TrueForge pauses for a person each time. An approved call re-hashes the file and re-runs the engine, and refuses a changed file, amount or claim id. A denied bank is reported HELD with the reviewer's reason and is never booked. `submit_report` takes only each bank's status, checks it against the filing register, builds the report from the engine with every figure recomputed from its rows, and returns the final text, written by code. The agent never asks a question: an undecidable row is flagged and left out, an unreadable file stops the run with the cause. Harness features used: saved agent, MCP connector with bearer token, tool approval, tool allow-list by name, fixed model at temperature 0 with serial tool calls, sessions through the SDK, fallback model by session update, gateway provider.
+India's laws make banks and lenders pay you for every day they are late. Harjana finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.
 
-## Test results
-Offline (`npm test`): 28 of 28 hand-worked cases (6 normal, 22 hard) correct through the tool code; 100 automated tests in all, one of which checks the engine against a second, independent implementation of the rubric on 600 random registers. The same cases pass through a running TrueForge with a scripted stand-in for the model. Live with a real model (`npm run eval`, 15 Dec 2026): 28 of 28 on Claude Sonnet 5.5 through TrueForge, in each of two runs; not yet run on the hackathon gateway's model.
+## Problem
 
-## Models used
-Every model call goes through TrueForge to the TrueFoundry gateway. The models are those named in `.env`; none has been run on this branch yet.
+Four RBI rules set a deadline and a fixed amount per day of delay, payable whether or not the customer complains: failed payments (RBI/2019-20/67, ₹100 a day after T+1 or T+5, "suo moto"), property papers after a loan is closed (RBI/2023-24/60, **₹5,000 a day** after 30 days, 60 if lost), credit reports not corrected (RBI/2023-24/72, ₹100 a day after 30 days), and credit cards not closed (RBI/2022-23/92 para 8(a), ₹500 a day after 7 working days). Almost nobody collects, because nobody has time to check. The hard part is who is owed: for a failed transfer you sent, the rule pays the person you were paying.
 
-## Known limitations
-The 14 channels in the circular's Annex only (NEFT, RTGS and cheques are flagged). Calendar days, no holiday calendar. Mock grievance desk and ledger, synthetic data. Not legal or accounting advice.
+## Users
+
+**Anyone** on a phone (`/check`, hosted, 30 seconds, nothing leaves the page). **A person each month** (`/me`): connect the CSV statement every bank lets you download, add closed loans and credit complaints, see every claim, file with approval, track each claim to payment. **A firm's accountant** (`/app`): a month's register of up to 2,000 payments. The CA firm with 200 clients is the channel.
+
+## How it works on TrueForge
+
+- **Rule engine**: A rule card per law: deadline, ₹ per day, who is owed, in force from. Every figure in paise with its `file#row=N`
+- **Model relays**: Sequences MCP tools; has no field for a number. The report is built and re-checked in code
+- **Person approves**: `file_claim`, `post_ledger_entry` gated by name; re-hashed and re-run on approval
+
+Two saved agents: **finance-agent** (files, approval-gated) and **harjana-watch** (read-only, one tool) on a TrueForge **schedule**, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: remote MCP with a bearer token, tool allow-list and preload, sessions and streamed turns through the SDK, fallback model inside the same session, the gateway as a custom provider, per-turn token and cost metrics, compaction.
+
+## Results
+
+|  | Correct | Cost / run | Time |
+| --- | --- | --- | --- |
+
+| Tool code, no model (npm test) | 35 / 35 cases (9 normal, 26 hard); 121 tests | $0 | <1 s |
+| --- | --- | --- | --- |
+
+| Independent second implementation | 600 / 600 random registers agree | $0 | <1 s |
+| --- | --- | --- | --- |
+
+| Live, TrueForge, Claude Sonnet 5.5 | 28 / 28 twice (cases 1–28) | ≈ $0.07 | 18 s |
+| --- | --- | --- | --- |
+
+**0 claims filed for money owed to someone else** in any run. Cost is flat because the model sees a summary the same size for 8 rows or 2,000. Cases 29–35 (the three newer laws) pass through the tool code and had not yet been run with a live model when this was written.
+
+## Trust and safety
+
+- An approval means what the reviewer saw: a changed file, amount, bank or claim id, or someone else's money, is refused; nothing is filed twice.
+
+- Unknown channel, impossible date, duplicate ref, a deadline before the rule came into force: flagged and left out, never guessed. Notes never reach the model.
+
+- Mock grievance desk and ledger under `outbox/`; synthetic data; the agent asks no questions.
+
+## Models
+
+Every model call goes through TrueForge (a unit test enforces it): primary and fallback from `.env`; the fallback also runs the monthly watch. Measured: `anthropic/claude-sonnet-5-5`.
+
+## Limits and next
+
+Four RBI rules; no bank-holiday calendar; statement import finds late reversals, not failures never reversed. Next: an Account Aggregator feed, bills from email, and new rule cards (airline denied boarding, delayed insurance claims, tax-refund interest). Not legal advice.
+
+Team Incept (Masters' Union): Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni · https://github.com/aashwindev/forge-finale-agent · Try it: https://aashwindev.github.io/forge-finale-agent/check/ · Reused from Round 1 (LedgerForge) and declared: TrueForge client and loopback MCP patterns. Built with Claude Code.

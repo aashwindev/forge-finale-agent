@@ -1,61 +1,82 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Harjana</title><style>
 @page{size:13.333in 7.5in;margin:0}*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1c2430}
-section{width:13.333in;height:7.5in;padding:.7in .85in;page-break-after:always;position:relative;overflow:hidden;background:#fbfaf7}
+section{width:13.333in;height:7.5in;padding:.6in .8in;page-break-after:always;position:relative;overflow:hidden;background:#fbfaf7}
 section:last-child{page-break-after:auto}
-h1{font-size:40pt;margin:0 0 .25in;color:#0d3b4f;letter-spacing:-1px;line-height:1.1}
+section.dark{background:linear-gradient(160deg,#0d3b4f,#155a76);color:#fff}
+h1{font-size:38pt;margin:0 0 .22in;color:#0d3b4f;letter-spacing:-1px;line-height:1.08}
+.dark h1{color:#fff}
 .k{font-size:11pt;text-transform:uppercase;letter-spacing:2px;color:#b4532a;margin-bottom:.12in;font-weight:700}
-p,li{font-size:19pt;line-height:1.4}ul{padding-left:.3in;margin:.1in 0}li{margin-bottom:.1in}
-.big{font-size:74pt;font-weight:800;color:#0d3b4f;letter-spacing:-2px;line-height:1}
-.sub{font-size:25pt;color:#334;margin-top:.2in;max-width:10in;line-height:1.3}
-.n{position:absolute;right:.5in;bottom:.35in;font-size:10pt;color:#99a}
-.row{display:flex;gap:.3in}.card{flex:1;background:#fff;border:1.5px solid #d9dee3;border-radius:12px;padding:.25in .28in}
-.card h3{margin:0 0 .08in;font-size:19pt;color:#0d3b4f}.card p{font-size:14.5pt;margin:0;line-height:1.38}
+.dark .k{color:#e8a33d}
+p,li{font-size:17pt;line-height:1.4}ul{padding-left:.3in;margin:.08in 0}li{margin-bottom:.08in}
+.big{font-size:64pt;font-weight:800;letter-spacing:-2px;line-height:1.02}
+.sub{font-size:23pt;color:#d3e6ee;margin-top:.22in;line-height:1.32;max-width:7.6in}
+.sub b{color:#ffd58f}
+.n{position:absolute;right:.5in;bottom:.32in;font-size:10pt;color:#99a}
+.row{display:flex;gap:.28in}.card{flex:1;background:#fff;border:1.5px solid #d9dee3;border-radius:14px;padding:.22in .26in}
+.card h3{margin:0 0 .08in;font-size:17pt;color:#0d3b4f}.card p{font-size:13.5pt;margin:0;line-height:1.38}
 .gate{background:#fff3ea;border-color:#e0a27f}
-table{border-collapse:collapse;width:100%;font-size:15pt}td,th{border:1px solid #d9dee3;padding:.09in .14in;text-align:left;background:#fff}th{background:#eef3f5}
-.us{color:#0a7a4b;font-weight:700}.no{color:#b4532a;font-weight:700}code{font:14pt Menlo,monospace;background:#eef3f5;padding:1px 5px;border-radius:4px}
-.stat{font-size:54pt;font-weight:800;color:#0d3b4f;line-height:1}.stat+p{font-size:14.5pt;margin:.06in 0 0}
+table{border-collapse:collapse;width:100%;font-size:14.5pt}td,th{border:1px solid #d9dee3;padding:.08in .13in;text-align:left;background:#fff;vertical-align:top}th{background:#eef3f5;font-size:12.5pt}
+td.r{text-align:right;font-weight:800;color:#0a7a4b;white-space:nowrap}
+.qr{position:absolute;right:.8in;top:1.1in;background:#fff;border-radius:18px;padding:.2in;text-align:center;width:3.3in;color:#0d3b4f}
+.qr img{width:2.9in;height:2.9in;display:block}
+.qr b{display:block;font-size:15pt;margin-top:.08in}.qr small{font-size:10.5pt;color:#5b6875}
+.shot{border-radius:12px;border:1.5px solid #d9dee3;box-shadow:0 6px 24px #0d3b4f22}
+.stat{font-size:38pt;white-space:nowrap;font-weight:800;color:#0d3b4f;line-height:1}.stat+p{font-size:13pt;margin:.06in 0 0;line-height:1.35}
+.flow{display:flex;gap:.12in;align-items:stretch;margin:.1in 0 .25in}.flow div{flex:1;background:#fff;border:1.5px solid #d9dee3;border-radius:12px;padding:.14in .16in;font-size:13pt;line-height:1.35}
+.flow b{display:block;color:#0d3b4f;font-size:15pt;margin-bottom:.04in}
+code{font:12.5pt Menlo,monospace;background:#eef3f5;padding:1px 5px;border-radius:4px}
 </style></head><body>
-<section><div class="k">Forge-a-thon finale</div><div class="big">Harjana</div>
-<div class="sub">Banks owe you <b>Rs 100 a day</b> for sitting on a failed payment.<br>Harjana finds it, proves it, files it and books it.</div>
-<p style="position:absolute;bottom:.7in;font-size:15pt;color:#667">Team Incept · a TrueForge agent for a small firm's finance desk · synthetic data · every action approved by a human</p><div class="n">1</div></section>
 
-<section><div class="k">The problem</div><h1>The rule exists. Nobody claims.</h1>
-<ul><li>RBI circular RBI/2019-20/67: a failed transaction must be resolved in <b>T+1</b> or <b>T+5</b> days. After that the bank owes <b>Rs 100 per day</b>, to be paid "suo moto, without waiting for a complaint".</li>
-<li>An accountant at month end has a register of hundreds of payments and no time to check each failed one against a deadline.</li>
-<li>And the amount is the easy part. The hard part is <b>who is owed</b>.</li></ul><div class="n">2</div></section>
+<section class="dark"><div class="k">Team Incept · Forge-a-thon finale</div><div class="big">Harjana</div>
+<div class="sub">India's laws make banks pay you for every day they are late. <b>₹100 a day</b> for a stuck payment. <b>₹5,000 a day</b> for property papers not returned. Nobody collects it, because nobody has time to check.</div>
+<p style="font-size:19pt;color:#fff;margin-top:.3in;max-width:7.6in">Harjana reads your records, finds every rupee the law says you are owed, proves it row by row, and files the claim the moment you approve.</p>
+<div class="qr"><img src="img/qr-check.png" alt="QR code to the Harjana phone check"><b>Does your bank owe you?</b><small>Scan, pick what went wrong, enter two dates.<br>aashwindev.github.io/forge-finale-agent/check</small></div>
+<div class="n" style="color:#9fc">1</div></section>
 
-<section><div class="k">The insight</div><h1>Same failure, opposite answer</h1>
-<table><tr><th>Failed payment</th><th>Direction</th><th>Compensation goes to</th><th>Harjana</th></tr>
-<tr><td>IMPS / UPI transfer</td><td>we were to <b>receive</b></td><td class="us">US (the beneficiary)</td><td>claims it</td></tr>
-<tr><td>IMPS / UPI transfer</td><td>we <b>sent</b> it</td><td class="no">the PAYEE</td><td>lists it, no amount</td></tr>
-<tr><td>ATM cash not dispensed</td><td>our account debited</td><td class="us">US (the account holder)</td><td>claims it</td></tr>
-<tr><td>Card at a shop, UPI to a merchant</td><td>either</td><td class="no">not named in the circular</td><td>lists it, no amount</td></tr>
-<tr><td>NEFT, RTGS, cheque, "UPI", blank</td><td>either</td><td class="no">outside the rule card</td><td>flags it, never guesses</td></tr></table>
-<p style="font-size:16pt;margin-top:.25in">A rule card of 14 channels × 2 directions, each tied to its Annex clause. A judge can check any row with the card and a calendar.</p><div class="n">3</div></section>
+<section><div class="k">The problem</div><h1>Four RBI rules. Owed without asking. Almost never paid.</h1>
+<table><tr><th>When a bank or lender is late on</th><th>Deadline</th><th>It owes you</th><th>Rule</th></tr>
+<tr><td>A failed UPI, IMPS, ATM, card or NACH payment</td><td>T+1 or T+5</td><td class="r">₹100 / day</td><td>RBI/2019-20/67 · "suo moto, without waiting for a complaint"</td></tr>
+<tr><td>Property papers after a loan is closed</td><td>30 days (60 if lost)</td><td class="r">₹5,000 / day</td><td>RBI/2023-24/60 para 6, 7</td></tr>
+<tr><td>Correcting a wrong credit report</td><td>30 days</td><td class="r">₹100 / day</td><td>RBI/2023-24/72 · now Credit Information Reporting Directions 2025</td></tr>
+<tr><td>Closing a credit card</td><td>7 working days</td><td class="r">₹500 / day</td><td>RBI/2022-23/92 para 8(a)</td></tr></table>
+<p style="margin-top:.25in">The amount is the easy part. <b>Who is owed</b> is the hard part: for a failed transfer you sent, the rule pays the person you were paying. A tool that claims it is wrong, and every claim it files after that is doubted.</p><div class="n">2</div></section>
 
-<section><div class="k">How it works</div><h1>Code computes. The model sequences. A human approves.</h1>
-<div class="row"><div class="card"><h3>1 · Scan</h3><p>Deterministic engine decides every row. Each figure cites <code>file#row=N</code> and the clause.</p></div>
-<div class="card gate"><h3>2 · File claim</h3><p>One per bank. <b>TrueForge pauses.</b> The reviewer sees bank, refs and amount. Allow or deny with a reason.</p></div>
-<div class="card gate"><h3>3 · Book</h3><p>Receivable for filed banks only. <b>TrueForge pauses again.</b></p></div>
-<div class="card"><h3>4 · Report</h3><p>Re-checked against the file and the filing register before it is shown.</p></div></div>
-<ul style="margin-top:.3in"><li style="font-size:16.5pt">Approval binds the figures: the action tool re-hashes the file and re-runs the engine. Changed file, amount or claim id → refused.</li>
-<li style="font-size:16.5pt">Denied bank → <b>HELD</b> with the reviewer's words; never filed, never booked. Replays file nothing twice.</li>
-<li style="font-size:16.5pt">Notes in the file never reach the model. It never asks a question; it flags, or it stops and says why.</li></ul><div class="n">4</div></section>
+<section><div class="k">The product</div><h1>Connect once. See every rupee. Approve. Get paid.</h1>
+<div style="display:flex;gap:.35in;align-items:flex-start">
+<div style="flex:1">
+<div class="flow"><div><b>Connect</b>The bank statement every bank lets you download; closed loans; credit complaints</div><div><b>Found</b>Every claim across four laws, with the sum, the clause and the source row</div></div>
+<div class="flow"><div><b>Approve</b>The agent files one claim per bank; each waits for your Allow</div><div><b>Tracked</b>Bank's 30 days → RBI Ombudsman → paid. A monthly watch checks again</div></div>
+<p style="font-size:14pt;color:#3a4652">On the phone: <code>/check</code>, 30 seconds, nothing leaves the page. For a firm's accountant: <code>/app</code>, a whole month's register. Next: a live Account Aggregator feed and bills from email.</p>
+</div>
+<img class="shot" src="img/dashboard.png" style="width:6.6in" alt="Harjana dashboard"></div><div class="n">3</div></section>
 
-<section><div class="k">TrueForge depth</div><h1>The platform does the guarding</h1>
-<table><tr><th style="width:34%">Feature</th><th>Use</th></tr>
-<tr><td>Saved agent, checked by doctor</td><td>Spec and instructions are files in the repo; models, tools and gates checked before a run</td></tr>
-<tr><td>MCP server</td><td>Loopback, per-launch bearer token · the agent gets 5 tools, all preloaded · 2 of them act</td></tr>
-<tr><td>Tool approval</td><td>Both action tools gated by name: nothing is sent or changed without a human</td></tr>
-<tr><td>Allow-list · fixed model · temperature 0 · serial tool calls</td><td>Only named tools; repeatable runs; one approval at a time</td></tr>
-<tr><td>Runtime config</td><td>Questions, sub-agents and generated UI off; full tool output kept</td></tr>
-<tr><td>Sessions through the SDK</td><td>Eval runs real sessions and answers approvals; fallback model in the same session</td></tr></table><div class="n">5</div></section>
+<section><div class="k">Trust</div><h1>Code computes. The model relays. A person approves.</h1>
+<div class="row">
+<div class="card"><h3>One engine, a rule card per law</h3><p>Deadline, amount per day, who is owed by direction, the date it came into force. Every figure in integer paise with its <code>file#row=N</code> source. A new law is a new card, not new code.</p></div>
+<div class="card"><h3>The model has no field for a number</h3><p>It sequences tools and copies arguments. <code>submit_report</code> builds the report in code and recomputes every figure from the rows it cites.</p></div>
+<div class="card gate"><h3>An approval means what you saw</h3><p>Claim and ledger tools wait for Allow. On approval the file is hashed and the engine run again: a changed file, amount or bank, or someone else's money, is refused. Never filed twice.</p></div>
+</div>
+<div class="row" style="margin-top:.22in">
+<div class="card"><h3>Never guessed</h3><p>Unknown channel, impossible date, duplicate ref, a rule not yet in force: flagged and left out. Notes never reach the model, so an instruction hidden in one does nothing.</p></div>
+<div class="card"><h3>0 claims for money owed to someone else</h3><p>Across 35 cases, 600 random registers and two live runs. "Try to break it" sends four real cheating calls on stage; all four are refused.</p></div>
+</div><div class="n">4</div></section>
 
-<section><div class="k">Evidence and limits</div><h1>Check it yourself in one command</h1>
-<div class="row"><div class="card"><div class="stat">28 / 28</div><p>hand-worked cases correct through the tool code<br><code>npm test</code></p></div>
-<div class="card"><div class="stat">100</div><p>automated tests, including tampering, payee ids, replay, denial, changed file, hidden instructions</p></div>
-<div class="card"><div class="stat">22</div><p>hard kinds in the rubric, each with how to build it and the right answer</p></div></div>
-<ul style="margin-top:.3in"><li style="font-size:16.5pt"><b>Limits:</b> channels in the circular's Annex only; calendar days, no holiday calendar; mock grievance desk and ledger; synthetic data; not legal or accounting advice.</li>
-<li style="font-size:16.5pt"><b>Live:</b> <code>npm run eval</code> runs the same cases through TrueForge with the model in the loop.</li>
-<li style="font-size:16.5pt"><b>Next:</b> bank statement formats, a scheduled monthly sweep, tracking each claim to the 30-day ombudsman date.</li></ul><div class="n">6</div></section>
+<section><div class="k">TrueForge depth</div><h1>Two agents, a schedule, and a person at every action</h1>
+<table><tr><th>Feature</th><th>How Harjana uses it</th></tr>
+<tr><td>Saved agents</td><td><b>finance-agent</b> files, approval-gated · <b>harjana-watch</b> is read-only, given one tool</td></tr>
+<tr><td>Schedules</td><td><b>harjana-monthly-watch</b>, 09:00 IST on the 1st, active: where each claim stands, what is still owed, which can go to the Ombudsman</td></tr>
+<tr><td>MCP + per-tool approval</td><td>Loopback MCP server with a bearer token; <code>file_claim</code> and <code>post_ledger_entry</code> gated by name; allow-listed and preloaded</td></tr>
+<tr><td>Sessions over the SDK</td><td>Every run from the phone, the dashboard, the reviewer app or the terminal is a TrueForge session; approvals are its pauses</td></tr>
+<tr><td>Fallback model in the same session</td><td>One retry, then the session switches model; history carries over</td></tr>
+<tr><td>Gateway provider + per-turn metrics</td><td>TrueFoundry gateway as a custom provider; tokens and cost per run printed by the eval and on the phone</td></tr></table><div class="n">5</div></section>
+
+<section><div class="k">Evidence</div><h1>Measured, not claimed</h1>
+<div class="row">
+<div class="card"><div class="stat">35 / 35</div><p>hand-worked cases through the tool code (9 normal, 26 hard), 121 tests</p></div>
+<div class="card"><div class="stat">600 / 600</div><p>random registers: a second implementation of the rubric agrees row by row</p></div>
+<div class="card"><div class="stat">28 / 28 ×2</div><p>live on TrueForge with a real model (cases 1 to 28), 15 and 16 Dec</p></div>
+<div class="card"><div class="stat">$0.07</div><p>per run, 18 s. Flat: the model never reads the register</p></div>
+</div>
+<p style="margin-top:.3in"><b>Vision.</b> One engine, a rule card per law, for every business and borrower in India; the CA firm with 200 clients is how it reaches them. Next cards: airline denied boarding (DGCA), delayed insurance claims (IRDAI), interest on tax refunds.</p>
+<p style="font-size:13.5pt;color:#5b6875"><b>Limits.</b> Four RBI rules. No bank-holiday calendar. Mock grievance desk and ledger, synthetic data. Statement import finds reversals, not failures never reversed. Not legal advice.</p><div class="n">6</div></section>
 </body></html>
