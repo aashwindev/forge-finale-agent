@@ -406,11 +406,23 @@ function drawTracker(f: FollowUp, later: boolean) {
 
 async function newerStatement(text: string) {
   // A later statement read against what was filed: the same refs, so the follow-up sees what each bank has paid since.
-  const r = importStatement(text, (sources.find(s => s.type === 'statement')?.label.split(' · ')[0]) ?? 'BANK');
-  const rows = [...r.csv.split('\n').slice(1).filter(Boolean), ...sources.filter(s => s.type !== 'statement').map(s => s.rows)];
+  // Which bank it is from: the filed bank whose payments it mentions, else the bank of the first filing.
+  const note = (t: string, cls = 'hint') => { $('later-note').className = cls; $('later-note').textContent = t; $('later-note').hidden = false; };
+  let r;
+  try { r = importStatement(text, 'BANK'); } catch (e) { note((e as Error).message, 'err'); fx()?.play('low'); return; }
+  const refs = new Set(r.pairs.map(p => p.ref));
+  const fl = server ? [] : filings;
+  const bank = fl.find(f => f.claims.some(c => refs.has(c.ref) || refs.has(c.ref.replace(/^S/, ''))))?.bank
+    ?? sources.find(s => s.type === 'statement')?.label.split(' · ')[0] ?? fl[0]?.bank ?? 'BANK';
+  r = importStatement(text, bank);
+  // Keep every other source; drop the old lines of this bank so the newer statement replaces them.
+  const keep = sources.filter(s => norm(s.label.split(/ · | XX/)[0]) !== norm(bank)).map(s => s.rows);
+  const rows = [...r.csv.split('\n').slice(1).filter(Boolean), ...keep];
+  note(`Read ${r.lines} lines from ${bank}, up to ${r.last_date ?? 'today'}.`);
   if (!server) {
     store.set('copeybara.laterLocal', JSON.stringify({ csv: `${HEADER}\n${rows.join('\n')}\n`, as_of: r.last_date ?? today() }));
     renderTracker();
+    $('tracker').scrollIntoView({ behavior: 'smooth', block: 'center' });
     const f = (() => { try { return followUp(filings, scan(tableFrom('later.csv', `${HEADER}\n${rows.join('\n')}\n`), r.last_date ?? today())); } catch { return null; } })();
     if (f && f.totals.paid_since > 0) fx()?.celebrate();
     return;
@@ -418,7 +430,7 @@ async function newerStatement(text: string) {
   const name = `me-later-${Date.now().toString(36)}.csv`;
   const up = await post('/api/inputs', { name, text: `${HEADER}\n${rows.join('\n')}\n` });
   const j = await up.json();
-  if (!up.ok) { $('tracker').append(h('p', 'err', j.error)); return; }
+  if (!up.ok) { note(j.error, 'err'); return; }
   store.set('copeybara.later', JSON.stringify({ file: j.file, as_of: r.last_date }));
   renderTracker();
 }
@@ -426,8 +438,8 @@ async function newerStatement(text: string) {
 function readFile(input: HTMLInputElement, then: (text: string) => void) {
   const f = input.files?.[0];
   if (!f) return;
-  f.text().then(then);
   input.value = '';
+  f.text().then(then).catch(e => alert((e as Error).message));
 }
 
 /** The Account Aggregator consent journey, against the sandbox account: bank and mobile, OTP, consent, fetch. */
