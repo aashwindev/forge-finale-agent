@@ -120,8 +120,19 @@
     requestAnimationFrame(step);
   };
 
-  /** A wow moment: confetti and Copey's tune. */
-  const celebrate = () => { confetti(); tune(); };
+  // The Capybara song, its first five seconds, on the wow moments; the made-in-browser tune if it cannot play.
+  const song = new Audio('/assets/copey-song.mp3');
+  song.preload = 'auto'; song.volume = 0.8;
+  let lastSong = 0;
+  const sing = () => {
+    if (!heard || !on) return;
+    if (Date.now() - lastSong < 5000 && !song.paused) return; // one at a time: back-to-back wins do not stack
+    lastSong = Date.now();
+    try { song.currentTime = 0; const p = song.play(); if (p) p.catch(tune); } catch { tune(); }
+  };
+
+  /** A wow moment: confetti and Copey's song. */
+  const celebrate = () => { confetti(); sing(); };
 
   window.fx = { play, count, watch, celebrate };
 })();

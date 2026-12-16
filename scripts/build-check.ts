@@ -52,7 +52,7 @@ if (import.meta.filename === process.argv[1]) {
   // The hosted site (Vercel, from docs/): the landing page, its stylesheet and the brand images.
   mkdirSync(join(ROOT, 'docs/assets'), { recursive: true });
   cpSync(join(ROOT, 'web/landing.html'), join(ROOT, 'docs/index.html'));
-  for (const f of ['site.css', 'landing.js', 'fx.js']) cpSync(join(ROOT, 'web/assets', f), join(ROOT, 'docs/assets', f));
+  for (const f of ['site.css', 'landing.js', 'fx.js', 'copey-song.mp3']) cpSync(join(ROOT, 'web/assets', f), join(ROOT, 'docs/assets', f));
   cpSync(join(ROOT, 'web/assets/brand'), join(ROOT, 'docs/assets/brand'), { recursive: true });
   console.log('docs/index.html and docs/assets/ written');
 }

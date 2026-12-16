@@ -88,6 +88,7 @@ export function createApp(): Server {
         if (path === '/followup') return page(res, 'followup.html');
         if (path === '/api/rules') return json(res, 200, { circular: RULE_CARD.circular, per_day_inr: RULE_CARD.compensation_per_day_inr, outside_card: RULE_CARD.outside_card, channels: RULE_CARD.channels });
         if (/^\/assets\/[a-z]+\.(css|js)$/.test(path)) return page(res, path.slice(1));
+        if (path === '/assets/copey-song.mp3') return send(res, 200, readFileSync(join(WEB, 'assets/copey-song.mp3')), 'audio/mpeg');
         const brand = /^\/assets\/brand\/([a-z-]+\.(webp|png|svg))$/.exec(path);
         if (brand) return send(res, 200, readFileSync(join(WEB, 'assets/brand', brand[1])), { webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml' }[brand[2]]);
         if (path === '/api/status') return json(res, 200, { ...(await forgeStatus()), max_rows: MAX_ROWS });
