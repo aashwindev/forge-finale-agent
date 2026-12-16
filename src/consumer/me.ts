@@ -18,7 +18,7 @@ import aaSandbox from '../../data/demo/aa-sbi.json' with { type: 'json' };
 // filed on this device, one Allow per bank, to the mock grievance desk, and tracked here with the same follow-up code.
 
 type SourceType = 'statement' | 'aa' | 'email' | 'loan' | 'credit' | 'card';
-interface Source { id: string; type: SourceType; label: string; rows: string }
+interface Source { id: string; type: SourceType; label: string; rows: string; /** The account, loan or card number the claims from it are on. */ account?: string }
 const ICON: Record<SourceType, string> = { statement: '🏦', aa: '🔗', email: '✉️', loan: '🏠', credit: '📊', card: '💳' };
 /** Motion and sound from /assets/fx.js, when it loaded. */
 const fx = () => (window as any).fx as { play(n: string): void; count(el: HTMLElement): void; celebrate(): void } | undefined;
@@ -38,15 +38,20 @@ let wow = false;
 const save = () => { store.set('copeybara.sources', JSON.stringify(sources)); store.set('copeybara.filed', JSON.stringify(filed)); store.set('copeybara.filings', JSON.stringify(filings)); };
 /** A short fingerprint of a register, so filings from the same records group into one case. */
 const fingerprint = (t: string) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return (x >>> 0).toString(16).padStart(8, '0'); };
+/** The person: their name signs each letter, and a copy of each filed claim goes to their email. */
+const me = (): { name: string; email: string } => { try { return { name: '', email: '', ...JSON.parse(store.get('copeybara.me') ?? '{}') }; } catch { return { name: '', email: '' }; } };
+const norm = (b: string) => b.trim().toUpperCase().replace(/\s+/g, ' ');
+/** Who signs the letter to this bank: the name, and the account number from the source the claim came from. */
+const whoFor = (bank: string) => ({ name: me().name, account: sources.find(s => s.account && norm(s.label.split(/ · | XX/)[0]) === norm(bank))?.account });
 const isFiled = (o: OursRow) => filings.some(f => f.bank === o.bank && f.claims.some(c => c.ref === o.ref));
 
 const register = () => `${HEADER}\n${sources.map(s => s.rows.trim()).filter(Boolean).join('\n')}\n`;
 const LAW_ICON: Record<string, string> = { FAILED_PAYMENTS: '🏧', PROPERTY_DOCS: '🏠', CREDIT_REPORT: '📊', CREDIT_CARD: '💳' };
 
-function addStatement(text: string, bank: string, label: string) {
+function addStatement(text: string, bank: string, label: string, account?: string) {
   const r = importStatement(text, bank);
   sources = sources.filter(s => s.type !== 'statement' || s.label.split(' · ')[0] !== bank);
-  sources.push({ id: `st${Date.now().toString(36)}`, type: 'statement', label: `${bank} · ${label} · ${r.lines} lines, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n') });
+  sources.push({ id: `st${Date.now().toString(36)}`, type: 'statement', label: `${bank} · ${label} · ${r.lines} lines, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n'), account: account || undefined });
   wow = true; save(); render();
 }
 
@@ -55,7 +60,7 @@ function addAa(text: string, bank: string, label: string) {
   for (const r of importAa(text, bank)) {
     const acct = r.account.masked || 'account';
     sources = sources.filter(s => !(s.type === 'aa' && s.label.startsWith(`${bank} ${acct}`)));
-    sources.push({ id: `aa${Date.now().toString(36)}`, type: 'aa', label: `${bank} ${acct} · ${label} · ${r.lines} transactions, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n') });
+    sources.push({ id: `aa${Date.now().toString(36)}`, type: 'aa', label: `${bank} ${acct} · ${label} · ${r.lines} transactions, ${r.pairs.length} reversed debits`, rows: r.csv.split('\n').slice(1).join('\n'), account: r.account.masked || undefined });
   }
   wow = true; save(); render();
 }
@@ -109,11 +114,11 @@ function mailFlow() {
   };
 }
 
-function addCase(type: 'loan' | 'credit' | 'card', bank: string, date: string, resolved: string, lost: boolean) {
+function addCase(type: 'loan' | 'credit' | 'card', bank: string, date: string, resolved: string, lost: boolean, account = '') {
   const id = `${type === 'loan' ? 'LN' : type === 'card' ? 'CC' : 'CR'}${Date.now().toString(36).toUpperCase()}`;
   const csv = caseCsv({ kind: type === 'loan' ? 'PROPERTY' : type === 'card' ? 'CARD' : 'CREDIT', bank, date, resolved, lost, today: today() });
   $<HTMLFormElement>(type).reset();
-  sources.push({ id, type, label: `${bank} · ${type === 'loan' ? (lost ? 'loan closed, papers lost' : 'loan closed') : type === 'card' ? 'card closure asked' : 'credit report complaint'} ${date}${resolved ? `, put right ${resolved}` : ', not put right yet'}`, rows: csv.split('\n')[1].replace('"CHECK-1"', `"${id}"`) });
+  sources.push({ id, type, label: `${bank} · ${type === 'loan' ? (lost ? 'loan closed, papers lost' : 'loan closed') : type === 'card' ? 'card closure asked' : 'credit report complaint'} ${date}${resolved ? `, put right ${resolved}` : ', not put right yet'}`, rows: csv.split('\n')[1].replace('"CHECK-1"', `"${id}"`), account: account ? (type === 'card' ? `XXXX XXXX XXXX ${account}` : account) : undefined });
   wow = true; save(); render();
 }
 
@@ -206,7 +211,7 @@ function claimRow(o: OursRow): HTMLElement {
   r.append(h('p', '', `${o.ref} · started ${o.date}, deadline ${o.deadline} · ${o.days_late} days late × ${inr(o.per_day)}${o.received ? `, less ${inr(o.received)} paid` : ''}${open ? ' · still open' : ''}`));
   if (open) r.append(h('span', 'grow', `+${inr(o.per_day)} a day`));
   const btn = h('button', 'link', 'Letter');
-  const pre = h('pre', 'letter', letter(kindOf(o), today(), o));
+  const pre = h('pre', 'letter', letter(kindOf(o), today(), o, whoFor(o.bank)));
   pre.hidden = true;
   btn.onclick = () => { pre.hidden = !pre.hidden; };
   const copy = h('button', 'link', 'Copy');
@@ -217,7 +222,8 @@ function claimRow(o: OursRow): HTMLElement {
   return r;
 }
 
-/** On the hosted site: one approval per bank, then the filing is recorded on this device for the tracker. */
+/** On the hosted site: the same steps the agent takes, shown as they happen, one approval per bank, then the claim
+ *  is recorded on this device for the tracker and a signed copy is emailed to the person. */
 function fileHere() {
   const s = audit();
   if (typeof s === 'string') return;
@@ -227,39 +233,69 @@ function fileHere() {
   $('file-go').setAttribute('disabled', '');
   const reg = register(), file = `my-money-${today()}.csv`, sha = fingerprint(reg);
   const banks = [...new Set(owed.map(o => o.bank))];
+  const who = me();
+  const wait = (ms: number) => new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
   const line = (t: string, cls = '') => { const p = h('p', cls, t); box.append(p); p.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return p; };
+  /** The step log: each tool Copey calls, with what it was given and what came back. */
+  const trace = h('div', 'trace');
+  box.append(trace);
+  const step = async (tool: string, args: string, out: string, ms = 380) => {
+    const d = h('div'); d.append(h('span', 't', `▸ ${tool}`), h('span', 'k', `(${args})`));
+    trace.append(d); d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); fx()?.play('tick');
+    await wait(ms);
+    const r = h('div', 'ok2', `  ↳ ${out}`); trace.append(r);
+    await wait(160);
+  };
   let n = 0, total = 0;
-  const next = (i: number) => {
-    if (i >= banks.length) {
-      if (n) {
-        line(`Filed ${n} claim${n === 1 ? '' : 's'} for ${inr(total)}. Copey tracks ${n === 1 ? 'it' : 'them'} below.`, 'ok');
-        box.append(nextSteps());
-      }
-      render();
-      return;
+  const finish = () => {
+    if (n) {
+      line(`Filed ${n} claim${n === 1 ? '' : 's'} for ${inr(total)}. Copey tracks ${n === 1 ? 'it' : 'them'} below.`, 'ok');
+      box.append(nextSteps());
     }
+    render();
+  };
+  const email = async (id: string, bank: string, amount: number, rows: OursRow[]) => {
+    if (!who.email) { await step('send_copy', 'no email', 'add your email above to get a copy of each claim'); return; }
+    const letters = rows.map(o => letter(kindOf(o), today(), o, whoFor(bank)));
+    try {
+      const r = await post('/api/claim', { email: who.email, id, bank, amount: inr(amount), letters });
+      await step('send_copy', `to: "${who.email}"`, r.ok ? `emailed: claim ${id} with ${letters.length} letter${letters.length === 1 ? '' : 's'}` : r.status === 404 ? 'email needs the hosted site; the letters are in the report' : 'email not sent; the letters are in the report', 120);
+    } catch { await step('send_copy', `to: "${who.email}"`, 'offline: the letters are in the report', 120); }
+  };
+  const next = async (i: number) => {
+    if (i >= banks.length) return finish();
     const bank = banks[i], rows = owed.filter(o => o.bank === bank), amount = rows.reduce((a, o) => a + o.due, 0);
+    const acct = whoFor(bank).account;
+    await step('draft_letter', `bank: "${bank}", claims: ${rows.length}`, `${rows.length} letter${rows.length === 1 ? '' : 's'} citing ${[...new Set(rows.map(o => o.clause))].join(', ')}, signed ${who.name || '[your name]'}${acct ? `, a/c ${acct}` : ''}`);
     const card = h('div', 'approve');
-    card.append(h('div', 'tag', 'Waiting for your approval'), h('b', '', `File a claim on ${bank} for ${inr(amount)}`), h('small', '', `Covers ${rows.map(o => o.ref).join(', ')} · letter cites ${rows[0].clause}`));
+    card.append(h('div', 'tag', 'Waiting for your approval · file_claim'), h('b', '', `File a claim on ${bank} for ${inr(amount)}`), h('small', '', `Covers ${rows.map(o => o.ref).join(', ')} · letter cites ${rows[0].clause}${acct ? ` · account ${acct}` : ''}`));
     const yes = h('button', 'btn ok', 'Allow'), no = h('button', 'btn deny', 'Deny');
     yes.dataset.sound = 'coin'; no.dataset.sound = 'low';
-    const done = (allow: boolean) => {
+    const done = async (allow: boolean) => {
       row.replaceWith(h('div', `decided ${allow ? 'yes' : 'no'}`, allow ? 'Allowed' : 'Denied'));
       if (allow) {
         const id = `CPY-${String(filings.length + 1).padStart(4, '0')}`;
+        await step('file_claim', `bank: "${bank}", amount: ${amount / 100}`, `accepted by the grievance desk · claim ${id}`);
         filings.push({ id, file, file_sha256: sha, as_of: today(), bank, amount, claims: rows.map(o => ({ ref: o.ref, row: o.row, due: o.due, received: o.received })), recorded_at: new Date().toISOString() });
         save(); n += rows.length; total += amount;
         line(`✓ Filed with ${bank}'s grievance desk · claim ${id}`, 'ok');
         fx()?.celebrate();
+        await email(id, bank, amount, rows);
       } else line(`✗ Not filed with ${bank}. You can still send the letter yourself.`, 'err');
-      setTimeout(() => next(i + 1), allow ? 700 : 200);
+      next(i + 1);
     };
     yes.onclick = () => done(true); no.onclick = () => done(false);
     const row = h('div', 'actions'); row.append(yes, no); card.append(row);
     box.append(card);
     card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
-  next(0);
+  (async () => {
+    const rowsIn = reg.trim().split('\n').length - 1;
+    await step('read_register', `file: "${file}"`, `${rowsIn} payment${rowsIn === 1 ? '' : 's'} from ${sources.length} source${sources.length === 1 ? '' : 's'}`);
+    await step('scan', `as_of: "${today()}"`, `${owed.length} owed to you, ${s.not_ours.length} owed to someone else, ${s.flags.filter(f => f.left_out).length} flagged · rule engine, not the model`, 520);
+    await step('group_by_bank', '', banks.map(b => `${b} ${inr(owed.filter(o => o.bank === b).reduce((a, o) => a + o.due, 0))}`).join(' · '));
+    next(0);
+  })();
 }
 
 /** After filing: the report to keep, and the tracker. */
@@ -471,7 +507,7 @@ async function runDemo() {
   addMail(demoInbox, undefined, 'demo inbox'); await wait(1800);
   say('4 of 4 · A loan closed 52 days ago, papers back only last week'); open('p-docs'); await wait(1200);
   const t = new Date(today()); const ago = (d: number) => { const x = new Date(t); x.setDate(x.getDate() - d); return x.toISOString().slice(0, 10); };
-  addCase('loan', 'Bajaj Finance', ago(52), ago(6), false); await wait(1600);
+  addCase('loan', 'Bajaj Finance', ago(52), ago(6), false, 'P400PLN81726354'); await wait(1600);
   open('');
   say('Your turn: file the claims. Each one waits for your Allow.');
   $('file-go').classList.add('nudge');
@@ -484,26 +520,32 @@ function init() {
   const bankName = (fallback: string) => $<HTMLInputElement>('st-bank').value.trim().replace(/\s+/g, ' ') || fallback;
   $('st-file').onchange = e => readFile(e.target as HTMLInputElement, t => {
     if (!$<HTMLInputElement>('st-bank').value.trim()) { $('st-bank').classList.add('bad'); $('st-bank').focus(); fx()?.play('low'); $('st-bank-why').hidden = false; return; }
-    try { addStatement(t, bankName('My bank'), 'uploaded statement'); } catch (err) { alert((err as Error).message); }
+    try { addStatement(t, bankName('My bank'), 'uploaded statement', $<HTMLInputElement>('st-acct').value.trim()); } catch (err) { alert((err as Error).message); }
   });
   $('st-bank').oninput = () => { $('st-bank').classList.remove('bad'); $('st-bank-why').hidden = true; };
-  $('st-sample').onclick = () => addStatement(sampleStatement, bankName('HDFC Bank'), 'sample statement, Nov to Dec 2026');
-  $<HTMLFormElement>('loan').onsubmit = e => { e.preventDefault(); if (!datesOk('ln-date', 'ln-done', $<HTMLInputElement>('ln-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('loan', v('ln-bank'), v('ln-date'), $<HTMLInputElement>('ln-open').checked ? '' : v('ln-done'), $<HTMLInputElement>('ln-lost').checked); };
-  $<HTMLFormElement>('card').onsubmit = e => { e.preventDefault(); if (!datesOk('cc-date', 'cc-done', $<HTMLInputElement>('cc-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('card', v('cc-bank'), v('cc-date'), $<HTMLInputElement>('cc-open').checked ? '' : v('cc-done'), false); };
+  $('st-sample').onclick = () => addStatement(sampleStatement, bankName('HDFC Bank'), 'sample statement, Nov to Dec 2026', $<HTMLInputElement>('st-acct').value.trim() || '50100412345678');
+  $<HTMLFormElement>('loan').onsubmit = e => { e.preventDefault(); if (!datesOk('ln-date', 'ln-done', $<HTMLInputElement>('ln-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('loan', v('ln-bank'), v('ln-date'), $<HTMLInputElement>('ln-open').checked ? '' : v('ln-done'), $<HTMLInputElement>('ln-lost').checked, v('ln-acct')); };
+  $<HTMLFormElement>('card').onsubmit = e => { e.preventDefault(); if (!datesOk('cc-date', 'cc-done', $<HTMLInputElement>('cc-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('card', v('cc-bank'), v('cc-date'), $<HTMLInputElement>('cc-open').checked ? '' : v('cc-done'), false, v('cc-acct')); };
   for (const t of document.querySelectorAll<HTMLButtonElement>('.tile')) t.onclick = () => {
     const id = t.dataset.open!, open = !$(id).hidden;
     for (const p of document.querySelectorAll<HTMLElement>('.panel')) p.hidden = true;
     for (const x of document.querySelectorAll('.tile')) x.classList.remove('on');
     if (!open) { $(id).hidden = false; t.classList.add('on'); }
   };
+  // Name and email, kept on this device: they sign the letters and receive the copies.
+  const mine = me();
+  $<HTMLInputElement>('me-name').value = mine.name; $<HTMLInputElement>('me-email').value = mine.email;
+  if (mine.email) $<HTMLInputElement>('aa-email').value = mine.email;
+  const keep = () => { store.set('copeybara.me', JSON.stringify({ name: $<HTMLInputElement>('me-name').value.trim(), email: $<HTMLInputElement>('me-email').value.trim() })); render(); };
+  $('me-name').onchange = keep; $('me-email').onchange = () => { keep(); if (!$<HTMLInputElement>('aa-email').value) $<HTMLInputElement>('aa-email').value = me().email; };
   aaFlow();
   mailFlow();
   // Worked examples, dated back from today so each one is late now.
   const ago = (d: number) => { const t = new Date(today()); t.setDate(t.getDate() - d); return t.toISOString().slice(0, 10); };
   const EXAMPLES: Record<string, [string, string][]> = {
-    loan: [['ln-bank', 'Bajaj Finance'], ['ln-date', ago(52)], ['ln-done', ago(6)]],
-    credit: [['cr-bank', 'CIBIL'], ['cr-date', ago(45)]],
-    card: [['cc-bank', 'Axis Bank'], ['cc-date', ago(20)], ['cc-done', ago(3)]],
+    loan: [['ln-bank', 'Bajaj Finance'], ['ln-acct', 'P400PLN81726354'], ['ln-date', ago(52)], ['ln-done', ago(6)]],
+    credit: [['cr-bank', 'CIBIL'], ['cr-acct', 'DSP2611048823'], ['cr-date', ago(45)]],
+    card: [['cc-bank', 'Axis Bank'], ['cc-acct', '4417'], ['cc-date', ago(20)], ['cc-done', ago(3)]],
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-example]')) b.onclick = () => {
     const k = b.dataset.example!;
@@ -512,7 +554,7 @@ function init() {
   };
   for (const id of ['ln-date', 'ln-done', 'cr-date', 'cr-done', 'cc-date', 'cc-done']) { const el = $<HTMLInputElement>(id); el.min = '2015-01-01'; el.max = today(); el.oninput = () => el.setCustomValidity(''); }
   $('aa-file').onchange = e => readFile(e.target as HTMLInputElement, t => { try { addAa(t, 'My bank', 'Account Aggregator file'); } catch (err) { alert((err as Error).message); } });
-  $<HTMLFormElement>('credit').onsubmit = e => { e.preventDefault(); if (!datesOk('cr-date', 'cr-done', $<HTMLInputElement>('cr-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('credit', v('cr-bank'), v('cr-date'), $<HTMLInputElement>('cr-open').checked ? '' : v('cr-done'), false); };
+  $<HTMLFormElement>('credit').onsubmit = e => { e.preventDefault(); if (!datesOk('cr-date', 'cr-done', $<HTMLInputElement>('cr-open').checked)) return; const v = (id: string) => $<HTMLInputElement>(id).value.trim(); addCase('credit', v('cr-bank'), v('cr-date'), $<HTMLInputElement>('cr-open').checked ? '' : v('cr-done'), false, v('cr-acct')); };
   $('file-go').onclick = fileAll;
   $('demo').onclick = () => { runDemo(); };
   if (new URLSearchParams(location.search).has('demo')) setTimeout(runDemo, 600);

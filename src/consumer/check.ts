@@ -162,7 +162,8 @@ export function kindOf(o: OursRow): Kind {
 }
 
 /** A claim letter a person can send themselves, for one row the engine found owed to them. */
-export function letter(kind: Kind, today: string, o: OursRow): string {
+/** `who` signs the letter: the person's name and the account or loan number the claim is on, when they gave them. */
+export function letter(kind: Kind, today: string, o: OursRow, who?: { name?: string; account?: string }): string {
   const law = RULE_CARD.laws[o.law];
   const c = { kind, today };
   const open = o.settled_date === null;
@@ -181,8 +182,8 @@ export function letter(kind: Kind, today: string, o: OursRow): string {
     `If this is not resolved within 30 days, I will take it to the RBI Ombudsman at ${CMS}.`,
     '',
     'Yours faithfully,',
-    '[Your name]',
-    '[Account or loan number]',
+    who?.name?.trim() || '[Your name]',
+    who?.account?.trim() ? `${kind === 'PROPERTY' ? 'Loan' : kind === 'CARD' ? 'Card' : kind === 'CREDIT' ? 'Complaint' : 'Account'} number: ${who.account.trim()}` : '[Account or loan number]',
     '',
     `Figures worked out by Copeybara's rule engine from the dates above. Not legal advice.`,
   ].filter((l, i, xs) => l !== '' || xs[i - 1] !== '').join('\n');

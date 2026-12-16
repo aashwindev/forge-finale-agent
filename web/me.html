@@ -90,7 +90,13 @@ details summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--brand)
 .decided{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;border-radius:999px;padding:3px 12px}.decided.yes{background:var(--mint);color:var(--ok)}.decided.no{background:#fff;color:var(--held);border:1px solid #f0d8b4}
 #run p{margin:5px 0;font-size:13.5px}
 #run .mono{font:12px ui-monospace,Menlo,monospace;color:#3a4652}
-#run .ok{color:var(--ok);font-weight:600}#run .err,.err{color:var(--held);font-weight:600}
+#run p.ok{color:var(--ok);font-weight:600}
+.me-card{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f7fbf5;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0 14px}.me-card .where{grid-column:1/-1;margin:0}
+@media(max-width:560px){.me-card{grid-template-columns:1fr}}
+.flow li a{color:inherit;text-decoration:none}.flow li.done::before{content:'✓'}
+.trace{font:12.5px/1.5 ui-monospace,Menlo,monospace;background:#0b1a12;color:#cfe0d4;border-radius:14px;padding:10px 12px;margin:10px 0;max-height:none}
+.trace div{opacity:0;animation:tin .25s forwards}.trace .t{color:#c4fa4f}.trace .k{color:#8fb39d}.trace .ok2{color:#9be15d}
+@keyframes tin{to{opacity:1}}#run .err,.err{color:var(--held);font-weight:600}
 .approve{border:1px solid var(--accent);background:var(--warn);border-radius:20px;padding:14px;margin:10px 0}
 .approve .tag{font-size:10.5px;font-weight:750;letter-spacing:.17em;text-transform:uppercase;color:var(--warnText)}
 .approve b{display:block;margin:3px 0;font-size:16px}
@@ -146,7 +152,7 @@ label.link{display:inline-block;margin-top:4px}
     <div>
       <div class="over">Find my money</div>
       <h1>Everything the law says you are owed. In one place.</h1>
-      <ol class="flow"><li class="on" id="fl1">Connect</li><li id="fl2">See what you are owed</li><li id="fl3">Approve and file</li></ol>
+      <ol class="flow"><li class="on" id="fl1"><a href="#connect">Connect</a></li><li id="fl2"><a href="#found-h">See what you are owed</a></li><li id="fl3"><a href="#file-h">Approve and file</a></li></ol>
     </div>
     <div class="tot"><small>Owed to you now</small><div id="total">₹0</div><div id="totalsub"></div></div>
   </div>
@@ -156,6 +162,11 @@ label.link{display:inline-block;margin-top:4px}
     <section id="connect">
       <div class="sh"><h2>Connect your money</h2><button class="demo-btn" id="demo">▶ Watch the demo</button></div>
       <p class="hint">Read on this device. Nothing leaves it until you choose to file.</p>
+      <div class="me-card">
+        <div><label for="me-name">Your name</label><input type="text" id="me-name" placeholder="As on your bank account" maxlength="60" autocomplete="name"></div>
+        <div><label for="me-email">Your email</label><input type="email" id="me-email" placeholder="Copies of each claim go here" maxlength="120" autocomplete="email"></div>
+        <p class="where">Every letter is signed with your name and the account or loan number it is about, and a copy of each filed claim is emailed to you.</p>
+      </div>
       <div class="tiles">
         <button class="tile" data-open="p-aa"><i>🔗</i><b>Account Aggregator</b><span>Your bank, with RBI's consent system</span><em>Best</em></button>
         <button class="tile" data-open="p-st"><i>🏦</i><b>Bank statement</b><span>The file your bank lets you download</span></button>
@@ -169,7 +180,7 @@ label.link{display:inline-block;margin-top:4px}
         <div id="aa-flow">
           <div class="aa-step" id="aa-1">
             <label for="aa-bank">Your bank</label>
-            <select id="aa-bank"><option value="SBI">State Bank of India (sandbox)</option><option disabled>HDFC Bank: live with an AA partner</option><option disabled>ICICI Bank: live with an AA partner</option><option disabled>Axis Bank: live with an AA partner</option></select>
+            <select id="aa-bank"><option value="SBI">State Bank of India</option><option value="HDFC Bank">HDFC Bank</option><option value="ICICI Bank">ICICI Bank</option><option value="Axis Bank">Axis Bank</option><option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option><option value="Bank of Baroda">Bank of Baroda</option></select>
             <label for="aa-email" style="margin-top:8px">Email for your one-time code</label>
             <input type="email" id="aa-email" placeholder="you@example.com" autocomplete="email" maxlength="120">
             <div class="why" id="aa-why" hidden></div>
@@ -188,7 +199,8 @@ label.link{display:inline-block;margin-top:4px}
               <dt>Requested by</dt><dd>Copeybara</dd>
               <dt>Purpose</dt><dd>Monitoring of accounts (ReBIT purpose 104)</dd>
               <dt>Data</dt><dd>Deposit account: summary and transactions</dd>
-              <dt>Account</dt><dd>SBI savings XXXXXXXX6620</dd>
+              <dt>Account holder</dt><dd id="aa-holder">You</dd>
+              <dt>Account</dt><dd id="aa-acct">SBI savings XXXXXXXX6620</dd>
               <dt>Period</dt><dd>1 Nov 2026 to 15 Dec 2026</dd>
               <dt>How often</dt><dd>Once a month, for the monthly check</dd>
               <dt>Kept for</dt><dd>1 month, then deleted</dd>
@@ -197,14 +209,14 @@ label.link{display:inline-block;margin-top:4px}
           </div>
           <ul class="aa-step fetch" id="aa-4" hidden></ul>
         </div>
-        <p class="hint small">The code is a real email. The bank data is a synthetic SBI sandbox account in the ReBIT FI schema: going live needs an AA partner such as Setu or Finvu, and SMS codes come from them. The import code stays the same.</p>
+        <p class="hint small">The code is a real email. The bank's reply is a test account in the ReBIT FI schema, made out in your name for the bank you pick: going live needs an AA partner such as Setu or Finvu, and SMS codes come from them. The import code stays the same.</p>
         <label class="link file-label">Have AA data? Upload the FI JSON or XML<input type="file" id="aa-file" accept=".json,.xml,application/json,text/xml"></label>
       </div>
 
       <div class="panel" id="p-st" hidden>
         <h3>🏦 Bank statement</h3>
         <label for="st-bank">Which bank is it from?</label>
-        <input type="text" id="st-bank" placeholder="e.g. HDFC Bank" maxlength="40" autocomplete="organization">
+        <div class="row"><div><input type="text" id="st-bank" placeholder="e.g. HDFC Bank" maxlength="40" autocomplete="organization"></div><div><input type="text" id="st-acct" placeholder="Account no." maxlength="24" inputmode="numeric"></div></div>
         <div class="why" id="st-bank-why" hidden>Enter the bank first: every claim and letter is addressed to it.</div>
         <div class="acts-row"><label class="btn file-label">Upload statement<input type="file" id="st-file" accept=".csv,text/csv"></label><button class="btn alt" id="st-sample">Use a sample</button></div>
         <details class="help"><summary>How do I get it?</summary>
@@ -235,7 +247,7 @@ label.link{display:inline-block;margin-top:4px}
         <h3>📄 Loans, credit reports and cards</h3>
         <form class="src" id="loan" autocomplete="off">
           <h4>🏠 A closed loan <small>₹5,000 a day</small></h4>
-          <input type="text" id="ln-bank" placeholder="Lender, e.g. Bajaj Finance" required maxlength="40">
+          <div class="row"><div><input type="text" id="ln-bank" placeholder="Lender, e.g. Bajaj Finance" required maxlength="40"></div><div><input type="text" id="ln-acct" placeholder="Loan number" maxlength="24"></div></div>
           <div class="row"><div><label for="ln-date">Loan fully repaid</label><input type="date" id="ln-date" required></div><div><label for="ln-done">Papers returned</label><input type="date" id="ln-done"></div></div>
           <label class="check"><input type="checkbox" id="ln-open"> Not returned yet</label>
           <label class="check"><input type="checkbox" id="ln-lost"> The lender lost or damaged them</label>
@@ -244,7 +256,7 @@ label.link{display:inline-block;margin-top:4px}
         </form>
         <form class="src" id="credit" autocomplete="off">
           <h4>📊 A credit report complaint <small>₹100 a day</small></h4>
-          <input type="text" id="cr-bank" placeholder="Complained to, e.g. CIBIL" required maxlength="40">
+          <div class="row"><div><input type="text" id="cr-bank" placeholder="Complained to, e.g. CIBIL" required maxlength="40"></div><div><input type="text" id="cr-acct" placeholder="Dispute number" maxlength="24"></div></div>
           <div class="row"><div><label for="cr-date">Complaint filed</label><input type="date" id="cr-date" required></div><div><label for="cr-done">Corrected</label><input type="date" id="cr-done"></div></div>
           <label class="check"><input type="checkbox" id="cr-open"> Not corrected yet</label>
           <p class="where">Where to find it: the bureau's dispute acknowledgement email (CIBIL, Experian, Equifax or CRIF).</p>
@@ -252,7 +264,7 @@ label.link{display:inline-block;margin-top:4px}
         </form>
         <form class="src" id="card" autocomplete="off">
           <h4>💳 A credit card you asked to close <small>₹500 a day</small></h4>
-          <input type="text" id="cc-bank" placeholder="Card issuer, e.g. Axis Bank" required maxlength="40">
+          <div class="row"><div><input type="text" id="cc-bank" placeholder="Card issuer, e.g. Axis Bank" required maxlength="40"></div><div><input type="text" id="cc-acct" placeholder="Card, last 4 digits" maxlength="4" inputmode="numeric"></div></div>
           <div class="row"><div><label for="cc-date">Asked to close (no dues)</label><input type="date" id="cc-date" required></div><div><label for="cc-done">Card closed</label><input type="date" id="cc-done"></div></div>
           <label class="check"><input type="checkbox" id="cc-open"> Still not closed</label>
           <p class="where">Where to find it: your closure request email, or the service request number in the bank app.</p>
@@ -267,11 +279,11 @@ label.link{display:inline-block;margin-top:4px}
   </div>
   <div>
     <section>
-      <h2>Found for you</h2>
+      <h2 id="found-h">Found for you</h2>
       <p class="hint">Each claim shows the rule, the dates and the sum, and has a letter ready to send.</p>
       <div id="found"></div>
       <details id="others-w" hidden><summary>Checked, not claimed</summary><ul id="others"></ul></details>
-      <div id="file" hidden>
+      <div id="file" hidden><span id="file-h"></span>
         <button class="btn" id="file-go">File with Copeybara</button>
         <p class="hint" id="file-note" style="margin-top:8px"></p>
         <div id="run"></div>
