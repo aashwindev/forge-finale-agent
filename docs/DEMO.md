@@ -34,7 +34,7 @@ Open four tabs: `http://localhost:8800/app`, `http://localhost:8800/me` (press "
 
 ## If the laptop or TrueForge fails
 
-Open https://copey-claims.vercel.app/me?demo on any device. "Watch the demo" connects all four sources in about 20 seconds (Account Aggregator, an HDFC statement, Axis Bank alert emails, a Bajaj loan): ₹82,700 found. Then "File 6 claims", Allow each, "Open claim report", "See the tracker", "Use the sample, a month on". Everything works with no server; the only thing missing is the model. For the Account Aggregator step done by hand: any email gets a real code, or "Skip: use a demo code".
+Open https://copey-claims.vercel.app/me?demo on any device. "Watch the demo" connects all four sources in about 20 seconds (Account Aggregator, an HDFC statement, Axis Bank alert emails, a Bajaj loan): ₹82,700 found. Then "File 6 claims", Allow each, "Open claim report", "See the tracker", "Use the sample, a month on". Everything works with no laptop: the agent there is real too, DeepSeek through the TrueFoundry AI Gateway, and each step it takes is shown before the Allow cards. Type a name and email first: the letters are signed and a copy of each claim arrives by email. For the Account Aggregator step done by hand: any email gets a real code, or "Skip: use a demo code".
 
 ## Optional: the phone files through the agent
 
@@ -46,7 +46,7 @@ With `WEB_HOST=0.0.0.0` in `.env` and the laptop and phone on the same **phone h
 | --- | --- |
 | How do you know who is owed? | The rule card, one line per channel and direction, each tied to its clause. `/rules` shows it; `docs/RUBRIC.md` is the hand rule. |
 | What if the model makes up a number? | It has no field to put one in. `submit_report` builds the report in code and recomputes every figure from its rows. |
-| Is the bank connection real? | Three ways today: the CSV statement every bank lets you download; Account Aggregator data in the ReBIT FI schema through the consent flow on `/me`, after a real one-time code sent by email (a synthetic sandbox account; going live needs an AA partner like Setu or Finvu, and the import code stays the same); and bank alert emails, pasted or from the demo inbox. `/me?demo` runs all of them in 20 seconds. |
+| Is the bank connection real? | Three ways today: the CSV statement every bank lets you download; Account Aggregator data in the ReBIT FI schema through the consent flow on `/me`, after a real one-time code sent by email (a synthetic test account in the person's name, for any of six banks; going live needs an AA partner like Setu or Finvu, and the import code stays the same); and bank alert emails, pasted or from the demo inbox. `/me?demo` runs all of them in 20 seconds. |
 | Property papers: what if the delay is not the lender's fault? | The rule pays only then, and says the lender must give the reason. The page and the letter say so; the engine does not decide fault. |
 | Is the report card written by the model? | No. `submit_report` writes the OpenUI card in code from the same figures as the checked report (`src/copeybara/card.ts`); the model relays it unchanged, like the text. The TrueForge chat draws it. |
 | What does a run cost? | USD 0.004 and 12.6 s on DeepSeek V4.1 Flash with the Generative UI card, 85% of input from cache (USD 0.003 and 9.8 s without it); Sonnet 5.5 scores the same at USD 0.079. Flat with file size, because the model sees a summary and does no maths. All our eval runs together used USD 3.41 of 50. |
