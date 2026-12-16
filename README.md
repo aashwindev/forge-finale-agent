@@ -2,9 +2,9 @@
 
 **RBI rules make banks and lenders pay you for every day they are late: ₹100 a day for a failed payment, ₹5,000 a day for property papers not returned after a loan is closed, ₹100 a day for a credit report not corrected, ₹500 a day for a credit card not closed. It is owed whether or not you complain. Almost nobody collects it, because nobody has the time to check. Copeybara reads your records, finds every rupee the law says you are owed, proves it row by row, files the claim when you approve, and tracks it until you are paid.**
 
-Try it on your phone: **https://aashwindev.github.io/forge-finale-agent/check/** (30 seconds, nothing leaves the page) · the dashboard: **https://aashwindev.github.io/forge-finale-agent/me/**
+Try it on your phone: **https://copey-claims.vercel.app/check** (30 seconds, nothing leaves the page) · the dashboard: **https://copey-claims.vercel.app/me** · the site: **https://copey-claims.vercel.app**
 
-The agent's loop runs on [TrueForge](https://github.com/truefoundry/trueforge). A rule engine computes every figure in code from a **rule card per law** and cites the source row of each number; the model sequences the tools and relays text written by code. A new law is a new rule card, not new code.
+The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundry/trueforge). A rule engine computes every figure in code from a **rule card per law** and cites the source row of each number; the model only sequences the tools and relays text written by code. A new law is a new rule card, not new code.
 
 <p><img src="docs/img/phone.png" alt="The phone check: HDFC BANK owes you Rs 600" height="420"> <img src="docs/img/dashboard.png" alt="The dashboard: every rupee owed across four laws" height="420"></p>
 
@@ -14,9 +14,10 @@ The agent's loop runs on [TrueForge](https://github.com/truefoundry/trueforge). 
 | --- | --- | --- | --- | --- |
 | Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard); 121 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
 | Independent second implementation of the rubric (`test/oracle.test.ts`) | **600 of 600** random registers agree row by row | 0 | USD 0 | under 1 s |
-| Live agent on TrueForge, `anthropic/claude-sonnet-5-5` (`npm run eval`, 15 and 16 Dec 2026) | **28 of 28**, twice (6 of 6 normal, 22 of 22 hard) | **0** | **about USD 0.07** (28,400 tokens at list price) | **18 s** average |
+| Live agent on TrueForge, `anthropic/claude-sonnet-5-5`, cases 1 to 28 (15 and 16 Dec, run by Harman; raw files not in the repo) | **28 of 28**, twice | **0** | about USD 0.07 | 18 s |
+| Live agent on TrueForge, per model (`npm run eval`) | see **[docs/RESULTS.md](docs/RESULTS.md)**: accuracy, cost per run and per 100 runs, time, cache hits and share of the USD 50 credits for each model, written from the raw files in `evals/results/` | 0 | | |
 
-Cost is measured from TrueForge's per-turn token metrics and the list prices in [`agent/prices.json`](agent/prices.json). It stays flat because the model never reads the register: the scan shows it a summary the same size for 8 rows or 2,000. The 7 cases added on 16 Dec for the three newer laws (29 to 35) pass through the tool code; they had not yet been run with a live model at the time of writing, so the live line above covers cases 1 to 28 only.
+**Model calls per run:** one per tool call plus the final answer, about 5 for a register with two banks (`list_inputs`, `scan_failed_payments`, `file_claim` per bank, `post_ledger_entry`, `submit_report`). **The model does no maths.** The rule engine computes every figure in code and the model is shown a summary the same size for 8 rows or 2,000, so cost per run is flat with file size and a small model is enough. Prompt caching is on by default in TrueForge: the agent's instructions and tool list are the same on every call, so from the second call of a run they are read from cache (the cached share is a column in the results).
 
 ## What it covers
 
@@ -33,8 +34,8 @@ Each is an entry in [`data/rule-card.json`](data/rule-card.json) with its clause
 
 | Who | Where | What it does |
 | --- | --- | --- |
-| **Anyone, on a phone** | `/check`, also [hosted](https://aashwindev.github.io/forge-finale-agent/check/) | Pick what went wrong (ATM took money, loan closed and papers not back, credit report wrong, card not closed, money due came late), enter two dates, get "HDFC owes you ₹600" with the sum, the clause and a letter to send. Served by `npm run web` it can hand the case to the agent: a real TrueForge run whose claim waits for approval on the phone |
-| **A person, every month** | `/me`, also [hosted](https://aashwindev.github.io/forge-finale-agent/me/) | Connect a bank statement (the CSV every bank lets you download; Copeybara pairs each debit with its late reversal), add closed loans and credit complaints. See every rupee owed across all four laws, file them all with one approval per bank, and track each claim from filing through the bank's 30 days and the Ombudsman until it is paid. Load next month's statement and it shows what each bank has paid since |
+| **Anyone, on a phone** | `/check`, also [hosted](https://copey-claims.vercel.app/check) | Pick what went wrong (ATM took money, loan closed and papers not back, credit report wrong, card not closed, money due came late), enter two dates, get "HDFC owes you ₹600" with the sum, the clause and a letter to send. Served by `npm run web` it can hand the case to the agent: a real TrueForge run whose claim waits for approval on the phone |
+| **A person, every month** | `/me`, also [hosted](https://copey-claims.vercel.app/me) | Connect a bank statement (the CSV every bank lets you download; Copeybara pairs each debit with its late reversal), add closed loans and credit complaints. See every rupee owed across all four laws, file them all with one approval per bank, and track each claim from filing through the bank's 30 days and the Ombudsman until it is paid. Load next month's statement and it shows what each bank has paid since |
 | **A firm's accountant** | `/app` and `npm run agent` | Audit a month's payment register: findings board, evidence per payment, each claim and the ledger entry stopping for Allow or Deny, the letter before you decide, "try to break it", bank scorecard (`/banks`), follow-up (`/followup`), claims desk (`/desk/`) |
 | **Nobody, on the 1st** | TrueForge schedule `copey-monthly-watch` | A second, read-only agent runs at 09:00 IST on the 1st of each month: where every filed claim stands, what is still owed today, which cases can go to the Ombudsman, and money in `inputs/` nobody has claimed. It has no tool that files. `npm run watch` runs it now |
 
@@ -123,14 +124,17 @@ Phone /check · Dashboard /me · Reviewer /app · npm run agent · TrueForge UI 
 ## Test set
 
 ```bash
-npm run eval                    # all cases in evals/cases/, prints pass/fail, score, cost and time
+npm run eval                    # all cases in evals/cases/, prints pass/fail, score, cost and time; writes evals/results/
+npm run results                 # docs/RESULTS.md from every raw result file
+AGENT_MODEL=<model> npm run eval  # the same cases on another model, for the cost comparison
 npm run eval -- --only <id>     # one case
 npm run eval -- --repeat 5      # every case five times, to find cases that pass only sometimes
 npm test                        # offline: unit tests, every case through the tool code with no model, the oracle (CI)
 npm run check                   # submission rules: README commands, cases, rubric, samples, no secrets
 npm run web                     # landing page, phone check (/check), dashboard (/me), reviewer app (/app) at http://localhost:8800
 npm run watch                   # run the monthly watch now through its TrueForge schedule (--local: no model)
-npm run build:check             # rebuild the phone and dashboard bundles and their static copies in docs/
+npm run build:check             # rebuild the phone and dashboard bundles and the hosted site in docs/
+npm run site                    # build:check, then deploy docs/ to Vercel (https://copey-claims.vercel.app)
 npm run demo                    # the whole flow on tool code alone, no model and no key needed; writes only under out/demo/
 npm run desk                    # build out/desk/index.html: every filing, letter, ledger entry and report
 npm run reset                   # empty the mock filing register, ledger and saved reports before a fresh run
@@ -142,7 +146,7 @@ npm run reset                   # empty the mock filing register, ledger and sav
 
 ## Models
 
-Every model call goes through TrueForge. The models are named in `.env` (`TFY_MODELS`: first is primary, second is the fallback and runs the monthly watch; or `AGENT_MODEL` and `AGENT_FALLBACK_MODEL`). Measured so far: `anthropic/claude-sonnet-5-5` through TrueForge, 28 of 28 twice, about USD 0.07 and 18 s per run. List prices per model are in [`agent/prices.json`](agent/prices.json) (USD per million tokens), so the eval prints a cost even when local TrueForge reports none. Run `npm run eval` on the gateway model before quoting a score for it.
+Every model call goes through TrueForge. The models are named in `.env` (`TFY_MODELS`: first is primary, second is the fallback and runs the monthly watch; or `AGENT_MODEL` and `AGENT_FALLBACK_MODEL`). Every live run and its cost is in [docs/RESULTS.md](docs/RESULTS.md); the default is the cheapest model there that scores every case. List prices per model are in [`agent/prices.json`](agent/prices.json) (USD per million tokens), so the eval prints a cost even when local TrueForge reports none. Run `npm run eval` on the gateway model before quoting a score for it.
 
 ## Limitations
 
@@ -153,9 +157,20 @@ Every model call goes through TrueForge. The models are named in `.env` (`TFY_MO
 - Statement import reads CSV statements; it finds reversals, not failures that were never reversed. An Account Aggregator feed and email bills are next, not built.
 - The grievance desk and the ledger are mocks under `outbox/`; all data is synthetic. Not legal or accounting advice.
 
+## TrueForge contribution
+
+| | What it fixes |
+| --- | --- |
+| Pull request [truefoundry/trueforge#1786](https://github.com/truefoundry/trueforge/pull/1786), with a test | A misspelt tool name in `require_approval_for_tools` was accepted silently, so the real tool ran with no approval. Now an unknown name is an error that names it and lists the server's tools. We hit this building Copey: one typo would have let `file_claim` file without a human |
+| Issue [#1785](https://github.com/truefoundry/trueforge/issues/1785) | The bug above, with steps to reproduce (the pull request is linked to it) |
+| Issue [#1787](https://github.com/truefoundry/trueforge/issues/1787) | Standalone mode records no cost in session metrics, so a team using its own gateway sees USD 0 |
+| Issue [#1788](https://github.com/truefoundry/trueforge/issues/1788) | The approval bar shows only the tool name, not its arguments, so a reviewer approves without seeing the amount |
+
 ## Team Incept
 
 Aashwin Dev (lead), Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni (Masters' Union).
+
+Brand and design (the Copeybara name, mark, colours and the Copey mascot) come from Divyam's earlier Copeybara design system and are reused with the team's agreement; none of its code is used.
 
 Reused and declared: the TrueForge client pattern (sessions, streamed turns, approval pauses) and the loopback MCP server pattern from our Round 1 project, LedgerForge. Built with AI coding tools (Claude Code). Open-source dependencies are listed in `package.json`.
 

@@ -19,7 +19,7 @@ export interface TurnHandlers {
   onQuestion(call: PendingCall): Promise<string>;
 }
 
-export interface Metrics { total_tokens?: number; total_input_tokens?: number; total_output_tokens?: number; total_cost_in_usd?: number }
+export interface Metrics { total_tokens?: number; total_input_tokens?: number; total_output_tokens?: number; total_cost_in_usd?: number; cache_read_tokens?: number; cache_write_tokens?: number }
 
 export interface TurnResult {
   sessionId: string;
@@ -240,6 +240,8 @@ function normalizeMetrics(m: any): Metrics | undefined {
     total_input_tokens: pick('total_input_tokens', 'totalInputTokens'),
     total_output_tokens: pick('total_output_tokens', 'totalOutputTokens'),
     total_cost_in_usd: pick('total_cost_in_usd', 'totalCostInUsd'),
+    cache_read_tokens: pick('total_cache_read_tokens', 'totalCacheReadTokens'),
+    cache_write_tokens: pick('total_cache_write_tokens', 'totalCacheWriteTokens'),
   };
 }
 

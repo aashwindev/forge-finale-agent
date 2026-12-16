@@ -7,7 +7,8 @@ out/
 outbox/
 inputs/*
 !inputs/.gitkeep
-evals/results/
+evals/results/*
+!evals/results/*__*.json
 *.log
 .DS_Store
 .gstack/

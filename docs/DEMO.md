@@ -13,7 +13,7 @@ npm start                       # terminal 1: leave it running until it prints "
 npm run doctor                  # terminal 2: every line should be a tick
 ```
 
-Open four tabs: `http://localhost:8800/app`, `http://localhost:8800/me` (press "Clear everything on this device" first), the TrueForge UI (`http://localhost:8790`, Agents), and the slides. Check on your own phone that the QR on slide 1 opens https://aashwindev.github.io/forge-finale-agent/check/. That page needs no laptop and no hotspot.
+Open four tabs: `http://localhost:8800/app`, `http://localhost:8800/me` (press "Clear everything on this device" first), the TrueForge UI (`http://localhost:8790`, Agents), and the slides. Check on your own phone that the QR on slide 1 opens https://copey-claims.vercel.app/check. That page needs no laptop and no hotspot.
 
 ## The six minutes
 
@@ -53,5 +53,5 @@ With `WEB_HOST=0.0.0.0` in `.env` and the laptop and phone on the same **phone h
 | `/app` says the agent is not available | `npm start` is not running, or is still starting. Wait for "Ready." Tools-only mode still shows the flow; say it has no model. |
 | The scan says a bank is "already filed" | An earlier run filed it. `npm run reset`, then run again. |
 | The model stalls or the gateway errors | The runner retries, then switches to the fallback model. If it still fails, use tools-only mode or `npm run demo`, and say so. |
-| A judge's QR scan does not open | Read out https://aashwindev.github.io/forge-finale-agent/check/ or hand them your phone. |
+| A judge's QR scan does not open | Read out https://copey-claims.vercel.app/check or hand them your phone. |
 | A judge hands you a new file | Put it in `inputs/`, then `npm run agent -- inputs/<name>.csv`. A file that cannot be audited stops and says why. |

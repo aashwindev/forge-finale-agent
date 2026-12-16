@@ -54,4 +54,4 @@ Every model call goes through TrueForge (a unit test enforces it): primary and f
 
 Four RBI rules; no bank-holiday calendar; statement import finds late reversals, not failures never reversed. Next: an Account Aggregator feed, bills from email, and new rule cards (airline denied boarding, delayed insurance claims, tax-refund interest). Not legal advice.
 
-Team Incept (Masters' Union): Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni · https://github.com/aashwindev/forge-finale-agent · Try it: https://aashwindev.github.io/forge-finale-agent/check/ · Reused from Round 1 (LedgerForge) and declared: TrueForge client and loopback MCP patterns. Built with Claude Code.
+Team Incept (Masters' Union): Aashwin Dev, Divyam Jindal, Harman Manik, Jeet Marlecha, Malyadri Chowdary Marneni · https://github.com/aashwindev/forge-finale-agent · Try it: https://copey-claims.vercel.app/check · Reused from Round 1 (LedgerForge) and declared: TrueForge client and loopback MCP patterns. Built with Claude Code.

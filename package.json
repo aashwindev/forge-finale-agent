@@ -22,7 +22,8 @@
     "web": "tsx src/web/server.ts",
     "build:check": "tsx scripts/build-check.ts",
     "watch": "tsx src/cli/watch.ts",
-    "site": "npm run build:check && cd docs && vercel deploy --prod --yes && vercel alias set copeybara-xi.vercel.app copey-claims.vercel.app"
+    "site": "npm run build:check && cd docs && vercel deploy --prod --yes && vercel alias set copeybara-xi.vercel.app copey-claims.vercel.app",
+    "results": "tsx scripts/results.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
