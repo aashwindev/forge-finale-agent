@@ -6,6 +6,8 @@ Try it on your phone: **https://aashwindev.github.io/forge-finale-agent/check/**
 
 The agent's loop runs on [TrueForge](https://github.com/truefoundry/trueforge). A rule engine computes every figure in code from a **rule card per law** and cites the source row of each number; the model sequences the tools and relays text written by code. A new law is a new rule card, not new code.
 
+<p><img src="docs/img/phone.png" alt="The phone check: HDFC BANK owes you Rs 600" height="420"> <img src="docs/img/dashboard.png" alt="The dashboard: every rupee owed across four laws" height="420"></p>
+
 ## Results
 
 | | Correct | Wrong claims filed | Cost per run | Time per run |
