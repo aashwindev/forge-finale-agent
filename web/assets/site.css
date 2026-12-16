@@ -253,3 +253,7 @@ svg.curve .mark{stroke:#1c2430;stroke-width:1.5;stroke-dasharray:4 3}
 @media(prefers-reduced-motion:reduce){.lp-row,.lp-src,.lp-ask,.lp-intro>*{opacity:1;transform:none;animation:none}.lp-float,.lp-scan,.lp-ask i{animation:none}}
 
 .lp-alt{margin:16px 0 0!important;font-size:14.5px!important}.lp-alt a{color:#cfe0d4;text-underline-offset:3px}.lp-alt a:hover{color:var(--lime)}
+
+.lp-tf{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;align-items:center}.lp-tf b{color:var(--lime);font-size:13px;letter-spacing:.04em;margin-right:4px}.lp-tf span{font-size:12.5px;color:#d7e6dc;border:1px solid #ffffff2a;border-radius:999px;padding:4px 10px}
+.lp-more{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.lp-more .card h3{font-size:16px;margin:0 0 4px}.lp-more .card p{margin:0;font-size:14px;color:var(--mute)}.lp-more .card small{display:block;margin-top:6px;font-size:12px;color:var(--brand);font-weight:600}
+@media(max-width:800px){.lp-more{grid-template-columns:1fr}}
