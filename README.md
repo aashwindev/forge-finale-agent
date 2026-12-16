@@ -40,7 +40,7 @@ The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundr
 | --- | --- | --- | --- | --- |
 | Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard) and **5 of 5** blind holdouts; 138 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
 | Independent second implementation of the rubric (`test/oracle.test.ts`) | **600 of 600** random registers agree row by row | 0 | USD 0 | under 1 s |
-| **Live agent on TrueForge, `deepseek-v4.1-flash` (the default), with the Generative UI card**, 35 cases + 5 blind holdouts, 16 Dec | **40 of 40** (11 normal, 29 hard); the card in all 36 non-STOP answers | **0** | **USD 0.0039** (85% of input from cache) | **12.6 s** |
+| **Live agent on TrueForge, `deepseek-v4.1-flash` (the default), with the Generative UI card**, 35 cases + 5 blind holdouts, 16 Dec | **40 of 40** (11 normal, 29 hard); the card in all 36 non-STOP answers | **0** | **USD 0.0039** (85% of input from cache) | **12.6 s** (run of 02:10 UTC; 22.2 s on the 05:15 UTC rerun of the final code) |
 | Live agent on TrueForge, `deepseek-v4.1-flash`, before the card, all 35 cases | **35 of 35, twice** | 0 | USD 0.0030 (86% cached) | 9.8 s |
 | Live agent on TrueForge, `claude-sonnet-5-5` (the fallback), all 35 cases | **35 of 35** | 0 | USD 0.079 | 17.2 s |
 | Live agent on TrueForge, `claude-haiku-5-5`, all 35 cases | 33 of 35 (two report lines relayed with words changed; every figure right) | 0 | USD 0.0039 | 10.4 s |
