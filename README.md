@@ -20,31 +20,32 @@ The agent, **Copey**, runs its loop on [TrueForge](https://github.com/truefoundr
 | 2. Uses tools through MCP | Our MCP server ([`src/mcp/tools.ts`](src/mcp/tools.ts)): `scan_failed_payments` reads the register through the rule engine, `file_claim` and `post_ledger_entry` act, `submit_report` builds the checked report |
 | 3. A human approves anything consequential | `file_claim` (sends a claim) and `post_ledger_entry` (changes the books) are in `require_approval_for_tools`; the session pauses for **Allow / Deny**. `test/core.test.ts` ("safety: every action tool needs approval") fails if an action tool is not gated, and "agent spec: names only tools the MCP server has" catches a misspelt gate, the bug we fixed upstream in TrueForge |
 | 4. Every number traces to its input | Every figure carries `file#row=N`; `submit_report` recomputes each one from the rows it cites and rejects the report if any does not match ([`src/copeybara/final.ts`](src/copeybara/final.ts)) |
-| 5. Works on input it has not seen | [`docs/RUBRIC.md`](docs/RUBRIC.md) lets you make a case and its answer by hand; 26 of our 35 cases are hard ones; 600 random registers are checked against a second implementation on every `npm test` |
+| 5. Works on input it has not seen | [`docs/RUBRIC.md`](docs/RUBRIC.md) lets you make a case and its answer by hand; 26 of our 35 cases are hard ones; 5 more holdout cases were written blind from the rubric alone, answers worked by hand ([`evals/holdout/`](evals/holdout/WORKINGS.md)), and the engine agreed on all 5 at the first try; 600 random registers are checked against a second implementation on every `npm test` |
 
 **The seven criteria**
 
 | Criterion | The evidence |
 | --- | --- |
 | Live run (20) | Same one-line instruction for every input ([`src/instruction.ts`](src/instruction.ts)). Hard input is flagged or stopped, never guessed: unknown channel, impossible date, duplicate ref, missing column, a hidden instruction in a note. Run of show: [`docs/DEMO.md`](docs/DEMO.md) |
-| Measured accuracy (15) | **35 of 35, twice**, live on the default model; 35 of 35 on Sonnet 5.5; raw files per case in [`evals/results/`](evals/results/), summary in [`docs/RESULTS.md`](docs/RESULTS.md). `npm run eval` reruns it and prints the score |
+| Measured accuracy (15) | **40 of 40 live** on the default model, the 35 cases plus the 5 blind holdouts, with the Generative UI card on (35 of 35 twice before it); 35 of 35 on Sonnet 5.5; raw files per case in [`evals/results/`](evals/results/), summary in [`docs/RESULTS.md`](docs/RESULTS.md). `npm run eval` reruns it and prints the score |
 | Trust and safety (15) | Approval means what the reviewer saw: on Allow the file is hashed and the engine re-run, and a changed amount, file, date, bank or someone else's money is refused ([`test/claims.test.ts`](test/claims.test.ts), "refused: ..."). Never filed twice. Notes never reach the model. **0 claims ever filed for money owed to someone else** |
-| TrueForge depth (20) | Two saved agents, an active monthly **schedule**, remote MCP with a bearer token, per-tool approval, tool allow-list, sessions over the SDK, **fallback model in the same session**, gateway as a provider, per-turn cost and cache metrics. Table: [TrueForge features used](#trueforge-features-used-and-where) |
+| TrueForge depth (20) | **Generative UI**: every report arrives as a card the TrueForge chat draws (totals, due by bank as a chart, each claim with its source row and status), written in code and relayed unchanged. Two saved agents, an active monthly **schedule**, remote MCP with a bearer token, per-tool approval, tool allow-list, sessions over the SDK, **fallback model in the same session**, gateway as a provider, per-turn cost and cache metrics. Table: [TrueForge features used](#trueforge-features-used-and-where) |
 | Real problem (10) | Four RBI rules that pay per day of delay, owed whether or not you complain, almost never collected. A phone check anyone can use: https://copey-claims.vercel.app/check |
-| Cost and efficiency (10) | The model does no maths: about 5 calls a run, flat for 8 rows or 2,000. **Routed to a cheaper model with evidence**: DeepSeek V4.1 Flash matches Sonnet 5.5 at **USD 0.003 a run (26× cheaper), 9.8 s, 86% of input from cache**. All our eval runs used USD 3.41 of 50 |
+| Cost and efficiency (10) | The model does no maths: about 5 calls a run, flat for 8 rows or 2,000. **Routed to a cheaper model with evidence**: DeepSeek V4.1 Flash matches Sonnet 5.5 at **USD 0.003 a run (26× cheaper), 9.8 s, 86% of input from cache**. All our eval runs used USD 3.58 of 50 |
 | Bonus: TrueForge contribution | Pull request [truefoundry/trueforge#1786](https://github.com/truefoundry/trueforge/pull/1786) with a test, and issues #1785, #1787, #1788. See [below](#trueforge-contribution) |
 
 ## Results
 
 | | Correct | Wrong claims filed | Cost per run | Time per run |
 | --- | --- | --- | --- | --- |
-| Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard); 127 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
+| Rule engine and tools, no model (`npm test`) | **35 of 35** cases (9 normal, 26 hard) and **5 of 5** blind holdouts; 132 tests | **0**: nothing is ever claimed for money owed to someone else | USD 0 | under 1 s |
 | Independent second implementation of the rubric (`test/oracle.test.ts`) | **600 of 600** random registers agree row by row | 0 | USD 0 | under 1 s |
-| **Live agent on TrueForge, `deepseek-v4.1-flash` (the default)**, all 35 cases, 16 Dec | **35 of 35, twice** (9 normal, 26 hard) | **0** | **USD 0.0030** (86% of input from cache) | **9.8 s** |
+| **Live agent on TrueForge, `deepseek-v4.1-flash` (the default), with the Generative UI card**, 35 cases + 5 blind holdouts, 16 Dec | **40 of 40** (11 normal, 29 hard); the card in all 36 non-STOP answers | **0** | **USD 0.0039** (85% of input from cache) | **12.6 s** |
+| Live agent on TrueForge, `deepseek-v4.1-flash`, before the card, all 35 cases | **35 of 35, twice** | 0 | USD 0.0030 (86% cached) | 9.8 s |
 | Live agent on TrueForge, `claude-sonnet-5-5` (the fallback), all 35 cases | **35 of 35** | 0 | USD 0.079 | 17.2 s |
 | Live agent on TrueForge, `claude-haiku-5-5`, all 35 cases | 33 of 35 (two report lines relayed with words changed; every figure right) | 0 | USD 0.0039 | 10.4 s |
 
-Raw files for every run, with tokens, cache hits, seconds, cost, the TrueForge session id and the final message for each case, are in [`evals/results/`](evals/results/); [docs/RESULTS.md](docs/RESULTS.md) is written from them by `npm run results`. **Routing to a cheaper model, with evidence:** DeepSeek V4.1 Flash scores the same as Sonnet 5.5 at 26 times lower cost and in about half the time, so it is the default; Sonnet is the fallback. 100 runs cost USD 0.30, 0.6% of the team's USD 50. Every run in this README together used USD 3.41.
+Raw files for every run, with tokens, cache hits, seconds, cost, the TrueForge session id and the final message for each case, are in [`evals/results/`](evals/results/); [docs/RESULTS.md](docs/RESULTS.md) is written from them by `npm run results`. **Routing to a cheaper model, with evidence:** DeepSeek V4.1 Flash scores the same as Sonnet 5.5 at 26 times lower cost and in about half the time, so it is the default; Sonnet is the fallback. 100 runs cost USD 0.30, 0.6% of the team's USD 50. Every run in this README together used USD 3.58.
 
 **Model calls per run:** one per tool call plus the final answer, about 5 for a register with two banks (`list_inputs`, `scan_failed_payments`, `file_claim` per bank, `post_ledger_entry`, `submit_report`). **The model does no maths.** The rule engine computes every figure in code and the model is shown a summary the same size for 8 rows or 2,000, so cost per run is flat with file size and a small model is enough. Prompt caching is on by default in TrueForge: the agent's instructions and tool list are the same on every call, so from the second call of a run they are read from cache (the cached share is a column in the results).
 
@@ -139,6 +140,7 @@ Phone /check · Dashboard /me · Reviewer /app · npm run agent · TrueForge UI 
 
 | Feature | Where in the repo | Where you see it |
 | --- | --- | --- |
+| Generative UI (OpenUI) report card | `generative_ui` on in [`agent/finance-agent.json`](agent/finance-agent.json); the card is written in code by [`src/copeybara/card.ts`](src/copeybara/card.ts) from the same scan and filings as the text report, so the model relays it and never writes a figure | TrueForge chat: KPI cards, a due-by-bank chart, the claims table with sources and FILED/HELD tags |
 | Saved agents (two) | [`agent/finance-agent.json`](agent/finance-agent.json), [`agent/watch-agent.json`](agent/watch-agent.json), saved by `npm start` ([`src/forge.ts`](src/forge.ts)) | TrueForge UI → Agents |
 | Schedule, active, monthly at 09:00 IST, plus run-now | [`agent/schedule.json`](agent/schedule.json), `upsertWatch` and `runWatchNow` in [`src/forge.ts`](src/forge.ts), `npm run watch` | TrueForge UI → the watch agent's schedule and its runs |
 | Remote MCP server with a per-launch bearer token | [`src/mcp/server.ts`](src/mcp/server.ts), `registerMcp` | Settings → MCP servers; tool calls in every session |
@@ -169,7 +171,7 @@ npm run desk                    # build out/desk/index.html: every filing, lette
 npm run reset                   # empty the mock filing register, ledger and saved reports before a fresh run
 ```
 
-35 cases (9 normal, 26 hard). A case is a JSON file in `evals/cases/` naming an input, an optional as-of date, how to answer approvals (for all, per tool, or per bank), and the expected figures, flags, approvals and final-message text. Expected answers were worked by hand from the rubric. The rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md). The run of show for the live demo is [`docs/DEMO.md`](docs/DEMO.md).
+35 cases (9 normal, 26 hard), plus 5 holdout cases in `evals/holdout/` written blind from `docs/RUBRIC.md` by an agent that never saw the code, with the hand arithmetic in [`evals/holdout/WORKINGS.md`](evals/holdout/WORKINGS.md); `npm test` and `npm run eval` run both. A case is a JSON file in `evals/cases/` naming an input, an optional as-of date, how to answer approvals (for all, per tool, or per bank), and the expected figures, flags, approvals and final-message text. Expected answers were worked by hand from the rubric. The rubric for making new cases is [`docs/RUBRIC.md`](docs/RUBRIC.md). The run of show for the live demo is [`docs/DEMO.md`](docs/DEMO.md).
 
 **A second opinion on the engine.** `test/oracle.test.ts` holds a second implementation of the hand rule, written from `docs/RUBRIC.md` and sharing only the rule card with the engine. 600 random registers (valid rows of every law, every kind of bad cell, duplicate refs, rows before a rule came into force, typed and default as-of dates) go through both on every `npm test`, and each row must land in the same place with the same amounts.
 

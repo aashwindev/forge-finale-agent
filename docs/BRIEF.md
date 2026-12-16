@@ -20,20 +20,20 @@ Four RBI rules set a deadline and a fixed amount per day of delay, payable wheth
 - **Model relays**: Sequences MCP tools; has no field for a number. The report is built and re-checked in code
 - **Person approves**: `file_claim`, `post_ledger_entry` gated by name; re-hashed and re-run on approval
 
-Two saved agents: **finance-agent** (files, approval-gated) and **copey-watch** (read-only, one tool) on a TrueForge **schedule**, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: remote MCP with a bearer token, tool allow-list and preload, sessions and streamed turns through the SDK, fallback model inside the same session, the gateway as a custom provider, per-turn token and cost metrics, compaction.
+Every report arrives as a **Generative UI** card in the TrueForge chat, written in code. Two saved agents: **finance-agent** (files, approval-gated) and **copey-watch** (read-only, one tool) on a TrueForge **schedule**, 09:00 IST on the 1st: where each claim stands, what is still owed, which can go to the Ombudsman. Also: remote MCP with a bearer token, tool allow-list and preload, sessions and streamed turns through the SDK, fallback model inside the same session, the gateway as a custom provider, per-turn token and cost metrics, compaction.
 
 ## Results
 
 |  | Correct | Cost / run | Time |
 | --- | --- | --- | --- |
 
-| Tool code, no model (npm test) | 35 / 35 cases (9 normal, 26 hard); 127 tests | $0 | <1 s |
+| Tool code, no model (npm test) | 35 / 35 cases + 5 / 5 blind holdouts; 132 tests | $0 | <1 s |
 | --- | --- | --- | --- |
 
 | Independent second implementation | 600 / 600 random registers agree | $0 | <1 s |
 | --- | --- | --- | --- |
 
-| Live, TrueForge, DeepSeek V4.1 Flash (default) | 35 / 35 twice | $0.0030 | 9.8 s |
+| Live, TrueForge, DeepSeek V4.1 Flash (default), Generative UI card | 40 / 40 (incl. 5 blind holdouts) | $0.0039 | 12.6 s |
 | Live, TrueForge, Claude Sonnet 5.5 (fallback) | 35 / 35 | $0.079 | 17.2 s |
 | Live, TrueForge, Claude Haiku 5.5 | 33 / 35 | $0.0039 | 10.4 s |
 | --- | --- | --- | --- |

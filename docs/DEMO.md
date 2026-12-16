@@ -29,7 +29,7 @@ Open four tabs: `http://localhost:8800/app`, `http://localhost:8800/me` (press "
 | **3:40** | "File with Copeybara": three approval cards, Allow each. | "One claim per bank, each waiting for them." |
 | **4:10** | Claim tracker: "Use the sample, a month on". | "A month later. HDFC paid ₹300. Bajaj ignored it: now ₹3,80,000, and the Ombudsman route is open with the pack ready. Nobody had to remember." |
 | **4:40** | TrueForge UI: the sessions from these runs, then the **copey-watch** agent and its schedule. | "Every run is a TrueForge session. A second agent, read-only and given one tool, runs on a TrueForge schedule at 9 on the 1st of each month." |
-| **5:15** | Slide 6. | "35 of 35 cases, 600 of 600 against a second implementation, 35 of 35 live twice on DeepSeek V4.1 Flash, the same score as Sonnet at a third of a cent and under 10 seconds a run. One engine, a rule card per law. Next cards: airlines, insurance, tax refunds." |
+| **5:15** | Slide 6. | "35 of 35 cases plus 5 written blind from the rubric, 600 of 600 against a second implementation, 40 of 40 live on DeepSeek V4.1 Flash, the same score as Sonnet at a third of a cent and under 10 seconds a run. One engine, a rule card per law. Next cards: airlines, insurance, tax refunds." |
 | **6:00** | Stop. Runs that are still going count if they finish before questions end. | |
 
 ## Optional: the phone files through the agent
@@ -44,7 +44,8 @@ With `WEB_HOST=0.0.0.0` in `.env` and the laptop and phone on the same **phone h
 | What if the model makes up a number? | It has no field to put one in. `submit_report` builds the report in code and recomputes every figure from its rows. |
 | Is the bank connection real? | Two ways today: the CSV statement every bank lets you download, or Account Aggregator data in the ReBIT FI schema through the consent flow on `/me` (a synthetic sandbox account; going live needs an AA partner like Setu or Finvu, and the import code stays the same). |
 | Property papers: what if the delay is not the lender's fault? | The rule pays only then, and says the lender must give the reason. The page and the letter say so; the engine does not decide fault. |
-| What does a run cost? | USD 0.003 and 9.8 s on DeepSeek V4.1 Flash, 86% of input from cache; Sonnet 5.5 scores the same at USD 0.079. Flat with file size, because the model sees a summary and does no maths. All our eval runs together used USD 3.41 of 50. |
+| Is the report card written by the model? | No. `submit_report` writes the OpenUI card in code from the same figures as the checked report (`src/copeybara/card.ts`); the model relays it unchanged, like the text. The TrueForge chat draws it. |
+| What does a run cost? | USD 0.004 and 12.6 s on DeepSeek V4.1 Flash with the Generative UI card, 85% of input from cache (USD 0.003 and 9.8 s without it); Sonnet 5.5 scores the same at USD 0.079. Flat with file size, because the model sees a summary and does no maths. All our eval runs together used USD 3.41 of 50. |
 
 ## If something goes wrong
 

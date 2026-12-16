@@ -59,26 +59,26 @@ code{font:12.5pt Menlo,monospace;background:#E4F3DF;padding:1px 5px;border-radiu
 </div>
 <div class="row" style="margin-top:.22in">
 <div class="card"><h3>Never guessed</h3><p>Unknown channel, impossible date, duplicate ref, a rule not yet in force: flagged and left out. Notes never reach the model, so an instruction hidden in one does nothing.</p></div>
-<div class="card"><h3>0 claims for money owed to someone else</h3><p>Across 35 cases, 600 random registers and two live runs. "Try to break it" sends four real cheating calls on stage; all four are refused.</p></div>
+<div class="card"><h3>0 claims for money owed to someone else</h3><p>Across 40 cases, 600 random registers and three live runs. "Try to break it" sends four real cheating calls on stage; all four are refused.</p></div>
 </div><div class="n">4</div></section>
 
-<section><div class="k">TrueForge depth</div><h1>Two agents, a schedule, and a person at every action</h1>
+<section><div class="k">TrueForge depth</div><h1>A drawn report, two agents, a person at every action</h1>
 <table><tr><th>Feature</th><th>How Copeybara uses it</th></tr>
+<tr><td>Generative UI</td><td>Every report arrives as a card the chat draws: totals, due by bank as a chart, each claim with its source row and FILED/HELD tag. Written in code, relayed unchanged</td></tr>
 <tr><td>Saved agents</td><td><b>finance-agent</b> files, approval-gated · <b>copey-watch</b> is read-only, given one tool</td></tr>
 <tr><td>Schedules</td><td><b>copey-monthly-watch</b>, 09:00 IST on the 1st, active: where each claim stands, what is still owed, which can go to the Ombudsman</td></tr>
 <tr><td>MCP + per-tool approval</td><td>Loopback MCP server with a bearer token; <code>file_claim</code> and <code>post_ledger_entry</code> gated by name; allow-listed and preloaded</td></tr>
-<tr><td>Sessions over the SDK</td><td>Every run from the phone, the dashboard, the reviewer app or the terminal is a TrueForge session; approvals are its pauses</td></tr>
-<tr><td>Fallback model in the same session</td><td>One retry, then the session switches model; history carries over</td></tr>
+<tr><td>Sessions + fallback model</td><td>Every run, from phone to terminal, is a TrueForge session; on a model error it switches model in the same session</td></tr>
 <tr><td>Gateway provider + per-turn metrics</td><td>TrueFoundry gateway as a custom provider; tokens, cache hits and cost per run recorded by the eval in <code>evals/results/</code></td></tr>
 <tr><td><b>Contribution</b></td><td>Pull request <b>truefoundry/trueforge#1786</b> with a test: a misspelt name in <code>require_approval_for_tools</code> no longer lets the tool run unapproved. Issues #1787 (no cost in standalone mode), #1788 (approval bar hides arguments)</td></tr></table><div class="n">5</div></section>
 
 <section><div class="k">Evidence</div><h1>Measured, not claimed</h1>
 <div class="row">
-<div class="card"><div class="stat">35 / 35</div><p>hand-worked cases through the tool code (9 normal, 26 hard), 121 tests</p></div>
+<div class="card"><div class="stat">35 + 5</div><p>hand-worked cases, plus 5 written blind from the rubric alone: all pass through the tool code, 132 tests</p></div>
 <div class="card"><div class="stat">600 / 600</div><p>random registers: a second implementation of the rubric agrees row by row</p></div>
-<div class="card"><div class="stat">35 / 35 ×2</div><p>live on TrueForge, DeepSeek V4.1 Flash (default). Claude Sonnet 5.5 also 35 / 35</p></div>
-<div class="card" style="background:linear-gradient(160deg,#173d2a,#0b1a12);border-color:#0b1a12;color:#fff"><div class="stat" style="color:#c4fa4f">$0.003</div><p style="color:#cfe0d4">a run, 9.8 s, 86% cached. 26× cheaper than Sonnet at the same score: the model does no maths. 100 runs = 0.6% of our $50</p></div>
+<div class="card"><div class="stat">40 / 40</div><p>live on TrueForge, DeepSeek V4.1 Flash (default), with the Generative UI card. Claude Sonnet 5.5 also 35 / 35</p></div>
+<div class="card" style="background:linear-gradient(160deg,#173d2a,#0b1a12);border-color:#0b1a12;color:#fff"><div class="stat" style="color:#c4fa4f">$0.004</div><p style="color:#cfe0d4">a run, 12.6 s, 85% cached. 20× cheaper than Sonnet at the same score: the model does no maths. 100 runs = 0.8% of our $50</p></div>
 </div>
 <p style="margin-top:.3in"><b>Vision: the claims agent for everyone in India.</b> Every late-penalty law is one rule card: flights cancelled (DGCA), insurance paid late (IRDAI), homes handed over late (RERA s.18), tax refunds paid late (s.244A). For every person, every business, and the CA firm with 200 clients.</p>
-<p style="font-size:13.5pt;color:#5b6875"><b>Limits.</b> Four RBI rules. No bank-holiday calendar. Mock grievance desk and ledger, synthetic data. Statement import finds reversals, not failures never reversed. Not legal advice.</p><div class="n">6</div></section>
+<p style="font-size:13.5pt;color:#5b6875"><b>Limits.</b> Four RBI rules. Working days skip national holidays, not state ones. Mock grievance desk and ledger, synthetic data. Statement import finds reversals, not failures never reversed. Not legal advice.</p><div class="n">6</div></section>
 </body></html>
